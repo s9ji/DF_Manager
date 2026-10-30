@@ -584,26 +584,34 @@ namespace DF_Manager.Services
         }
 
         /// <summary>
-        /// تصدير قوالب البصمات إلى حزمة ملف نصي (.dat) مع تضمين أوقات الحركات والبيانات الكاملة
+        /// تصدير قوالب وحركات بصمات الدخول والخروج إلى ملف نصي (.dat)
         /// </summary>
         public void ExportTemplatesToDat(List<DeviceEmployeeModel> employees, string filePath)
         {
-            using (StreamWriter sw = new StreamWriter(filePath, false))
+            using (StreamWriter sw = new StreamWriter(filePath, false, System.Text.Encoding.UTF8))
             {
                 foreach (var emp in employees)
                 {
-                    if (emp.FingerprintTemplates == null) continue;
                     string timeStr = emp.LastPunchTime.HasValue ? emp.LastPunchTime.Value.ToString("yyyy-MM-dd HH:mm:ss") : "";
-                    foreach (var fp in emp.FingerprintTemplates)
+
+                    if (emp.FingerprintTemplates != null && emp.FingerprintTemplates.Count > 0)
                     {
-                        sw.WriteLine($"{emp.EnrollNumber}|{fp.Key}|{fp.Value}|{emp.NameOnDevice}|{emp.Privilege}|{emp.CardNumber}|{emp.Password}|{timeStr}");
+                        foreach (var fp in emp.FingerprintTemplates)
+                        {
+                            sw.WriteLine($"{emp.EnrollNumber}|{fp.Key}|{fp.Value}|{emp.NameOnDevice}|{emp.Privilege}|{emp.CardNumber}|{emp.Password}|{timeStr}");
+                        }
+                    }
+                    else
+                    {
+                        // تصدير بيانات الموظف ووقت حركة البصمة حتى لو لم يكن لديه قالب مستشعر مسجل
+                        sw.WriteLine($"{emp.EnrollNumber}|0||{emp.NameOnDevice}|{emp.Privilege}|{emp.CardNumber}|{emp.Password}|{timeStr}");
                     }
                 }
             }
         }
 
         /// <summary>
-        /// استيراد قوالب البصمات والمستخدمين من ملف حزمة DAT
+        /// استيراد قوالب البصمات وحركات الدخول والخروج من ملف DAT (يدعم تنسيق الحركات القياسي وقوالب البصمات)
         /// </summary>
         public List<DeviceEmployeeModel> ImportTemplatesFromDat(string filePath)
         {
@@ -627,57 +635,147 @@ namespace DF_Manager.Services
                 while ((line = sr.ReadLine()) != null)
                 {
                     if (string.IsNullOrWhiteSpace(line)) continue;
-                    var parts = line.Split('|');
-                    if (parts.Length < 3) continue;
+
+                    string[] parts;
+                    if (line.Contains("|")) parts = line.Split('|');
+                    else if (line.Contains("\t")) parts = line.Split('\t');
+                    else if (line.Contains(",")) parts = line.Split(',');
+                    else parts = line.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+
+                    if (parts.Length < 2) continue;
 
                     string enroll = parts[0].Trim();
-                    if (!int.TryParse(parts[1].Trim(), out int fingerIndex) || fingerIndex < 0 || fingerIndex > 9)
-                        continue;
+                    if (string.IsNullOrEmpty(enroll)) continue;
 
-                    string template = parts[2].Trim();
-                    if (string.IsNullOrEmpty(template)) continue;
-
-                    DeviceEmployeeModel emp;
-                    if (!empDict.TryGetValue(enroll, out emp))
+                    // 1. فحص إذا كان السطر يمثل حركة حضور وانصراف (رقم الموظف + تاريخ ووقت البصمة)
+                    DateTime punchDt;
+                    bool isPunch = false;
+                    if (DateTime.TryParse(parts[1].Trim(), out punchDt))
                     {
-                        string nameOnDev = parts.Length > 3 ? parts[3].Trim() : "";
-                        int priv = parts.Length > 4 && int.TryParse(parts[4].Trim(), out int p) ? p : 0;
-                        string card = parts.Length > 5 ? parts[5].Trim() : "";
-                        string pwd = parts.Length > 6 ? parts[6].Trim() : "";
-
-                        DateTime? lastPunch = null;
-                        if (parts.Length > 7 && !string.IsNullOrWhiteSpace(parts[7]))
+                        if (parts.Length >= 3 && DateTime.TryParse($"{parts[1].Trim()} {parts[2].Trim()}", out DateTime fullDt))
                         {
-                            if (DateTime.TryParse(parts[7].Trim(), out DateTime dt))
-                                lastPunch = dt;
+                            punchDt = fullDt;
                         }
-
-                        string hrName = hrLookup.ContainsKey(enroll) ? hrLookup[enroll] : (string.IsNullOrEmpty(nameOnDev) ? $"موظف [{enroll}]" : nameOnDev);
-
-                        emp = new DeviceEmployeeModel
-                        {
-                            IsSelected = false,
-                            EnrollNumber = enroll,
-                            NameOnDevice = string.IsNullOrEmpty(nameOnDev) ? hrName : nameOnDev,
-                            EmployeeName = hrName,
-                            Privilege = priv,
-                            Password = pwd,
-                            CardNumber = card,
-                            IsEnabled = true,
-                            LastPunchTime = lastPunch,
-                            StatusText = "مستورد من DAT",
-                            ExistsInHR = hrLookup.ContainsKey(enroll),
-                            FingerprintTemplates = new Dictionary<int, string>()
-                        };
-                        empDict.Add(enroll, emp);
+                        isPunch = true;
+                    }
+                    else if (parts.Length >= 3 && DateTime.TryParse($"{parts[1].Trim()} {parts[2].Trim()}", out punchDt))
+                    {
+                        isPunch = true;
                     }
 
-                    emp.FingerprintTemplates[fingerIndex] = template;
-                    emp.FingerprintCount = emp.FingerprintTemplates.Count;
+                    if (isPunch)
+                    {
+                        DeviceEmployeeModel emp;
+                        if (!empDict.TryGetValue(enroll, out emp))
+                        {
+                            string hrName = hrLookup.ContainsKey(enroll) ? hrLookup[enroll] : $"موظف [{enroll}]";
+                            emp = new DeviceEmployeeModel
+                            {
+                                IsSelected = false,
+                                EnrollNumber = enroll,
+                                NameOnDevice = hrName,
+                                EmployeeName = hrName,
+                                IsEnabled = true,
+                                LastPunchTime = punchDt,
+                                StatusText = "حركة دخول وخروج (DAT)",
+                                ExistsInHR = hrLookup.ContainsKey(enroll),
+                                FingerprintTemplates = new Dictionary<int, string>()
+                            };
+                            empDict.Add(enroll, emp);
+                        }
+                        else
+                        {
+                            if (!emp.LastPunchTime.HasValue || punchDt > emp.LastPunchTime.Value)
+                                emp.LastPunchTime = punchDt;
+                        }
+                        continue;
+                    }
+
+                    // 2. فحص إذا كان السطر يمثل قالب بصمة بيومترية (رقم الموظف | رقم الإصبع | كود القالب | ...)
+                    if (parts.Length >= 3 && int.TryParse(parts[1].Trim(), out int fingerIndex) && fingerIndex >= 0 && fingerIndex <= 9)
+                    {
+                        string template = parts[2].Trim();
+
+                        DeviceEmployeeModel emp;
+                        if (!empDict.TryGetValue(enroll, out emp))
+                        {
+                            string nameOnDev = parts.Length > 3 ? parts[3].Trim() : "";
+                            int priv = parts.Length > 4 && int.TryParse(parts[4].Trim(), out int p) ? p : 0;
+                            string card = parts.Length > 5 ? parts[5].Trim() : "";
+                            string pwd = parts.Length > 6 ? parts[6].Trim() : "";
+
+                            DateTime? lastPunch = null;
+                            if (parts.Length > 7 && !string.IsNullOrWhiteSpace(parts[7]))
+                            {
+                                if (DateTime.TryParse(parts[7].Trim(), out DateTime dt))
+                                    lastPunch = dt;
+                            }
+
+                            string hrName = hrLookup.ContainsKey(enroll) ? hrLookup[enroll] : (string.IsNullOrEmpty(nameOnDev) ? $"موظف [{enroll}]" : nameOnDev);
+
+                            emp = new DeviceEmployeeModel
+                            {
+                                IsSelected = false,
+                                EnrollNumber = enroll,
+                                NameOnDevice = string.IsNullOrEmpty(nameOnDev) ? hrName : nameOnDev,
+                                EmployeeName = hrName,
+                                Privilege = priv,
+                                Password = pwd,
+                                CardNumber = card,
+                                IsEnabled = true,
+                                LastPunchTime = lastPunch,
+                                StatusText = "مستورد من DAT",
+                                ExistsInHR = hrLookup.ContainsKey(enroll),
+                                FingerprintTemplates = new Dictionary<int, string>()
+                            };
+                            empDict.Add(enroll, emp);
+                        }
+
+                        if (!string.IsNullOrEmpty(template))
+                        {
+                            emp.FingerprintTemplates[fingerIndex] = template;
+                            emp.FingerprintCount = emp.FingerprintTemplates.Count;
+                        }
+                    }
                 }
             }
 
             return empDict.Values.ToList();
+        }
+
+        /// <summary>
+        /// مسح وحذف كافة سجلات وحركات بصمات الدخول والخروج من ذاكرة جهاز البصمة
+        /// </summary>
+        public bool ClearDeviceAttendanceLogs(CZKEMClass zk, out string errorMessage)
+        {
+            errorMessage = string.Empty;
+            if (zk == null)
+            {
+                errorMessage = "جهاز البصمة غير متصل.";
+                return false;
+            }
+
+            try
+            {
+                zk.EnableDevice(1, false);
+
+                // مسح كامل سجلات حركات الحضور والانصراف (بصمات الدخول والخروج)
+                bool cleared = zk.ClearGLog(1);
+                zk.RefreshData(1);
+
+                try { zk.Beep(1); } catch { }
+
+                return cleared;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ex.Message;
+                return false;
+            }
+            finally
+            {
+                try { zk.EnableDevice(1, true); } catch { }
+            }
         }
 
         /// <summary>

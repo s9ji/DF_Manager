@@ -28,6 +28,7 @@ namespace DF_Manager
             this.btnImportExcel = new System.Windows.Forms.Button();
             this.btnExportDat = new System.Windows.Forms.Button();
             this.btnImportDat = new System.Windows.Forms.Button();
+            this.btnClearAttendanceLogs = new System.Windows.Forms.Button();
             this.btnDeleteSelected = new System.Windows.Forms.Button();
             this.pnlFilterRow = new System.Windows.Forms.Panel();
             this.flpSearch = new System.Windows.Forms.FlowLayoutPanel();
@@ -84,6 +85,7 @@ namespace DF_Manager
             this.flpActionButtons.Controls.Add(this.btnImportExcel);
             this.flpActionButtons.Controls.Add(this.btnExportDat);
             this.flpActionButtons.Controls.Add(this.btnImportDat);
+            this.flpActionButtons.Controls.Add(this.btnClearAttendanceLogs);
             this.flpActionButtons.Controls.Add(this.btnDeleteSelected);
             this.flpActionButtons.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpActionButtons.Location = new System.Drawing.Point(0, 0);
@@ -240,6 +242,27 @@ namespace DF_Manager
             this.btnImportDat.UseVisualStyleBackColor = false;
             this.btnImportDat.Click += new System.EventHandler(this.btnImportDat_Click);
             // 
+            // btnClearAttendanceLogs
+            // 
+            this.btnClearAttendanceLogs.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(185)))), ((int)(((byte)(28)))), ((int)(((byte)(28)))));
+            this.btnClearAttendanceLogs.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnClearAttendanceLogs.FlatAppearance.BorderSize = 0;
+            this.btnClearAttendanceLogs.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnClearAttendanceLogs.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            this.btnClearAttendanceLogs.ForeColor = System.Drawing.Color.White;
+            this.btnClearAttendanceLogs.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnClearAttendanceLogs.Location = new System.Drawing.Point(213, 4);
+            this.btnClearAttendanceLogs.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
+            this.btnClearAttendanceLogs.Name = "btnClearAttendanceLogs";
+            this.btnClearAttendanceLogs.Size = new System.Drawing.Size(185, 34);
+            this.btnClearAttendanceLogs.TabIndex = 7;
+            this.btnClearAttendanceLogs.Text = "حذف حركات الدخول والخروج";
+            this.btnClearAttendanceLogs.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnClearAttendanceLogs.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.toolTip.SetToolTip(this.btnClearAttendanceLogs, "مسح وحذف كامل سجلات وحركات بصمات الدخول والخروج من ذاكرة جهاز البصمة وتصفيرها");
+            this.btnClearAttendanceLogs.UseVisualStyleBackColor = false;
+            this.btnClearAttendanceLogs.Click += new System.EventHandler(this.btnClearAttendanceLogs_Click);
+            // 
             // btnDeleteSelected
             // 
             this.btnDeleteSelected.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(38)))), ((int)(((byte)(38)))));
@@ -253,7 +276,7 @@ namespace DF_Manager
             this.btnDeleteSelected.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnDeleteSelected.Name = "btnDeleteSelected";
             this.btnDeleteSelected.Size = new System.Drawing.Size(155, 34);
-            this.btnDeleteSelected.TabIndex = 7;
+            this.btnDeleteSelected.TabIndex = 8;
             this.btnDeleteSelected.Text = "حذف المحدد من الجهاز";
             this.btnDeleteSelected.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnDeleteSelected.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
@@ -509,6 +532,7 @@ namespace DF_Manager
         private System.Windows.Forms.Button btnImportExcel;
         private System.Windows.Forms.Button btnExportDat;
         private System.Windows.Forms.Button btnImportDat;
+        private System.Windows.Forms.Button btnClearAttendanceLogs;
         private System.Windows.Forms.Button btnDeleteSelected;
         private System.Windows.Forms.ToolTip toolTip;
     }

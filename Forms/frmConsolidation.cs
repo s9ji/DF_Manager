@@ -61,6 +61,7 @@ namespace DF_Manager
             btnImportExcel.Image = DF_Manager.Helpers.IconHelper.GetImportExcelIcon();
             btnExportDat.Image = DF_Manager.Helpers.IconHelper.GetExportDatIcon();
             btnImportDat.Image = DF_Manager.Helpers.IconHelper.GetImportDatIcon();
+            btnClearAttendanceLogs.Image = DF_Manager.Helpers.IconHelper.GetClearIcon();
             btnDeleteSelected.Image = DF_Manager.Helpers.IconHelper.GetDeleteIcon();
 
             ConfigureDataGridView();
@@ -359,6 +360,7 @@ namespace DF_Manager
             try
             {
                 var conflictCheck = _consolidationService.CheckConflicts(zk, selected);
+                List<DeviceEmployeeModel> toUpload = selected;
 
                 if (conflictCheck.ConflictedUsers.Count > 0)
                 {
@@ -366,27 +368,20 @@ namespace DF_Manager
                     if (conflictCheck.ConflictedUsers.Count > 8)
                         conflictListText += $"\n... بالإضافة إلى {conflictCheck.ConflictedUsers.Count - 8} مستخدمين آخرين.";
 
-                    string msg = $"يوجد ({conflictCheck.ConflictedUsers.Count}) مستخدم مسجلين مسبقاً على الجهاز بنفس الرقم:\n\n" +
+                    string msg = $"يوجد ({conflictCheck.ConflictedUsers.Count}) مستخدم مسجلين مسبقاً على الجهاز بنفس الرقم الوظيفي:\n\n" +
                                  $"{conflictListText}\n\n" +
-                                 (conflictCheck.SafeToUpload.Count > 0
-                                     ? $"هل تريد الاستمرار وإرسال المستخدمين الجدد فقط وعددهم ({conflictCheck.SafeToUpload.Count})؟"
-                                     : "كافة المستخدمين المحددين مسجلون مسبقاً في الجهاز.");
+                                 "هل ترغب في تحديث قوالب بصماتهم وبياناتهم على الجهاز الآن؟\n\n" +
+                                 "(نعم = تحديث وإرسال قوالب بصمات وبيانات المحددين | لا = إلغاء العملية)";
 
-                    if (conflictCheck.SafeToUpload.Count == 0)
-                    {
-                        ShowWarning(msg, "تعارض في أرقام المستخدمين");
-                        return;
-                    }
-
-                    if (!Confirm(msg, "تعارض في أرقام المستخدمين")) return;
+                    if (!Confirm(msg, "تحديث قوالب بصمات وبيانات المستخدمين")) return;
                 }
                 else
                 {
-                    if (!Confirm($"سيتم إرسال بيانات ({conflictCheck.SafeToUpload.Count}) موظف مع قوالب بصماتهم إلى الجهاز.\nهل تريد الاستمرار؟", "تأكيد الإرسال"))
+                    if (!Confirm($"سيتم إرسال بيانات ({selected.Count}) موظف مع قوالب بصماتهم إلى الجهاز.\nهل تريد الاستمرار؟", "تأكيد الإرسال"))
                         return;
                 }
 
-                var uploadResult = _consolidationService.UploadEmployeesToDevice(zk, conflictCheck.SafeToUpload, (current, total, enroll) =>
+                var uploadResult = _consolidationService.UploadEmployeesToDevice(zk, toUpload, (current, total, enroll) =>
                 {
                     ShowProgress(current, total);
                     SetStatus($"🚀 جاري إرسال المستخدم {enroll}... [{current}/{total}]");
@@ -604,51 +599,67 @@ namespace DF_Manager
         }
 
         /// <summary>
-        /// 6. تصدير وحفظ بيانات قوالب بصمات الجهاز كحزمة ملف نصي (.dat)
+        /// 6. تصدير وحفظ بيانات وحركات بصمات الدخول والخروج في ملف (.dat)
         /// </summary>
         private void btnExportDat_Click(object sender, EventArgs e)
         {
-            var selectedWithTemplates = _currentEmployeesList.Where(x => x.IsSelected && x.FingerprintCount > 0).ToList();
-            if (selectedWithTemplates.Count == 0)
+            dgvMain.EndEdit();
+
+            var selected = _currentEmployeesList.Where(x => x.IsSelected).ToList();
+            if (selected.Count == 0)
             {
-                ShowWarning("لا يوجد موظفون محددون يملكون قوالب بصمات مسجلة لتصديرهم.");
-                return;
+                if (_currentEmployeesList.Count > 0)
+                {
+                    if (Confirm($"لم يتم تحديد موظفين عبر مربع الاختيار.\nهل تريد تصدير بيانات وحركات كافة الموظفين المعروضين وعددهم ({_currentEmployeesList.Count}) إلى ملف DAT؟", "تصدير كافة الموظفين"))
+                    {
+                        selected = _currentEmployeesList.ToList();
+                    }
+                    else
+                    {
+                        return;
+                    }
+                }
+                else
+                {
+                    ShowWarning("لا توجد بيانات موظفين أو حركات بصمات معروضة لتصديرها.\nيرجى فحص وجلب المستخدمين أولاً.");
+                    return;
+                }
             }
 
             using (SaveFileDialog sfd = new SaveFileDialog())
             {
-                sfd.Filter = "ملف بيانات البصمة (*.dat)|*.dat";
-                sfd.Title = "تصدير وحفظ بيانات قوالب بصمات الجهاز في ملف DAT";
-                sfd.FileName = $"Templates_Backup_{DateTime.Now:yyyyMMdd}.dat";
+                sfd.Filter = "ملف بيانات وحركات البصمة (*.dat)|*.dat";
+                sfd.Title = "تصدير وحفظ بيانات وحركات بصمات الدخول والخروج في ملف DAT";
+                sfd.FileName = $"Attendance_Templates_{DateTime.Now:yyyyMMdd_HHmm}.dat";
 
                 if (sfd.ShowDialog() == DialogResult.OK)
                 {
                     try
                     {
-                        _consolidationService.ExportTemplatesToDat(selectedWithTemplates, sfd.FileName);
-                        ShowSuccess($"تم حفظ وتصدير بيانات قوالب بصمات ({selectedWithTemplates.Count}) موظف إلى ملف DAT بنجاح.");
+                        _consolidationService.ExportTemplatesToDat(selected, sfd.FileName);
+                        ShowSuccess($"تم حفظ وتصدير بيانات وحركات بصمات ({selected.Count}) موظف إلى ملف DAT بنجاح.");
                     }
                     catch (Exception ex)
                     {
-                        ShowError("خطأ أثناء حفظ الحزمة:\n" + ex.Message);
+                        ShowError("خطأ أثناء حفظ ملف DAT:\n" + ex.Message);
                     }
                 }
             }
         }
 
         /// <summary>
-        /// 7. استيراد بيانات قوالب البصمات من ملف حزمة (.dat) مع فحص ومنع البصمات المكررة
+        /// 7. استيراد بيانات وحركات قوالب البصمات من ملف (.dat) وتحديث الجدول
         /// </summary>
         private void btnImportDat_Click(object sender, EventArgs e)
         {
             using (OpenFileDialog ofd = new OpenFileDialog())
             {
                 ofd.Filter = "ملفات بيانات البصمة (*.dat)|*.dat";
-                ofd.Title = "اختر ملف DAT لاستيراد بيانات قوالب بصمات الأصابع منه";
+                ofd.Title = "اختر ملف DAT لاستيراد بيانات وحركات البصمات منه";
 
                 if (ofd.ShowDialog() != DialogResult.OK) return;
 
-                SetBusy(true, "⏳ جاري قراءة ملف DAT وفحص البصمات المسجلة في الجهاز...");
+                SetBusy(true, "⏳ جاري قراءة ملف DAT واستخراج بيانات وحركات البصمات...");
 
                 try
                 {
@@ -660,89 +671,67 @@ namespace DF_Manager
                         return;
                     }
 
-                    // التحقق من البصمات المسجلة مسبقاً داخل الجهاز لمنع الازدواجية
-                    Dictionary<string, HashSet<int>> deviceFingers = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
-                    bool isConnected = ConnectDevice();
+                    int updatedCount = 0;
+                    int addedCount = 0;
 
-                    if (isConnected)
+                    // دمج البيانات المستوردة مع القائمة الحالية أو تعيينها كقائمة رئيسية
+                    if (_currentEmployeesList == null || _currentEmployeesList.Count == 0)
                     {
-                        SetStatus("🔍 جاري فحص قوالب البصمات المسجلة مسبقاً في الجهاز...");
-                        deviceFingers = _consolidationService.GetDeviceUsersWithFingerprints(zk);
+                        _currentEmployeesList = imported;
+                        addedCount = imported.Count;
                     }
                     else
                     {
-                        foreach (var emp in _currentEmployeesList)
-                        {
-                            if (emp.FingerprintCount > 0 && !string.IsNullOrWhiteSpace(emp.EnrollNumber))
-                            {
-                                if (!deviceFingers.ContainsKey(emp.EnrollNumber.Trim()))
-                                    deviceFingers[emp.EnrollNumber.Trim()] = new HashSet<int>();
+                        var lookup = _currentEmployeesList.ToDictionary(x => x.EnrollNumber.Trim(), StringComparer.OrdinalIgnoreCase);
 
-                                if (emp.FingerprintTemplates != null)
+                        foreach (var item in imported)
+                        {
+                            string enroll = item.EnrollNumber.Trim();
+                            if (lookup.TryGetValue(enroll, out var existing))
+                            {
+                                // تحديث قوالب البصمات للموظف الموجود
+                                if (item.FingerprintTemplates != null && item.FingerprintTemplates.Count > 0)
                                 {
-                                    foreach (var f in emp.FingerprintTemplates.Keys)
-                                        deviceFingers[emp.EnrollNumber.Trim()].Add(f);
+                                    if (existing.FingerprintTemplates == null)
+                                        existing.FingerprintTemplates = new Dictionary<int, string>();
+
+                                    foreach (var kvp in item.FingerprintTemplates)
+                                    {
+                                        existing.FingerprintTemplates[kvp.Key] = kvp.Value;
+                                    }
+                                    existing.FingerprintCount = existing.FingerprintTemplates.Count;
                                 }
+
+                                // تحديث وقت آخر حركة بصمة
+                                if (item.LastPunchTime.HasValue)
+                                {
+                                    if (!existing.LastPunchTime.HasValue || item.LastPunchTime.Value > existing.LastPunchTime.Value)
+                                        existing.LastPunchTime = item.LastPunchTime;
+                                }
+
+                                existing.StatusText = "تم تحديث البصمات/الحركات من DAT";
+                                updatedCount++;
+                            }
+                            else
+                            {
+                                _currentEmployeesList.Add(item);
+                                lookup[enroll] = item;
+                                addedCount++;
                             }
                         }
                     }
 
-                    var conflicted = new List<DeviceEmployeeModel>();
-                    var cleanToImport = new List<DeviceEmployeeModel>();
+                    _selectAllToggle = false;
+                    btnSelectAll.Text = "تحديد الكل";
+                    ApplyFilter();
 
-                    foreach (var emp in imported)
-                    {
-                        string enroll = emp.EnrollNumber.Trim();
-                        // إذا كانت بصمات هذا المستخدم موجودة مسبقاً داخل الجهاز
-                        if (deviceFingers.ContainsKey(enroll) && deviceFingers[enroll].Count > 0)
-                        {
-                            conflicted.Add(emp);
-                        }
-                        else
-                        {
-                            // تعيين تاريخ وقت الحركة إذا لم يكن متوفراً ليعرض تاريخ ووقت الاستيراد
-                            if (!emp.LastPunchTime.HasValue)
-                                emp.LastPunchTime = DateTime.Now;
+                    string summaryMsg = $"✅ تم استيراد ملف DAT بنجاح:\n\n" +
+                                        $"• إجمالي السجلات المستوردة: ({imported.Count})\n" +
+                                        (updatedCount > 0 ? $"• موظفون تم تحديث بصماتهم وحركاتهم: ({updatedCount})\n" : "") +
+                                        (addedCount > 0 ? $"• سجلات جديدة تمت إضافتها للجدول: ({addedCount})\n" : "") +
+                                        $"\nتم عرض تفاصيل البصمات وتواريخ الحركات مباشرة في الجدول.";
 
-                            cleanToImport.Add(emp);
-                        }
-                    }
-
-                    if (conflicted.Count > 0)
-                    {
-                        var conflictedIds = conflicted.Select(x => x.EnrollNumber.Trim()).Distinct().OrderBy(x => x).ToList();
-                        string idList = string.Join("، ", conflictedIds.Take(25));
-                        if (conflictedIds.Count > 25)
-                            idList += $"، بالإضافة إلى ({conflictedIds.Count - 25}) أرقام أخرى";
-
-                        string alertMessage = $"⚠️ تم منع استيراد قوالب بصمات الموظفين التاليين لوجود بصمات مسجلة لهم مسبقاً في الجهاز (منعاً للازدواجية والتعارض):\n\n" +
-                                             $"الأرقام الوظيفية: {idList}\n\n";
-
-                        if (cleanToImport.Count > 0)
-                        {
-                            alertMessage += $"تم استيراد بيانات بصمات الموظفين الجدد وعددهم ({cleanToImport.Count}) بنجاح وعرضهم في الجدول بكامل التفاصيل.";
-                            ShowWarning(alertMessage, "تنبيه وجود بصمات مسبقة في الجهاز");
-
-                            _currentEmployeesList = cleanToImport;
-                            _selectAllToggle = false;
-                            btnSelectAll.Text = "تحديد الكل";
-                            ApplyFilter();
-                        }
-                        else
-                        {
-                            alertMessage += "كافة الموظفين في ملف DAT لديهم بصمات مسجلة مسبقاً في الجهاز، ولن يتم استيراد أي بصمة مكررة منعاً للتعارض.";
-                            ShowWarning(alertMessage, "تم منع الاستيراد بالكامل لتكرار البصمات");
-                            return;
-                        }
-                    }
-                    else
-                    {
-                        _currentEmployeesList = cleanToImport;
-                        _selectAllToggle = false;
-                        btnSelectAll.Text = "تحديد الكل";
-                        ApplyFilter();
-                        ShowSuccess($"تم استيراد بيانات قوالب بصمات ({cleanToImport.Count}) موظف بنجاح من ملف DAT (لا توجد أي بصمات مكررة).");
-                    }
+                    ShowSuccess(summaryMsg, "نجاح استيراد ملف DAT");
                 }
                 catch (Exception ex)
                 {
@@ -753,6 +742,62 @@ namespace DF_Manager
                     SetBusy(false);
                     UpdateRecordCount();
                 }
+            }
+        }
+
+        /// <summary>
+        /// 8. مسح وحذف كافة سجلات وحركات بصمات الدخول والخروج من ذاكرة جهاز البصمة وتصفيرها
+        /// </summary>
+        private void btnClearAttendanceLogs_Click(object sender, EventArgs e)
+        {
+            if (!Confirm("⚠️ تحذير هـام:\n\nهل أنت متأكد من حذف ومسح كافة حركات وبصمات الدخول والخروج (سجلات الحضور والانصراف) من ذاكرة جهاز البصمة؟\n\n(ملاحظة: حسابات الموظفين وقوالب بصمات الأصابع لن تتأثر، سيتم فقط تصفير ومسح سجلات الحركات التاريخية).", "تأكيد مسح حركات الدخول والخروج"))
+                return;
+
+            if (!ConnectDevice())
+            {
+                if (Confirm("جهاز البصمة غير متصل حالياً.\nهل تريد تصفير وإخفاء حركات الدخول والخروج من الشاشة المعروضة فقط؟", "تصفير من الشاشة"))
+                {
+                    foreach (var emp in _currentEmployeesList)
+                    {
+                        emp.LastPunchTime = null;
+                        emp.PunchCountInPeriod = 0;
+                        if (emp.StatusText != null && emp.StatusText.Contains("DAT"))
+                            emp.StatusText = "تم مسح حركات الدخول والخروج";
+                    }
+                    ApplyFilter();
+                    ShowSuccess("تم تصفير حركات الدخول والخروج من الشاشة.");
+                }
+                return;
+            }
+
+            SetBusy(true, "⏳ جاري مسح وتصفير حركات بصمات الدخول والخروج من ذاكرة الجهاز...");
+
+            try
+            {
+                string error;
+                bool ok = _consolidationService.ClearDeviceAttendanceLogs(zk, out error);
+
+                if (ok)
+                {
+                    foreach (var emp in _currentEmployeesList)
+                    {
+                        emp.LastPunchTime = null;
+                        emp.PunchCountInPeriod = 0;
+                        if (emp.StatusText != null && emp.StatusText.Contains("DAT"))
+                            emp.StatusText = "تم مسح حركات الدخول والخروج";
+                    }
+                    ApplyFilter();
+                    ShowSuccess("✅ تم مسح وتصفير كافة سجلات وحركات بصمات الدخول والخروج من ذاكرة جهاز البصمة بنجاح.");
+                }
+                else
+                {
+                    ShowError("فشل مسح حركات البصمة من الجهاز:\n" + error);
+                }
+            }
+            finally
+            {
+                SetBusy(false);
+                UpdateRecordCount();
             }
         }
 
