@@ -113,17 +113,25 @@ namespace DF_Manager.Services
             {
                 zk.EnableDevice(1, false);
 
-                bool userSet = zk.SSR_SetUserInfo(1, enroll, name, pwd, privilege, isEnabled);
-
                 if (!string.IsNullOrEmpty(card))
                 {
                     zk.SetStrCardNumber(card);
                 }
 
+                bool userSet = zk.SSR_SetUserInfo(1, enroll, name ?? "", pwd ?? "", privilege, isEnabled);
+
+                if (!userSet)
+                {
+                    int errCode = 0;
+                    zk.GetLastError(ref errCode);
+                    error = $"فشل حفظ بيانات المستخدم في الجهاز (رمز الخطأ: {errCode})";
+                    return false;
+                }
+
                 zk.RefreshData(1);
                 try { zk.Beep(1); } catch { }
 
-                return userSet;
+                return true;
             }
             catch (Exception ex)
             {

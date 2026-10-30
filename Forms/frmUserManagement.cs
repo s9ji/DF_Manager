@@ -434,19 +434,23 @@ namespace DF_Manager
 
         private void dgvMain_SelectionChanged(object sender, EventArgs e)
         {
-            if (dgvMain.CurrentRow != null)
+            try
             {
-                var user = dgvMain.CurrentRow.DataBoundItem as UserGridModel;
-                if (user != null)
+                if (dgvMain.CurrentRow != null && dgvMain.CurrentRow.Index >= 0)
                 {
-                    txtEnrollNumber.Text = user.EnrollNumber;
-                    txtName.Text = user.Name;
-                    txtPassword.Text = user.Password;
-                    txtCardNumber.Text = user.CardNumber;
-                    cmbPrivilege.SelectedIndex = user.Privilege == 3 ? 1 : 0;
-                    chkEnabled.Checked = user.IsEnabled;
+                    var user = dgvMain.CurrentRow.DataBoundItem as UserGridModel;
+                    if (user != null)
+                    {
+                        txtEnrollNumber.Text = user.EnrollNumber ?? "";
+                        txtName.Text = user.Name ?? "";
+                        txtPassword.Text = user.Password ?? "";
+                        txtCardNumber.Text = user.CardNumber ?? "";
+                        cmbPrivilege.SelectedIndex = user.Privilege == 3 ? 1 : 0;
+                        chkEnabled.Checked = user.IsEnabled;
+                    }
                 }
             }
+            catch { }
         }
 
         private void btnClear_Click(object sender, EventArgs e)
