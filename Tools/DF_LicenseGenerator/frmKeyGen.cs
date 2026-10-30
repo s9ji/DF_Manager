@@ -23,41 +23,58 @@ namespace DF_LicenseGenerator
         {
             txtCustomerName.Text = "شركة تجريبية";
 
-            // تعيين أيقونات عصرية بدون تداخل
-            SetupButton(btnGenerate, CreateIcon(18, g =>
+            // 1. تعيين أيقونة النافذة الرسمية
+            try
             {
-                // رمز المفتاح / الدرع
+                this.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            }
+            catch
+            {
+                this.Icon = CreateShieldIcon();
+            }
+
+            // 2. تعيين أيقونة الترويسة الفخمة (درع الحماية والتراخيص)
+            picHeaderIcon.Image = CreateShieldBitmap(48);
+
+            // 3. تعيين أيقونات الأزرار بدون تداخل
+            SetupButton(btnGenerate, CreateIcon(20, g =>
+            {
+                // رمز المفتاح الذهبي والتوقيع
+                using (Pen pen = new Pen(Color.FromArgb(254, 240, 138), 2.2f))
+                {
+                    pen.StartCap = LineCap.Round;
+                    pen.EndCap = LineCap.Round;
+                    g.DrawEllipse(pen, 2, 2, 8, 8);
+                    g.DrawLine(pen, 10, 6, 17, 13);
+                    g.DrawLine(pen, 14, 10, 16, 8);
+                    g.DrawLine(pen, 16, 12, 18, 10);
+                }
+            }));
+
+            SetupButton(btnCopyKey, CreateIcon(20, g =>
+            {
+                // رمز النسخ / الحافظة
                 using (Pen pen = new Pen(Color.White, 2f))
                 {
                     pen.StartCap = LineCap.Round;
                     pen.EndCap = LineCap.Round;
-                    g.DrawEllipse(pen, 2, 2, 7, 7);
-                    g.DrawLine(pen, 9, 6, 16, 13);
-                    g.DrawLine(pen, 13, 10, 15, 8);
-                    g.DrawLine(pen, 15, 12, 17, 10);
+                    g.DrawRectangle(pen, 2, 5, 11, 12);
+                    g.DrawLine(pen, 6, 2, 16, 2);
+                    g.DrawLine(pen, 16, 2, 16, 13);
                 }
             }));
 
-            SetupButton(btnCopyKey, CreateIcon(18, g =>
-            {
-                // رمز النسخ / الحافظة
-                using (Pen pen = new Pen(Color.White, 1.8f))
-                {
-                    g.DrawRectangle(pen, 2, 5, 10, 11);
-                    g.DrawLine(pen, 5, 2, 15, 2);
-                    g.DrawLine(pen, 15, 2, 15, 12);
-                }
-            }));
-
-            SetupButton(btnSaveFile, CreateIcon(18, g =>
+            SetupButton(btnSaveFile, CreateIcon(20, g =>
             {
                 // رمز الحفظ / القرص
-                using (Pen pen = new Pen(Color.White, 1.8f))
+                using (Pen pen = new Pen(Color.White, 2f))
                 {
-                    g.DrawRectangle(pen, 2, 2, 13, 13);
-                    g.DrawLine(pen, 5, 2, 5, 7);
-                    g.DrawLine(pen, 11, 2, 11, 7);
-                    g.DrawLine(pen, 5, 7, 11, 7);
+                    pen.StartCap = LineCap.Round;
+                    pen.EndCap = LineCap.Round;
+                    g.DrawRectangle(pen, 2, 2, 15, 15);
+                    g.DrawLine(pen, 6, 2, 6, 7);
+                    g.DrawLine(pen, 12, 2, 12, 7);
+                    g.DrawLine(pen, 6, 7, 12, 7);
                 }
             }));
         }
@@ -83,6 +100,64 @@ namespace DF_LicenseGenerator
                 drawAction(g);
             }
             return bmp;
+        }
+
+        private Bitmap CreateShieldBitmap(int size)
+        {
+            Bitmap bmp = new Bitmap(size, size);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.Clear(Color.Transparent);
+
+                float s = size / 48f;
+
+                // درع ملكي متدرج
+                using (GraphicsPath shield = new GraphicsPath())
+                {
+                    shield.AddBezier(24 * s, 3 * s, 42 * s, 5 * s, 45 * s, 18 * s, 45 * s, 26 * s);
+                    shield.AddBezier(45 * s, 26 * s, 45 * s, 39 * s, 32 * s, 44 * s, 24 * s, 46 * s);
+                    shield.AddBezier(24 * s, 46 * s, 16 * s, 44 * s, 3 * s, 39 * s, 3 * s, 26 * s);
+                    shield.AddBezier(3 * s, 26 * s, 3 * s, 18 * s, 6 * s, 5 * s, 24 * s, 3 * s);
+                    shield.CloseFigure();
+
+                    using (LinearGradientBrush brush = new LinearGradientBrush(
+                        new PointF(0, 0), new PointF(size, size),
+                        Color.FromArgb(30, 58, 138), Color.FromArgb(15, 23, 42)))
+                    {
+                        g.FillPath(brush, shield);
+                    }
+
+                    using (Pen p = new Pen(Color.FromArgb(234, 179, 8), 2.2f * s))
+                    {
+                        g.DrawPath(p, shield);
+                    }
+                }
+
+                // مفتاح ذهبي
+                using (Pen gold = new Pen(Color.FromArgb(250, 204, 21), 2.2f * s))
+                {
+                    gold.StartCap = LineCap.Round;
+                    gold.EndCap = LineCap.Round;
+                    g.DrawEllipse(gold, 13 * s, 13 * s, 10 * s, 10 * s);
+                    g.DrawLine(gold, 21 * s, 21 * s, 33 * s, 33 * s);
+                    g.DrawLine(gold, 28 * s, 28 * s, 31 * s, 25 * s);
+                    g.DrawLine(gold, 31 * s, 31 * s, 34 * s, 28 * s);
+                }
+            }
+            return bmp;
+        }
+
+        private Icon CreateShieldIcon()
+        {
+            using (Bitmap bmp = CreateShieldBitmap(32))
+            {
+                IntPtr hIcon = bmp.GetHicon();
+                Icon ico = (Icon)Icon.FromHandle(hIcon).Clone();
+                return ico;
+            }
         }
 
         private void rdoTrial_CheckedChanged(object sender, EventArgs e)

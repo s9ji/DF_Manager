@@ -18,6 +18,7 @@ namespace DF_LicenseGenerator
             this.pnlHeader = new System.Windows.Forms.Panel();
             this.lblSub = new System.Windows.Forms.Label();
             this.lblTitle = new System.Windows.Forms.Label();
+            this.picHeaderIcon = new System.Windows.Forms.PictureBox();
             this.pnlBody = new System.Windows.Forms.Panel();
             this.btnSaveFile = new System.Windows.Forms.Button();
             this.btnCopyKey = new System.Windows.Forms.Button();
@@ -34,6 +35,7 @@ namespace DF_LicenseGenerator
             this.txtMachineId = new System.Windows.Forms.TextBox();
             this.lblMachineId = new System.Windows.Forms.Label();
             this.pnlHeader.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.picHeaderIcon)).BeginInit();
             this.pnlBody.SuspendLayout();
             this.grpOptions.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.nudDays)).BeginInit();
@@ -44,21 +46,32 @@ namespace DF_LicenseGenerator
             this.pnlHeader.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
             this.pnlHeader.Controls.Add(this.lblSub);
             this.pnlHeader.Controls.Add(this.lblTitle);
+            this.pnlHeader.Controls.Add(this.picHeaderIcon);
             this.pnlHeader.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlHeader.Location = new System.Drawing.Point(0, 0);
             this.pnlHeader.Name = "pnlHeader";
-            this.pnlHeader.Padding = new System.Windows.Forms.Padding(24, 14, 24, 12);
+            this.pnlHeader.Padding = new System.Windows.Forms.Padding(20, 14, 20, 12);
             this.pnlHeader.Size = new System.Drawing.Size(680, 85);
             this.pnlHeader.TabIndex = 0;
+            // 
+            // picHeaderIcon
+            // 
+            this.picHeaderIcon.Dock = System.Windows.Forms.DockStyle.Right;
+            this.picHeaderIcon.Location = new System.Drawing.Point(604, 14);
+            this.picHeaderIcon.Name = "picHeaderIcon";
+            this.picHeaderIcon.Size = new System.Drawing.Size(56, 59);
+            this.picHeaderIcon.SizeMode = System.Windows.Forms.PictureBoxSizeMode.CenterImage;
+            this.picHeaderIcon.TabIndex = 2;
+            this.picHeaderIcon.TabStop = false;
             // 
             // lblSub
             // 
             this.lblSub.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblSub.Font = new System.Drawing.Font("Tahoma", 8.5F);
             this.lblSub.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(148)))), ((int)(((byte)(163)))), ((int)(((byte)(184)))));
-            this.lblSub.Location = new System.Drawing.Point(24, 46);
+            this.lblSub.Location = new System.Drawing.Point(20, 46);
             this.lblSub.Name = "lblSub";
-            this.lblSub.Size = new System.Drawing.Size(632, 24);
+            this.lblSub.Size = new System.Drawing.Size(584, 24);
             this.lblSub.TabIndex = 1;
             this.lblSub.Text = "أداة توليد وتوقيع تراخيص النظام المشفرة رقمياً بتقنية RSA 2048-bit وربط العتاد";
             this.lblSub.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -68,9 +81,9 @@ namespace DF_LicenseGenerator
             this.lblTitle.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblTitle.Font = new System.Drawing.Font("Tahoma", 12.5F, System.Drawing.FontStyle.Bold);
             this.lblTitle.ForeColor = System.Drawing.Color.White;
-            this.lblTitle.Location = new System.Drawing.Point(24, 14);
+            this.lblTitle.Location = new System.Drawing.Point(20, 14);
             this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(632, 32);
+            this.lblTitle.Size = new System.Drawing.Size(584, 32);
             this.lblTitle.TabIndex = 0;
             this.lblTitle.Text = "مولد تراخيص نظام إدارة البصمة (خاص بالمطور)";
             this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
@@ -106,7 +119,7 @@ namespace DF_LicenseGenerator
             this.btnSaveFile.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
             this.btnSaveFile.Location = new System.Drawing.Point(24, 415);
             this.btnSaveFile.Name = "btnSaveFile";
-            this.btnSaveFile.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
+            this.btnSaveFile.Padding = new System.Windows.Forms.Padding(10, 0, 10, 0);
             this.btnSaveFile.Size = new System.Drawing.Size(311, 40);
             this.btnSaveFile.TabIndex = 9;
             this.btnSaveFile.Text = "حفظ كملف ترخيص (license.lic)";
@@ -126,7 +139,7 @@ namespace DF_LicenseGenerator
             this.btnCopyKey.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
             this.btnCopyKey.Location = new System.Drawing.Point(345, 415);
             this.btnCopyKey.Name = "btnCopyKey";
-            this.btnCopyKey.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
+            this.btnCopyKey.Padding = new System.Windows.Forms.Padding(10, 0, 10, 0);
             this.btnCopyKey.Size = new System.Drawing.Size(311, 40);
             this.btnCopyKey.TabIndex = 8;
             this.btnCopyKey.Text = "نسخ كود الترخيص للحافظة";
@@ -311,6 +324,7 @@ namespace DF_LicenseGenerator
             this.Text = "مولد تراخيص نظام إدارة البصمة - خاص بالمطور";
             this.Load += new System.EventHandler(this.frmKeyGen_Load);
             this.pnlHeader.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.picHeaderIcon)).EndInit();
             this.pnlBody.ResumeLayout(false);
             this.pnlBody.PerformLayout();
             this.grpOptions.ResumeLayout(false);
@@ -320,6 +334,7 @@ namespace DF_LicenseGenerator
         }
 
         private System.Windows.Forms.Panel pnlHeader;
+        private System.Windows.Forms.PictureBox picHeaderIcon;
         private System.Windows.Forms.Label lblSub;
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.Panel pnlBody;
