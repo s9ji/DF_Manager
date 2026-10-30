@@ -321,7 +321,6 @@ namespace DF_Manager.Services
 
                 // فحص المستخدمين المسجلين مسبقاً على الجهاز
                 var existingEnrollNumbers = GetDeviceExistingUsers(zk);
-                var punchesToCache = new List<RawLogRecord>();
 
                 for (int i = 0; i < safeToUpload.Count; i++)
                 {
@@ -394,17 +393,9 @@ namespace DF_Manager.Services
                         }
                     }
 
-                    // حفظ أوقات حركات البصمة في كاش النظام ومحاولة إرسالها للجهاز
+                    // محاولة إرسال وقت الحركة للجهاز (إن وجد)
                     if (emp.LastPunchTime.HasValue)
                     {
-                        punchesToCache.Add(new RawLogRecord
-                        {
-                            EnrollNumber = emp.EnrollNumber,
-                            EmployeeName = !string.IsNullOrWhiteSpace(emp.EmployeeName) ? emp.EmployeeName : emp.NameOnDevice,
-                            PunchTime = emp.LastPunchTime.Value,
-                            VerifyMode = 1
-                        });
-
                         try
                         {
                             string attData = $"{emp.EnrollNumber}\t{emp.LastPunchTime.Value:yyyy-MM-dd HH:mm:ss}\t1\t0\t1\t0\r\n";
@@ -415,11 +406,6 @@ namespace DF_Manager.Services
                     }
 
                     result.SuccessUsersCount++;
-                }
-
-                if (punchesToCache.Count > 0)
-                {
-                    AttendanceService.SavePunchesToCache(punchesToCache);
                 }
 
                 zk.RefreshData(1);

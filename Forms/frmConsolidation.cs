@@ -60,7 +60,6 @@ namespace DF_Manager
             btnExportToExcel.Image = DF_Manager.Helpers.IconHelper.GetExportExcelIcon();
             btnImportExcel.Image = DF_Manager.Helpers.IconHelper.GetImportExcelIcon();
             btnExportDat.Image = DF_Manager.Helpers.IconHelper.GetExportDatIcon();
-            btnImportDat.Image = DF_Manager.Helpers.IconHelper.GetImportDatIcon();
             btnClearAttendanceLogs.Image = DF_Manager.Helpers.IconHelper.GetClearIcon();
             btnDeleteSelected.Image = DF_Manager.Helpers.IconHelper.GetDeleteIcon();
 
@@ -635,125 +634,7 @@ namespace DF_Manager
         }
 
         /// <summary>
-        /// 7. استيراد بيانات وحركات قوالب البصمات من ملف (.dat) وتحديث الجدول
-        /// </summary>
-        private void btnImportDat_Click(object sender, EventArgs e)
-        {
-            using (OpenFileDialog ofd = new OpenFileDialog())
-            {
-                ofd.Filter = "ملفات بيانات البصمة (*.dat)|*.dat";
-                ofd.Title = "اختر ملف DAT لاستيراد بيانات وحركات البصمات منه";
-
-                if (ofd.ShowDialog() != DialogResult.OK) return;
-
-                SetBusy(true, "⏳ جاري قراءة ملف DAT واستخراج بيانات وحركات البصمات...");
-
-                try
-                {
-                    var imported = _consolidationService.ImportTemplatesFromDat(ofd.FileName);
-
-                    if (imported.Count == 0)
-                    {
-                        ShowWarning("ملف DAT فارغ أو لا يحتوي على سجلات مطابقة.");
-                        return;
-                    }
-
-                    int updatedCount = 0;
-                    int addedCount = 0;
-
-                    // دمج البيانات المستوردة مع القائمة الحالية أو تعيينها كقائمة رئيسية
-                    if (_currentEmployeesList == null || _currentEmployeesList.Count == 0)
-                    {
-                        _currentEmployeesList = imported;
-                        addedCount = imported.Count;
-                    }
-                    else
-                    {
-                        var lookup = _currentEmployeesList.ToDictionary(x => x.EnrollNumber.Trim(), StringComparer.OrdinalIgnoreCase);
-
-                        foreach (var item in imported)
-                        {
-                            string enroll = item.EnrollNumber.Trim();
-                            if (lookup.TryGetValue(enroll, out var existing))
-                            {
-                                // تحديث قوالب البصمات للموظف الموجود
-                                if (item.FingerprintTemplates != null && item.FingerprintTemplates.Count > 0)
-                                {
-                                    if (existing.FingerprintTemplates == null)
-                                        existing.FingerprintTemplates = new Dictionary<int, string>();
-
-                                    foreach (var kvp in item.FingerprintTemplates)
-                                    {
-                                        existing.FingerprintTemplates[kvp.Key] = kvp.Value;
-                                    }
-                                    existing.FingerprintCount = existing.FingerprintTemplates.Count;
-                                }
-
-                                // تحديث وقت آخر حركة بصمة
-                                if (item.LastPunchTime.HasValue)
-                                {
-                                    if (!existing.LastPunchTime.HasValue || item.LastPunchTime.Value > existing.LastPunchTime.Value)
-                                        existing.LastPunchTime = item.LastPunchTime;
-                                }
-
-                                existing.StatusText = "تم تحديث البصمات/الحركات من DAT";
-                                updatedCount++;
-                            }
-                            else
-                            {
-                                _currentEmployeesList.Add(item);
-                                lookup[enroll] = item;
-                                addedCount++;
-                            }
-                        }
-                    }
-
-                    // حفظ وتحديث حركات البصمات المستوردة في كاش النظام لتظهر تلقائياً في شاشات التقارير
-                    var punchesToCache = new List<DF_Manager.Models.RawLogRecord>();
-                    foreach (var item in imported)
-                    {
-                        if (item.LastPunchTime.HasValue)
-                        {
-                            punchesToCache.Add(new DF_Manager.Models.RawLogRecord
-                            {
-                                EnrollNumber = item.EnrollNumber,
-                                EmployeeName = !string.IsNullOrWhiteSpace(item.EmployeeName) ? item.EmployeeName : item.NameOnDevice,
-                                PunchTime = item.LastPunchTime.Value,
-                                VerifyMode = 1
-                            });
-                        }
-                    }
-                    if (punchesToCache.Count > 0)
-                    {
-                        DF_Manager.Services.AttendanceService.SavePunchesToCache(punchesToCache);
-                    }
-
-                    _selectAllToggle = false;
-                    btnSelectAll.Text = "تحديد الكل";
-                    ApplyFilter();
-
-                    string summaryMsg = $"✅ تم استيراد ملف DAT بنجاح:\n\n" +
-                                        $"• إجمالي السجلات المستوردة: ({imported.Count})\n" +
-                                        (updatedCount > 0 ? $"• موظفون تم تحديث بصماتهم وحركاتهم: ({updatedCount})\n" : "") +
-                                        (addedCount > 0 ? $"• سجلات جديدة تمت إضافتها للجدول: ({addedCount})\n" : "") +
-                                        $"\nتم عرض تفاصيل البصمات وتواريخ الحركات مباشرة في الجدول.";
-
-                    ShowSuccess(summaryMsg, "نجاح استيراد ملف DAT");
-                }
-                catch (Exception ex)
-                {
-                    ShowError("فشل استيراد ملف DAT:\n" + ex.Message);
-                }
-                finally
-                {
-                    SetBusy(false);
-                    UpdateRecordCount();
-                }
-            }
-        }
-
-        /// <summary>
-        /// 8. مسح وحذف كافة سجلات وحركات بصمات الدخول والخروج من ذاكرة جهاز البصمة وتصفيرها
+        /// 7. مسح وحذف كافة سجلات وحركات بصمات الدخول والخروج من ذاكرة جهاز البصمة وتصفيرها
         /// </summary>
         private void btnClearAttendanceLogs_Click(object sender, EventArgs e)
         {
@@ -786,8 +667,6 @@ namespace DF_Manager
 
                 if (ok)
                 {
-                    DF_Manager.Services.AttendanceService.ClearCachedPunches();
-
                     foreach (var emp in _currentEmployeesList)
                     {
                         emp.LastPunchTime = null;

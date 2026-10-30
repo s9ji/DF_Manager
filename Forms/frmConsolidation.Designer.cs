@@ -27,7 +27,6 @@ namespace DF_Manager
             this.btnExportToExcel = new System.Windows.Forms.Button();
             this.btnImportExcel = new System.Windows.Forms.Button();
             this.btnExportDat = new System.Windows.Forms.Button();
-            this.btnImportDat = new System.Windows.Forms.Button();
             this.btnClearAttendanceLogs = new System.Windows.Forms.Button();
             this.btnDeleteSelected = new System.Windows.Forms.Button();
             this.pnlFilterRow = new System.Windows.Forms.Panel();
@@ -62,17 +61,17 @@ namespace DF_Manager
             this.pnlConsolidationBar.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlConsolidationBar.Location = new System.Drawing.Point(0, 56);
             this.pnlConsolidationBar.Name = "pnlConsolidationBar";
-            this.pnlConsolidationBar.Padding = new System.Windows.Forms.Padding(10, 4, 10, 4);
-            this.pnlConsolidationBar.Size = new System.Drawing.Size(1200, 96);
+            this.pnlConsolidationBar.Padding = new System.Windows.Forms.Padding(10, 6, 10, 6);
+            this.pnlConsolidationBar.Size = new System.Drawing.Size(1200, 110);
             this.pnlConsolidationBar.TabIndex = 4;
             // 
             // pnlActionRow
             // 
             this.pnlActionRow.Controls.Add(this.flpActionButtons);
             this.pnlActionRow.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pnlActionRow.Location = new System.Drawing.Point(10, 48);
+            this.pnlActionRow.Location = new System.Drawing.Point(10, 52);
             this.pnlActionRow.Name = "pnlActionRow";
-            this.pnlActionRow.Size = new System.Drawing.Size(1180, 44);
+            this.pnlActionRow.Size = new System.Drawing.Size(1180, 52);
             this.pnlActionRow.TabIndex = 1;
             // 
             // flpActionButtons
@@ -84,13 +83,12 @@ namespace DF_Manager
             this.flpActionButtons.Controls.Add(this.btnExportToExcel);
             this.flpActionButtons.Controls.Add(this.btnImportExcel);
             this.flpActionButtons.Controls.Add(this.btnExportDat);
-            this.flpActionButtons.Controls.Add(this.btnImportDat);
             this.flpActionButtons.Controls.Add(this.btnClearAttendanceLogs);
             this.flpActionButtons.Controls.Add(this.btnDeleteSelected);
             this.flpActionButtons.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpActionButtons.Location = new System.Drawing.Point(0, 0);
             this.flpActionButtons.Name = "flpActionButtons";
-            this.flpActionButtons.Size = new System.Drawing.Size(1180, 44);
+            this.flpActionButtons.Size = new System.Drawing.Size(1180, 52);
             this.flpActionButtons.TabIndex = 0;
             this.flpActionButtons.WrapContents = false;
             // 
@@ -102,7 +100,7 @@ namespace DF_Manager
             this.btnFetchData.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnFetchData.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnFetchData.ForeColor = System.Drawing.Color.White;
-            this.btnFetchData.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnFetchData.ImageAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnFetchData.Location = new System.Drawing.Point(1072, 4);
             this.btnFetchData.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnFetchData.Name = "btnFetchData";
@@ -123,7 +121,7 @@ namespace DF_Manager
             this.btnSelectAll.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSelectAll.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnSelectAll.ForeColor = System.Drawing.Color.White;
-            this.btnSelectAll.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnSelectAll.ImageAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnSelectAll.Location = new System.Drawing.Point(959, 4);
             this.btnSelectAll.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnSelectAll.Name = "btnSelectAll";
@@ -144,7 +142,7 @@ namespace DF_Manager
             this.btnUploadToDevice.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnUploadToDevice.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnUploadToDevice.ForeColor = System.Drawing.Color.White;
-            this.btnUploadToDevice.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnUploadToDevice.ImageAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnUploadToDevice.Location = new System.Drawing.Point(825, 4);
             this.btnUploadToDevice.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnUploadToDevice.Name = "btnUploadToDevice";
@@ -165,7 +163,7 @@ namespace DF_Manager
             this.btnExportToExcel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnExportToExcel.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnExportToExcel.ForeColor = System.Drawing.Color.White;
-            this.btnExportToExcel.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnExportToExcel.ImageAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnExportToExcel.Location = new System.Drawing.Point(697, 4);
             this.btnExportToExcel.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnExportToExcel.Name = "btnExportToExcel";
@@ -186,7 +184,7 @@ namespace DF_Manager
             this.btnImportExcel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnImportExcel.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnImportExcel.ForeColor = System.Drawing.Color.White;
-            this.btnImportExcel.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnImportExcel.ImageAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnImportExcel.Location = new System.Drawing.Point(569, 4);
             this.btnImportExcel.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnImportExcel.Name = "btnImportExcel";
@@ -208,7 +206,7 @@ namespace DF_Manager
             this.btnExportDat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnExportDat.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnExportDat.ForeColor = System.Drawing.Color.White;
-            this.btnExportDat.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnExportDat.ImageAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnExportDat.Location = new System.Drawing.Point(404, 4);
             this.btnExportDat.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnExportDat.Name = "btnExportDat";
@@ -221,27 +219,6 @@ namespace DF_Manager
             this.btnExportDat.UseVisualStyleBackColor = false;
             this.btnExportDat.Click += new System.EventHandler(this.btnExportDat_Click);
             // 
-            // btnImportDat
-            // 
-            this.btnImportDat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(124)))), ((int)(((byte)(58)))), ((int)(((byte)(237)))));
-            this.btnImportDat.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnImportDat.FlatAppearance.BorderSize = 0;
-            this.btnImportDat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnImportDat.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.btnImportDat.ForeColor = System.Drawing.Color.White;
-            this.btnImportDat.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.btnImportDat.Location = new System.Drawing.Point(213, 4);
-            this.btnImportDat.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
-            this.btnImportDat.Name = "btnImportDat";
-            this.btnImportDat.Size = new System.Drawing.Size(185, 34);
-            this.btnImportDat.TabIndex = 6;
-            this.btnImportDat.Text = "استيراد بيانات البصمة (DAT)";
-            this.btnImportDat.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
-            this.btnImportDat.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
-            this.toolTip.SetToolTip(this.btnImportDat, "استيراد بيانات قوالب بصمات الأصابع من ملف DAT احتياطي إلى البرنامج");
-            this.btnImportDat.UseVisualStyleBackColor = false;
-            this.btnImportDat.Click += new System.EventHandler(this.btnImportDat_Click);
-            // 
             // btnClearAttendanceLogs
             // 
             this.btnClearAttendanceLogs.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(185)))), ((int)(((byte)(28)))), ((int)(((byte)(28)))));
@@ -250,12 +227,12 @@ namespace DF_Manager
             this.btnClearAttendanceLogs.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnClearAttendanceLogs.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnClearAttendanceLogs.ForeColor = System.Drawing.Color.White;
-            this.btnClearAttendanceLogs.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnClearAttendanceLogs.ImageAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnClearAttendanceLogs.Location = new System.Drawing.Point(213, 4);
             this.btnClearAttendanceLogs.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnClearAttendanceLogs.Name = "btnClearAttendanceLogs";
             this.btnClearAttendanceLogs.Size = new System.Drawing.Size(185, 34);
-            this.btnClearAttendanceLogs.TabIndex = 7;
+            this.btnClearAttendanceLogs.TabIndex = 6;
             this.btnClearAttendanceLogs.Text = "حذف حركات الدخول والخروج";
             this.btnClearAttendanceLogs.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnClearAttendanceLogs.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
@@ -271,13 +248,13 @@ namespace DF_Manager
             this.btnDeleteSelected.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnDeleteSelected.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnDeleteSelected.ForeColor = System.Drawing.Color.White;
-            this.btnDeleteSelected.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.btnDeleteSelected.Location = new System.Drawing.Point(52, 4);
+            this.btnDeleteSelected.ImageAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnDeleteSelected.Location = new System.Drawing.Point(87, 4);
             this.btnDeleteSelected.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnDeleteSelected.Name = "btnDeleteSelected";
-            this.btnDeleteSelected.Size = new System.Drawing.Size(155, 34);
-            this.btnDeleteSelected.TabIndex = 8;
-            this.btnDeleteSelected.Text = "حذف المحدد من الجهاز";
+            this.btnDeleteSelected.Size = new System.Drawing.Size(120, 34);
+            this.btnDeleteSelected.TabIndex = 7;
+            this.btnDeleteSelected.Text = "حذف المحدد";
             this.btnDeleteSelected.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnDeleteSelected.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.toolTip.SetToolTip(this.btnDeleteSelected, "حذف الموظفين المحددين في الجدول من ذاكرة جهاز البصمة");
@@ -302,7 +279,7 @@ namespace DF_Manager
             this.flpSearch.Dock = System.Windows.Forms.DockStyle.Left;
             this.flpSearch.Location = new System.Drawing.Point(0, 0);
             this.flpSearch.Name = "flpSearch";
-            this.flpSearch.Size = new System.Drawing.Size(430, 44);
+            this.flpSearch.Size = new System.Drawing.Size(340, 44);
             this.flpSearch.TabIndex = 1;
             this.flpSearch.WrapContents = false;
             // 
@@ -311,7 +288,7 @@ namespace DF_Manager
             this.lblSearchBy.AutoSize = true;
             this.lblSearchBy.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.lblSearchBy.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(65)))), ((int)(((byte)(85)))));
-            this.lblSearchBy.Location = new System.Drawing.Point(367, 12);
+            this.lblSearchBy.Location = new System.Drawing.Point(277, 12);
             this.lblSearchBy.Margin = new System.Windows.Forms.Padding(3, 12, 3, 0);
             this.lblSearchBy.Name = "lblSearchBy";
             this.lblSearchBy.Size = new System.Drawing.Size(60, 14);
@@ -332,20 +309,20 @@ namespace DF_Manager
             "رقم البطاقة",
             "عدد البصمات",
             "مدة عدم النشاط"});
-            this.cmbSearchColumn.Location = new System.Drawing.Point(211, 8);
+            this.cmbSearchColumn.Location = new System.Drawing.Point(146, 8);
             this.cmbSearchColumn.Margin = new System.Windows.Forms.Padding(3, 8, 3, 0);
             this.cmbSearchColumn.Name = "cmbSearchColumn";
-            this.cmbSearchColumn.Size = new System.Drawing.Size(150, 22);
+            this.cmbSearchColumn.Size = new System.Drawing.Size(125, 22);
             this.cmbSearchColumn.TabIndex = 1;
             this.cmbSearchColumn.SelectedIndexChanged += new System.EventHandler(this.cmbSearchColumn_SelectedIndexChanged);
             // 
             // txtSearchFilter
             // 
             this.txtSearchFilter.Font = new System.Drawing.Font("Tahoma", 9.5F);
-            this.txtSearchFilter.Location = new System.Drawing.Point(8, 7);
+            this.txtSearchFilter.Location = new System.Drawing.Point(3, 7);
             this.txtSearchFilter.Margin = new System.Windows.Forms.Padding(3, 7, 3, 0);
             this.txtSearchFilter.Name = "txtSearchFilter";
-            this.txtSearchFilter.Size = new System.Drawing.Size(197, 23);
+            this.txtSearchFilter.Size = new System.Drawing.Size(137, 23);
             this.txtSearchFilter.TabIndex = 2;
             this.txtSearchFilter.TextChanged += new System.EventHandler(this.txtSearchFilter_TextChanged);
             // 
@@ -360,9 +337,9 @@ namespace DF_Manager
             this.flpFilters.Controls.Add(this.lblDateSep);
             this.flpFilters.Controls.Add(this.dtpFilterTo);
             this.flpFilters.Dock = System.Windows.Forms.DockStyle.Right;
-            this.flpFilters.Location = new System.Drawing.Point(436, 0);
+            this.flpFilters.Location = new System.Drawing.Point(346, 0);
             this.flpFilters.Name = "flpFilters";
-            this.flpFilters.Size = new System.Drawing.Size(744, 44);
+            this.flpFilters.Size = new System.Drawing.Size(685, 44);
             this.flpFilters.TabIndex = 0;
             this.flpFilters.WrapContents = false;
             // 
@@ -457,7 +434,7 @@ namespace DF_Manager
             this.dtpFilterFrom.Location = new System.Drawing.Point(151, 8);
             this.dtpFilterFrom.Margin = new System.Windows.Forms.Padding(2, 8, 2, 0);
             this.dtpFilterFrom.Name = "dtpFilterFrom";
-            this.dtpFilterFrom.Size = new System.Drawing.Size(114, 22);
+            this.dtpFilterFrom.Size = new System.Drawing.Size(120, 22);
             this.dtpFilterFrom.TabIndex = 5;
             // 
             // lblDateSep
@@ -479,7 +456,7 @@ namespace DF_Manager
             this.dtpFilterTo.Location = new System.Drawing.Point(2, 8);
             this.dtpFilterTo.Margin = new System.Windows.Forms.Padding(2, 8, 2, 0);
             this.dtpFilterTo.Name = "dtpFilterTo";
-            this.dtpFilterTo.Size = new System.Drawing.Size(114, 22);
+            this.dtpFilterTo.Size = new System.Drawing.Size(120, 22);
             this.dtpFilterTo.TabIndex = 7;
             // 
             // frmConsolidation
@@ -531,7 +508,6 @@ namespace DF_Manager
         private System.Windows.Forms.Button btnExportToExcel;
         private System.Windows.Forms.Button btnImportExcel;
         private System.Windows.Forms.Button btnExportDat;
-        private System.Windows.Forms.Button btnImportDat;
         private System.Windows.Forms.Button btnClearAttendanceLogs;
         private System.Windows.Forms.Button btnDeleteSelected;
         private System.Windows.Forms.ToolTip toolTip;
