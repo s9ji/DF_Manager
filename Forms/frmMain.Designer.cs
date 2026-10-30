@@ -1,4 +1,4 @@
-﻿namespace DF_Manager
+namespace DF_Manager
 {
     partial class frmMain
     {
@@ -45,6 +45,7 @@
             this.pnlStripe3 = new System.Windows.Forms.Panel();
             this.pnlFooter = new System.Windows.Forms.Panel();
             this.lblFooter = new System.Windows.Forms.Label();
+            this.lblLicenseStatus = new System.Windows.Forms.Label();
             this.pnlHeader.SuspendLayout();
             this.pnlStatusContainer.SuspendLayout();
             this.mainGrid.SuspendLayout();
@@ -423,21 +424,36 @@
             // pnlFooter
             // 
             this.pnlFooter.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(32)))), ((int)(((byte)(47)))));
+            this.pnlFooter.Controls.Add(this.lblLicenseStatus);
             this.pnlFooter.Controls.Add(this.lblFooter);
             this.pnlFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.pnlFooter.Location = new System.Drawing.Point(0, 550);
             this.pnlFooter.Name = "pnlFooter";
+            this.pnlFooter.Padding = new System.Windows.Forms.Padding(16, 0, 16, 0);
             this.pnlFooter.Size = new System.Drawing.Size(1100, 30);
             this.pnlFooter.TabIndex = 2;
+            // 
+            // lblLicenseStatus
+            // 
+            this.lblLicenseStatus.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.lblLicenseStatus.Dock = System.Windows.Forms.DockStyle.Left;
+            this.lblLicenseStatus.Font = new System.Drawing.Font("Tahoma", 8.5F, System.Drawing.FontStyle.Bold);
+            this.lblLicenseStatus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(52)))), ((int)(((byte)(211)))), ((int)(((byte)(153)))));
+            this.lblLicenseStatus.Location = new System.Drawing.Point(16, 0);
+            this.lblLicenseStatus.Name = "lblLicenseStatus";
+            this.lblLicenseStatus.Size = new System.Drawing.Size(350, 30);
+            this.lblLicenseStatus.TabIndex = 1;
+            this.lblLicenseStatus.Text = "حالة الترخيص: جاري الفحص...";
+            this.lblLicenseStatus.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // lblFooter
             // 
             this.lblFooter.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblFooter.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.lblFooter.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
-            this.lblFooter.Location = new System.Drawing.Point(0, 0);
+            this.lblFooter.Location = new System.Drawing.Point(366, 0);
             this.lblFooter.Name = "lblFooter";
-            this.lblFooter.Size = new System.Drawing.Size(1100, 30);
+            this.lblFooter.Size = new System.Drawing.Size(718, 30);
             this.lblFooter.TabIndex = 0;
             this.lblFooter.Text = "إعداد وتطوير المهندس أسامة السماوي";
             this.lblFooter.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -501,5 +517,6 @@
         private System.Windows.Forms.Button btnAttendance;
         private System.Windows.Forms.Panel pnlFooter;
         private System.Windows.Forms.Label lblFooter;
+        private System.Windows.Forms.Label lblLicenseStatus;
     }
 }

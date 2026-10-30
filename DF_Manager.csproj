@@ -79,6 +79,8 @@
     <Reference Include="System.Data" />
     <Reference Include="System.Deployment" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Security" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
@@ -92,6 +94,12 @@
       <DependentUpon>BaseDeviceForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Helpers\ConfigHelper.cs" />
+    <Compile Include="Forms\frmActivation.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\frmActivation.Designer.cs">
+      <DependentUpon>frmActivation.cs</DependentUpon>
+    </Compile>
     <Compile Include="Helpers\DbHelper.cs" />
     <Compile Include="Models\DeviceEmployeeModel.cs" />
     <Compile Include="Models\ConsolidationFilterOptions.cs" />
@@ -106,6 +114,9 @@
     <Compile Include="Models\FingerItem.cs" />
     <Compile Include="Helpers\ExcelHelper.cs" />
     <Compile Include="Helpers\IconHelper.cs" />
+    <Compile Include="Helpers\HardwareHelper.cs" />
+    <Compile Include="Helpers\LicenseManager.cs" />
+    <Compile Include="Models\LicenseModel.cs" />
     <Compile Include="Forms\frmAttendanceReports.cs">
       <SubType>Form</SubType>
     </Compile>

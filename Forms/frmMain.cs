@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -39,13 +39,50 @@ namespace DF_Manager
             lblSubtitle3.Click += btnAttendance_Click;
             lblDesc3.Click += btnAttendance_Click;
 
+            // إتاحة النقر على شارة الترخيص لتفعيل أو ترقية الترخيص
+            lblLicenseStatus.Click += (s, e) =>
+            {
+                using (var act = new Forms.frmActivation())
+                {
+                    act.ShowDialog(this);
+                    UpdateLicenseStatusUI();
+                }
+            };
+
             UpdateConnectionStatusUI();
+            UpdateLicenseStatusUI();
         }
 
         protected override void OnActivated(EventArgs e)
         {
             base.OnActivated(e);
             UpdateConnectionStatusUI();
+            UpdateLicenseStatusUI();
+        }
+
+        public void UpdateLicenseStatusUI()
+        {
+            var lic = DF_Manager.Helpers.LicenseManager.CurrentLicense;
+            if (lic != null)
+            {
+                if (lic.IsPerpetual)
+                {
+                    lblLicenseStatus.Text = string.IsNullOrEmpty(lic.CustomerName)
+                        ? "🛡️ نسخة مرخصة دائماً مدى الحياة"
+                        : $"🛡️ نسخة مرخصة دائماً: {lic.CustomerName}";
+                    lblLicenseStatus.ForeColor = Color.FromArgb(52, 211, 153);
+                }
+                else
+                {
+                    lblLicenseStatus.Text = $"⏳ نسخة تجريبية: متبقي {lic.RemainingDays} يوم (اضغط للتفعيل)";
+                    lblLicenseStatus.ForeColor = Color.FromArgb(251, 191, 36);
+                }
+            }
+            else
+            {
+                lblLicenseStatus.Text = "⚠️ النظام غير مرخص (اضغط للتفعيل)";
+                lblLicenseStatus.ForeColor = Color.FromArgb(248, 113, 113);
+            }
         }
 
         #region الاتصال السريع وإعدادات النظام
