@@ -319,69 +319,107 @@ namespace DF_Manager.Services
             {
                 zk.EnableDevice(1, false);
 
+                // فحص المستخدمين المسجلين مسبقاً على الجهاز
+                var existingEnrollNumbers = GetDeviceExistingUsers(zk);
+                var punchesToCache = new List<RawLogRecord>();
+
                 for (int i = 0; i < safeToUpload.Count; i++)
                 {
                     var emp = safeToUpload[i];
                     progressCallback?.Invoke(i + 1, safeToUpload.Count, emp.EnrollNumber);
 
-                    string targetDeviceName = !string.IsNullOrWhiteSpace(emp.NameOnDevice) ? emp.NameOnDevice.Trim() : "";
+                    bool alreadyExists = existingEnrollNumbers.Contains(emp.EnrollNumber.Trim());
 
-                    bool userSetOk = zk.SSR_SetUserInfo(1, emp.EnrollNumber, targetDeviceName, emp.Password ?? "", emp.Privilege, emp.IsEnabled);
-
-                    if (!string.IsNullOrEmpty(emp.CardNumber))
+                    // إذا لم يكن الموظف مسجلاً على الجهاز مطلقاً، ننشئ له السجل حتى يرتبط به قالب البصمة
+                    // أما إذا كان مسجلاً مسبقاً، فنحافظ على بياناته بالكامل دون تعديل أو تحديث
+                    if (!alreadyExists)
                     {
-                        zk.SetStrCardNumber(emp.CardNumber);
+                        string targetDeviceName = !string.IsNullOrWhiteSpace(emp.NameOnDevice) ? emp.NameOnDevice.Trim() : "";
+                        zk.SSR_SetUserInfo(1, emp.EnrollNumber, targetDeviceName, emp.Password ?? "", emp.Privilege, emp.IsEnabled);
+
+                        if (!string.IsNullOrEmpty(emp.CardNumber))
+                        {
+                            zk.SetStrCardNumber(emp.CardNumber);
+                        }
                     }
 
                     int userFpUploaded = 0;
-                    foreach (var fp in emp.FingerprintTemplates)
+                    if (emp.FingerprintTemplates != null)
                     {
-                        bool uploaded = false;
-
-                        // 1. تجربة الرفع بخوارزمية Biokey 10
-                        try
+                        foreach (var fp in emp.FingerprintTemplates)
                         {
-                            if (zk.SetUserTmpExStr(1, emp.EnrollNumber, fp.Key, 1, fp.Value))
-                            {
-                                uploaded = true;
-                            }
-                        }
-                        catch { }
+                            bool uploaded = false;
 
-                        // 2. تجربة الرفع بخوارزمية Biokey 9 القياسية
-                        if (!uploaded)
-                        {
+                            // 1. تجربة الرفع بخوارزمية Biokey 10
                             try
                             {
-                                if (zk.SSR_SetUserTmpStr(1, emp.EnrollNumber, fp.Key, fp.Value))
+                                if (zk.SetUserTmpExStr(1, emp.EnrollNumber, fp.Key, 1, fp.Value))
                                 {
                                     uploaded = true;
                                 }
                             }
                             catch { }
-                        }
 
-                        // 3. تجربة الرفع للأجهزة القديمة
-                        if (!uploaded && int.TryParse(emp.EnrollNumber, out int intEnroll))
-                        {
-                            try
+                            // 2. تجربة الرفع بخوارزمية Biokey 9 القياسية
+                            if (!uploaded)
                             {
-                                if (zk.SetUserTmpStr(1, intEnroll, fp.Key, fp.Value))
+                                try
                                 {
-                                    uploaded = true;
+                                    if (zk.SSR_SetUserTmpStr(1, emp.EnrollNumber, fp.Key, fp.Value))
+                                    {
+                                        uploaded = true;
+                                    }
                                 }
+                                catch { }
                             }
-                            catch { }
-                        }
 
-                        if (uploaded)
-                        {
-                            userFpUploaded++;
-                            result.TotalTemplatesUploaded++;
+                            // 3. تجربة الرفع للأجهزة القديمة
+                            if (!uploaded && int.TryParse(emp.EnrollNumber, out int intEnroll))
+                            {
+                                try
+                                {
+                                    if (zk.SetUserTmpStr(1, intEnroll, fp.Key, fp.Value))
+                                    {
+                                        uploaded = true;
+                                    }
+                                }
+                                catch { }
+                            }
+
+                            if (uploaded)
+                            {
+                                userFpUploaded++;
+                                result.TotalTemplatesUploaded++;
+                            }
                         }
                     }
 
-                    if (userSetOk) result.SuccessUsersCount++;
+                    // حفظ أوقات حركات البصمة في كاش النظام ومحاولة إرسالها للجهاز
+                    if (emp.LastPunchTime.HasValue)
+                    {
+                        punchesToCache.Add(new RawLogRecord
+                        {
+                            EnrollNumber = emp.EnrollNumber,
+                            EmployeeName = !string.IsNullOrWhiteSpace(emp.EmployeeName) ? emp.EmployeeName : emp.NameOnDevice,
+                            PunchTime = emp.LastPunchTime.Value,
+                            VerifyMode = 1
+                        });
+
+                        try
+                        {
+                            string attData = $"{emp.EnrollNumber}\t{emp.LastPunchTime.Value:yyyy-MM-dd HH:mm:ss}\t1\t0\t1\t0\r\n";
+                            int outCount = 0;
+                            zk.SetDeviceTableData(1, "attlog", attData, "", out outCount);
+                        }
+                        catch { }
+                    }
+
+                    result.SuccessUsersCount++;
+                }
+
+                if (punchesToCache.Count > 0)
+                {
+                    AttendanceService.SavePunchesToCache(punchesToCache);
                 }
 
                 zk.RefreshData(1);

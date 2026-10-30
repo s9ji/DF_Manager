@@ -359,27 +359,14 @@ namespace DF_Manager
 
             try
             {
-                var conflictCheck = _consolidationService.CheckConflicts(zk, selected);
                 List<DeviceEmployeeModel> toUpload = selected;
 
-                if (conflictCheck.ConflictedUsers.Count > 0)
-                {
-                    string conflictListText = string.Join("\n", conflictCheck.ConflictedUsers.Take(8));
-                    if (conflictCheck.ConflictedUsers.Count > 8)
-                        conflictListText += $"\n... بالإضافة إلى {conflictCheck.ConflictedUsers.Count - 8} مستخدمين آخرين.";
+                string msg = $"سيتم إرسال قوالب بصمات الأصابع لـ ({toUpload.Count}) موظف إلى جهاز البصمة.\n\n" +
+                             "• سيتم إرسال وحفظ قوالب البصمات فقط في الجهاز.\n" +
+                             "• لن يتم تعديل أو المساس ببيانات الموظفين (الاسم، البطاقة، كلمة المرور، الصلاحية) المسجلة مسبقاً في الجهاز.\n\n" +
+                             "هل تريد الاستمرار؟";
 
-                    string msg = $"يوجد ({conflictCheck.ConflictedUsers.Count}) مستخدم مسجلين مسبقاً على الجهاز بنفس الرقم الوظيفي:\n\n" +
-                                 $"{conflictListText}\n\n" +
-                                 "هل ترغب في تحديث قوالب بصماتهم وبياناتهم على الجهاز الآن؟\n\n" +
-                                 "(نعم = تحديث وإرسال قوالب بصمات وبيانات المحددين | لا = إلغاء العملية)";
-
-                    if (!Confirm(msg, "تحديث قوالب بصمات وبيانات المستخدمين")) return;
-                }
-                else
-                {
-                    if (!Confirm($"سيتم إرسال بيانات ({selected.Count}) موظف مع قوالب بصماتهم إلى الجهاز.\nهل تريد الاستمرار؟", "تأكيد الإرسال"))
-                        return;
-                }
+                if (!Confirm(msg, "تأكيد إرسال قوالب البصمات للجهاز")) return;
 
                 var uploadResult = _consolidationService.UploadEmployeesToDevice(zk, toUpload, (current, total, enroll) =>
                 {
@@ -721,6 +708,26 @@ namespace DF_Manager
                         }
                     }
 
+                    // حفظ وتحديث حركات البصمات المستوردة في كاش النظام لتظهر تلقائياً في شاشات التقارير
+                    var punchesToCache = new List<DF_Manager.Models.RawLogRecord>();
+                    foreach (var item in imported)
+                    {
+                        if (item.LastPunchTime.HasValue)
+                        {
+                            punchesToCache.Add(new DF_Manager.Models.RawLogRecord
+                            {
+                                EnrollNumber = item.EnrollNumber,
+                                EmployeeName = !string.IsNullOrWhiteSpace(item.EmployeeName) ? item.EmployeeName : item.NameOnDevice,
+                                PunchTime = item.LastPunchTime.Value,
+                                VerifyMode = 1
+                            });
+                        }
+                    }
+                    if (punchesToCache.Count > 0)
+                    {
+                        DF_Manager.Services.AttendanceService.SavePunchesToCache(punchesToCache);
+                    }
+
                     _selectAllToggle = false;
                     btnSelectAll.Text = "تحديد الكل";
                     ApplyFilter();
@@ -779,6 +786,8 @@ namespace DF_Manager
 
                 if (ok)
                 {
+                    DF_Manager.Services.AttendanceService.ClearCachedPunches();
+
                     foreach (var emp in _currentEmployeesList)
                     {
                         emp.LastPunchTime = null;

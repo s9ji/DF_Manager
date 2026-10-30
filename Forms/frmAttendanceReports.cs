@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -52,6 +52,10 @@ namespace DF_Manager
             btnProcess.Image = DF_Manager.Helpers.IconHelper.GetRefreshIcon();
             btnProcess.ImageAlign = ContentAlignment.MiddleRight;
             btnProcess.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+            btnImportDatLogs.Image = DF_Manager.Helpers.IconHelper.GetImportDatIcon();
+            btnImportDatLogs.ImageAlign = ContentAlignment.MiddleRight;
+            btnImportDatLogs.TextImageRelation = TextImageRelation.ImageBeforeText;
 
             btnExport.Image = DF_Manager.Helpers.IconHelper.GetExportExcelIcon();
             btnExport.ImageAlign = ContentAlignment.MiddleRight;
@@ -128,10 +132,22 @@ namespace DF_Manager
 
         private void btnProcess_Click(object sender, EventArgs e)
         {
-            if (!ConnectDevice())
+            bool isConnected = ConnectDevice();
+            if (!isConnected)
             {
-                ShowWarning("تعذر الاتصال بجهاز البصمة.\nيرجى التأكد من تشغيل الجهاز وتوصيله بالشبكة.");
-                return;
+                var cached = AttendanceService.LoadCachedPunches();
+                if (cached.Count > 0)
+                {
+                    if (!Confirm($"تعذر الاتصال بجهاز البصمة حالياً.\nهل تريد عرض ومعالجة حركات البصمة المحفوظة والمستوردة في النظام وعددهم ({cached.Count}) حركة؟", "عرض الحركات المحفوظة"))
+                    {
+                        return;
+                    }
+                }
+                else
+                {
+                    ShowWarning("تعذر الاتصال بجهاز البصمة ولا توجد حركات محفوظة.\nيرجى التأكد من تشغيل الجهاز وتوصيله بالشبكة.");
+                    return;
+                }
             }
 
             SetBusy(true, "⏳ جاري سحب حركات البصمة وتطبيق خوارزمية التجميع...");
@@ -144,7 +160,7 @@ namespace DF_Manager
                 string error;
 
                 bool ok = _attendanceService.FetchAndProcessAttendanceLogs(
-                    zk, duplicateThreshold, out _allRawLogs, out _processedRecords, out error);
+                    isConnected ? zk : null, duplicateThreshold, out _allRawLogs, out _processedRecords, out error);
 
                 if (!ok)
                 {
@@ -161,6 +177,49 @@ namespace DF_Manager
             finally
             {
                 SetBusy(false);
+            }
+        }
+
+        /// <summary>
+        /// استيراد حركات البصمة مباشرة من ملف DAT خارجي وعرضها في التقرير
+        /// </summary>
+        private void btnImportDatLogs_Click(object sender, EventArgs e)
+        {
+            using (OpenFileDialog ofd = new OpenFileDialog())
+            {
+                ofd.Filter = "ملفات حركات البصمة (*.dat)|*.dat";
+                ofd.Title = "اختر ملف DAT لاستيراد حركات الحضور والانصراف منه";
+
+                if (ofd.ShowDialog() != DialogResult.OK) return;
+
+                SetBusy(true, "⏳ جاري قراءة ملف DAT واستخراج حركات البصمة...");
+                _allRawLogs.Clear();
+                _processedRecords.Clear();
+
+                try
+                {
+                    int duplicateThreshold = (int)nudDuplicateMinutes.Value;
+                    string error;
+
+                    bool ok = _attendanceService.ImportAndProcessFromDatFile(
+                        ofd.FileName, duplicateThreshold, out _allRawLogs, out _processedRecords, out error);
+
+                    if (!ok)
+                    {
+                        ShowError("فشل قراءة حركات البصمة من الملف:\n" + error);
+                        return;
+                    }
+
+                    ApplyViewFilter();
+                    ShowSuccess($"تم استيراد حركات البصمة ومعالجتها بنجاح من ملف DAT.\n\n" +
+                                $"• إجمالي الحركات المستوردة: {_allRawLogs.Count}\n" +
+                                $"• إجمالي فترات الدوام المحسوبة: {_processedRecords.Count}",
+                                "اكتمال استيراد الحركات");
+                }
+                finally
+                {
+                    SetBusy(false);
+                }
             }
         }
 

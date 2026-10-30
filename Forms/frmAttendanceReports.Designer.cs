@@ -20,6 +20,7 @@ namespace DF_Manager
             this.pnlReportBar = new System.Windows.Forms.Panel();
             this.grpFilters = new System.Windows.Forms.GroupBox();
             this.btnExport = new System.Windows.Forms.Button();
+            this.btnImportDatLogs = new System.Windows.Forms.Button();
             this.btnProcess = new System.Windows.Forms.Button();
             this.txtReportSearch = new System.Windows.Forms.TextBox();
             this.lblReportSearch = new System.Windows.Forms.Label();
@@ -45,13 +46,14 @@ namespace DF_Manager
             this.pnlReportBar.Location = new System.Drawing.Point(0, 56);
             this.pnlReportBar.Name = "pnlReportBar";
             this.pnlReportBar.Padding = new System.Windows.Forms.Padding(12, 6, 12, 6);
-            this.pnlReportBar.Size = new System.Drawing.Size(1200, 115);
+            this.pnlReportBar.Size = new System.Drawing.Size(1200, 145);
             this.pnlReportBar.TabIndex = 4;
             // 
             // grpFilters
             // 
             this.grpFilters.BackColor = System.Drawing.Color.White;
             this.grpFilters.Controls.Add(this.btnExport);
+            this.grpFilters.Controls.Add(this.btnImportDatLogs);
             this.grpFilters.Controls.Add(this.btnProcess);
             this.grpFilters.Controls.Add(this.txtReportSearch);
             this.grpFilters.Controls.Add(this.lblReportSearch);
@@ -69,7 +71,7 @@ namespace DF_Manager
             this.grpFilters.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(41)))), ((int)(((byte)(59)))));
             this.grpFilters.Location = new System.Drawing.Point(12, 6);
             this.grpFilters.Name = "grpFilters";
-            this.grpFilters.Size = new System.Drawing.Size(1176, 103);
+            this.grpFilters.Size = new System.Drawing.Size(1176, 133);
             this.grpFilters.TabIndex = 0;
             this.grpFilters.TabStop = false;
             this.grpFilters.Text = "خيارات معالجة وتقارير الحضور والانصراف";
@@ -83,15 +85,34 @@ namespace DF_Manager
             this.btnExport.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnExport.ForeColor = System.Drawing.Color.White;
             this.btnExport.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.btnExport.Location = new System.Drawing.Point(16, 61);
+            this.btnExport.Location = new System.Drawing.Point(16, 92);
             this.btnExport.Name = "btnExport";
-            this.btnExport.Size = new System.Drawing.Size(150, 34);
+            this.btnExport.Size = new System.Drawing.Size(170, 32);
             this.btnExport.TabIndex = 12;
             this.btnExport.Text = "تصدير إلى Excel";
             this.btnExport.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnExport.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnExport.UseVisualStyleBackColor = false;
             this.btnExport.Click += new System.EventHandler(this.btnExport_Click);
+            // 
+            // btnImportDatLogs
+            // 
+            this.btnImportDatLogs.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(124)))), ((int)(((byte)(58)))), ((int)(((byte)(237)))));
+            this.btnImportDatLogs.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnImportDatLogs.FlatAppearance.BorderSize = 0;
+            this.btnImportDatLogs.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnImportDatLogs.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            this.btnImportDatLogs.ForeColor = System.Drawing.Color.White;
+            this.btnImportDatLogs.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnImportDatLogs.Location = new System.Drawing.Point(16, 56);
+            this.btnImportDatLogs.Name = "btnImportDatLogs";
+            this.btnImportDatLogs.Size = new System.Drawing.Size(170, 32);
+            this.btnImportDatLogs.TabIndex = 13;
+            this.btnImportDatLogs.Text = "استيراد حركات (DAT)";
+            this.btnImportDatLogs.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnImportDatLogs.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.btnImportDatLogs.UseVisualStyleBackColor = false;
+            this.btnImportDatLogs.Click += new System.EventHandler(this.btnImportDatLogs_Click);
             // 
             // btnProcess
             // 
@@ -102,11 +123,11 @@ namespace DF_Manager
             this.btnProcess.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnProcess.ForeColor = System.Drawing.Color.White;
             this.btnProcess.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.btnProcess.Location = new System.Drawing.Point(16, 23);
+            this.btnProcess.Location = new System.Drawing.Point(16, 20);
             this.btnProcess.Name = "btnProcess";
-            this.btnProcess.Size = new System.Drawing.Size(150, 34);
+            this.btnProcess.Size = new System.Drawing.Size(170, 32);
             this.btnProcess.TabIndex = 11;
-            this.btnProcess.Text = "سحب ومعالجة الحضور";
+            this.btnProcess.Text = "سحب الحركات من الجهاز";
             this.btnProcess.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnProcess.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnProcess.UseVisualStyleBackColor = false;
@@ -273,6 +294,7 @@ namespace DF_Manager
         private System.Windows.Forms.TextBox txtReportSearch;
         private System.Windows.Forms.Label lblReportSearch;
         private System.Windows.Forms.Button btnProcess;
+        private System.Windows.Forms.Button btnImportDatLogs;
         private System.Windows.Forms.Button btnExport;
     }
 }
