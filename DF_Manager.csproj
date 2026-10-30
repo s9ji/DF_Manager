@@ -114,6 +114,8 @@
     <Compile Include="Models\UserGridModel.cs" />
     <Compile Include="Models\FingerItem.cs" />
     <Compile Include="Helpers\ExcelHelper.cs" />
+    <Compile Include="Helpers\ConsolidationExcelHelper.cs" />
+    <Compile Include="Helpers\DatFileHelper.cs" />
     <Compile Include="Helpers\IconHelper.cs" />
     <Compile Include="Helpers\HardwareHelper.cs" />
     <Compile Include="Helpers\LicenseManager.cs" />
