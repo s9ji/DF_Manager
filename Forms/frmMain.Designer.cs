@@ -1,4 +1,4 @@
-namespace DF_Manager
+﻿namespace DF_Manager
 {
     partial class frmMain
     {

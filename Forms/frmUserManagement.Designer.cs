@@ -1,4 +1,4 @@
-namespace DF_Manager
+﻿namespace DF_Manager
 {
     partial class frmUserManagement
     {
@@ -214,7 +214,7 @@ namespace DF_Manager
             this.btnSaveUser.ForeColor = System.Drawing.Color.White;
             this.btnSaveUser.Location = new System.Drawing.Point(355, 18);
             this.btnSaveUser.Name = "btnSaveUser";
-            this.btnSaveUser.Size = new System.Drawing.Size(130, 32);
+            this.btnSaveUser.Size = new System.Drawing.Size(100, 34);
             this.btnSaveUser.TabIndex = 11;
             this.btnSaveUser.Text = "➕ إضافة جديد";
             this.btnSaveUser.UseVisualStyleBackColor = false;
@@ -230,7 +230,7 @@ namespace DF_Manager
             this.btnUpdateUser.ForeColor = System.Drawing.Color.White;
             this.btnUpdateUser.Location = new System.Drawing.Point(215, 18);
             this.btnUpdateUser.Name = "btnUpdateUser";
-            this.btnUpdateUser.Size = new System.Drawing.Size(130, 32);
+            this.btnUpdateUser.Size = new System.Drawing.Size(100, 34);
             this.btnUpdateUser.TabIndex = 12;
             this.btnUpdateUser.Text = "✏️ تعديل البيانات";
             this.btnUpdateUser.UseVisualStyleBackColor = false;
@@ -246,7 +246,7 @@ namespace DF_Manager
             this.btnClear.ForeColor = System.Drawing.Color.White;
             this.btnClear.Location = new System.Drawing.Point(18, 18);
             this.btnClear.Name = "btnClear";
-            this.btnClear.Size = new System.Drawing.Size(185, 32);
+            this.btnClear.Size = new System.Drawing.Size(90, 34);
             this.btnClear.TabIndex = 13;
             this.btnClear.Text = "🔄 تفريغ الحقول";
             this.btnClear.UseVisualStyleBackColor = false;
@@ -262,7 +262,7 @@ namespace DF_Manager
             this.btnEnrollFinger.ForeColor = System.Drawing.Color.White;
             this.btnEnrollFinger.Location = new System.Drawing.Point(355, 58);
             this.btnEnrollFinger.Name = "btnEnrollFinger";
-            this.btnEnrollFinger.Size = new System.Drawing.Size(130, 32);
+            this.btnEnrollFinger.Size = new System.Drawing.Size(120, 34);
             this.btnEnrollFinger.TabIndex = 14;
             this.btnEnrollFinger.Text = "👆 تسجيل البصمة";
             this.btnEnrollFinger.UseVisualStyleBackColor = false;
@@ -278,7 +278,7 @@ namespace DF_Manager
             this.btnDeleteUser.ForeColor = System.Drawing.Color.White;
             this.btnDeleteUser.Location = new System.Drawing.Point(215, 58);
             this.btnDeleteUser.Name = "btnDeleteUser";
-            this.btnDeleteUser.Size = new System.Drawing.Size(130, 32);
+            this.btnDeleteUser.Size = new System.Drawing.Size(90, 34);
             this.btnDeleteUser.TabIndex = 15;
             this.btnDeleteUser.Text = "🗑️ حذف المستخدم";
             this.btnDeleteUser.UseVisualStyleBackColor = false;
@@ -294,7 +294,7 @@ namespace DF_Manager
             this.btnClearAdmin.ForeColor = System.Drawing.Color.White;
             this.btnClearAdmin.Location = new System.Drawing.Point(18, 58);
             this.btnClearAdmin.Name = "btnClearAdmin";
-            this.btnClearAdmin.Size = new System.Drawing.Size(185, 32);
+            this.btnClearAdmin.Size = new System.Drawing.Size(110, 34);
             this.btnClearAdmin.TabIndex = 16;
             this.btnClearAdmin.Text = "🔓 إلغاء صلاحية المشرف";
             this.btnClearAdmin.UseVisualStyleBackColor = false;

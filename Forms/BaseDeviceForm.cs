@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Linq;
 using System.Net.NetworkInformation;
@@ -107,6 +107,25 @@ namespace DF_Manager
 
             // تفعيل خاصية منع وميض الجدول عند التمرير وإعادة التحجيم
             EnableDoubleBuffering(dgvMain);
+
+            // ضبط حدود وألوان الجدول لتكون الخطوط واضحة وكل خلية منفصلة تماماً
+            if (dgvMain != null)
+            {
+                dgvMain.CellBorderStyle = DataGridViewCellBorderStyle.Single;
+                dgvMain.GridColor = Color.FromArgb(203, 213, 225);
+                dgvMain.RowTemplate.Height = 32;
+                dgvMain.ColumnHeadersHeight = 36;
+                dgvMain.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(30, 41, 59);
+                dgvMain.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+                dgvMain.ColumnHeadersDefaultCellStyle.Font = new Font("Tahoma", 9F, FontStyle.Bold);
+                dgvMain.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                dgvMain.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(248, 250, 252);
+                dgvMain.DefaultCellStyle.SelectionBackColor = Color.FromArgb(224, 231, 255);
+                dgvMain.DefaultCellStyle.SelectionForeColor = Color.FromArgb(15, 23, 42);
+                dgvMain.AlternatingRowsDefaultCellStyle.SelectionBackColor = Color.FromArgb(224, 231, 255);
+                dgvMain.AlternatingRowsDefaultCellStyle.SelectionForeColor = Color.FromArgb(15, 23, 42);
+                dgvMain.EnableHeadersVisualStyles = false;
+            }
 
             // ضبط عنوان الشاشة
             if (lblFormTitle != null && !string.IsNullOrWhiteSpace(this.Text))
