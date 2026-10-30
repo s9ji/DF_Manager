@@ -249,15 +249,15 @@ namespace DF_Manager
             this.btnDeleteSelected.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnDeleteSelected.ForeColor = System.Drawing.Color.White;
             this.btnDeleteSelected.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.btnDeleteSelected.Location = new System.Drawing.Point(95, 4);
+            this.btnDeleteSelected.Location = new System.Drawing.Point(52, 4);
             this.btnDeleteSelected.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnDeleteSelected.Name = "btnDeleteSelected";
-            this.btnDeleteSelected.Size = new System.Drawing.Size(112, 34);
+            this.btnDeleteSelected.Size = new System.Drawing.Size(155, 34);
             this.btnDeleteSelected.TabIndex = 7;
-            this.btnDeleteSelected.Text = "حذف من الجهاز";
+            this.btnDeleteSelected.Text = "حذف المحدد من الجهاز";
             this.btnDeleteSelected.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnDeleteSelected.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
-            this.toolTip.SetToolTip(this.btnDeleteSelected, "حذف الموظفين المحددين مع بصماتهم نهائياً من جهاز البصمة");
+            this.toolTip.SetToolTip(this.btnDeleteSelected, "حذف الموظفين المحددين في الجدول من ذاكرة جهاز البصمة");
             this.btnDeleteSelected.UseVisualStyleBackColor = false;
             this.btnDeleteSelected.Click += new System.EventHandler(this.btnDeleteSelected_Click);
             // 

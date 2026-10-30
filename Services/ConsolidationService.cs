@@ -584,7 +584,7 @@ namespace DF_Manager.Services
         }
 
         /// <summary>
-        /// تصدير قوالب البصمات إلى حزمة ملف نصي (.dat)
+        /// تصدير قوالب البصمات إلى حزمة ملف نصي (.dat) مع تضمين أوقات الحركات والبيانات الكاملة
         /// </summary>
         public void ExportTemplatesToDat(List<DeviceEmployeeModel> employees, string filePath)
         {
@@ -593,9 +593,10 @@ namespace DF_Manager.Services
                 foreach (var emp in employees)
                 {
                     if (emp.FingerprintTemplates == null) continue;
+                    string timeStr = emp.LastPunchTime.HasValue ? emp.LastPunchTime.Value.ToString("yyyy-MM-dd HH:mm:ss") : "";
                     foreach (var fp in emp.FingerprintTemplates)
                     {
-                        sw.WriteLine($"{emp.EnrollNumber}|{fp.Key}|{fp.Value}|{emp.NameOnDevice}|{emp.Privilege}|{emp.CardNumber}|{emp.Password}");
+                        sw.WriteLine($"{emp.EnrollNumber}|{fp.Key}|{fp.Value}|{emp.NameOnDevice}|{emp.Privilege}|{emp.CardNumber}|{emp.Password}|{timeStr}");
                     }
                 }
             }
@@ -644,6 +645,13 @@ namespace DF_Manager.Services
                         string card = parts.Length > 5 ? parts[5].Trim() : "";
                         string pwd = parts.Length > 6 ? parts[6].Trim() : "";
 
+                        DateTime? lastPunch = null;
+                        if (parts.Length > 7 && !string.IsNullOrWhiteSpace(parts[7]))
+                        {
+                            if (DateTime.TryParse(parts[7].Trim(), out DateTime dt))
+                                lastPunch = dt;
+                        }
+
                         string hrName = hrLookup.ContainsKey(enroll) ? hrLookup[enroll] : (string.IsNullOrEmpty(nameOnDev) ? $"موظف [{enroll}]" : nameOnDev);
 
                         emp = new DeviceEmployeeModel
@@ -656,6 +664,7 @@ namespace DF_Manager.Services
                             Password = pwd,
                             CardNumber = card,
                             IsEnabled = true,
+                            LastPunchTime = lastPunch,
                             StatusText = "مستورد من DAT",
                             ExistsInHR = hrLookup.ContainsKey(enroll),
                             FingerprintTemplates = new Dictionary<int, string>()
@@ -669,6 +678,101 @@ namespace DF_Manager.Services
             }
 
             return empDict.Values.ToList();
+        }
+
+        /// <summary>
+        /// استخراج كافة الأرقام الوظيفية المسجلة حالياً على جهاز البصمة
+        /// </summary>
+        public HashSet<string> GetDeviceExistingUsers(CZKEMClass zk)
+        {
+            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (zk == null) return existing;
+
+            try
+            {
+                zk.ReadAllUserID(1);
+                string eNum, dName, pwd;
+                int priv;
+                bool en;
+
+                while (zk.SSR_GetAllUserInfo(1, out eNum, out dName, out pwd, out priv, out en))
+                {
+                    if (!string.IsNullOrWhiteSpace(eNum))
+                        existing.Add(eNum.Trim());
+                }
+            }
+            catch { }
+
+            return existing;
+        }
+
+        /// <summary>
+        /// استخراج قائمة بأرقام الموظفين الذين يملكون بصمات مسجلة مسبقاً على الجهاز
+        /// </summary>
+        public Dictionary<string, HashSet<int>> GetDeviceUsersWithFingerprints(CZKEMClass zk)
+        {
+            var userFingers = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
+            if (zk == null) return userFingers;
+
+            try
+            {
+                zk.ReadAllUserID(1);
+                zk.ReadAllTemplate(1);
+
+                string eNum, dName, pwd;
+                int priv;
+                bool en;
+
+                while (zk.SSR_GetAllUserInfo(1, out eNum, out dName, out pwd, out priv, out en))
+                {
+                    if (string.IsNullOrWhiteSpace(eNum)) continue;
+                    eNum = eNum.Trim();
+
+                    for (int f = 0; f < 10; f++)
+                    {
+                        string tmpData = "";
+                        int tmpLen = 0, flag = 0;
+                        bool hasFp = false;
+
+                        try
+                        {
+                            if (zk.GetUserTmpExStr(1, eNum, f, out flag, out tmpData, out tmpLen))
+                                hasFp = !string.IsNullOrEmpty(tmpData);
+                        }
+                        catch { }
+
+                        if (!hasFp)
+                        {
+                            try
+                            {
+                                if (zk.SSR_GetUserTmpStr(1, eNum, f, out tmpData, out tmpLen))
+                                    hasFp = !string.IsNullOrEmpty(tmpData);
+                            }
+                            catch { }
+                        }
+
+                        if (!hasFp && int.TryParse(eNum, out int numericId))
+                        {
+                            try
+                            {
+                                if (zk.GetUserTmpStr(1, numericId, f, ref tmpData, ref tmpLen))
+                                    hasFp = !string.IsNullOrEmpty(tmpData);
+                            }
+                            catch { }
+                        }
+
+                        if (hasFp)
+                        {
+                            if (!userFingers.ContainsKey(eNum))
+                                userFingers[eNum] = new HashSet<int>();
+                            userFingers[eNum].Add(f);
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return userFingers;
         }
 
         /// <summary>

@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace DF_Manager
 {
@@ -21,6 +22,23 @@ namespace DF_Manager
         public bool IsActive { get; set; }
         public string StatusText { get; set; }
         public bool ExistsInHR { get; set; }
+
+        /// <summary>
+        /// ملخص معلومات وتفاصيل بصمات الأصابع المسجلة للموظف
+        /// </summary>
+        public string FingerprintSummary
+        {
+            get
+            {
+                if (FingerprintTemplates == null || FingerprintTemplates.Count == 0)
+                {
+                    return FingerprintCount > 0 ? $"{FingerprintCount} بصمة" : "لا توجد بصمات";
+                }
+
+                var fingers = FingerprintTemplates.Keys.OrderBy(k => k).Select(k => $"بصمة {k}");
+                return $"{FingerprintTemplates.Count} بصمة ({string.Join("، ", fingers)})";
+            }
+        }
 
         // قاموس القوالب الخام
         public Dictionary<int, string> FingerprintTemplates { get; set; } = new Dictionary<int, string>();

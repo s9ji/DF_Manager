@@ -102,23 +102,25 @@ namespace DF_Manager
 
             // أعمدة بيانات المستخدمين الأساسية
             AddGridColumn("colEnroll", "الرقم الوظيفي", "EnrollNumber", 105);
-            AddGridColumn("colDeviceName", "الاسم على الجهاز", "NameOnDevice", 155);
-            AddGridColumn("colName", "الاسم في نظام HR", "EmployeeName", 195);
-            AddGridColumn("colPrivilege", "الصلاحية", "PrivilegeText", 110);
-            AddGridColumn("colPassword", "كلمة المرور", "Password", 90);
-            AddGridColumn("colCard", "رقم البطاقة", "CardNumber", 115);
-            AddGridColumn("colEnabled", "حالة الحساب", "IsEnabled", 90);
+            AddGridColumn("colDeviceName", "الاسم على الجهاز", "NameOnDevice", 150);
+            AddGridColumn("colName", "الاسم في نظام HR", "EmployeeName", 185);
 
-            // أعمدة النشاط والخمول
+            // أعمدة البصمات والحركات في المقدمة لمعرفة معلومات البصمات والتواريخ بوضوح
             AddGridColumn("colFpCount", "عدد البصمات", "FingerprintCount", 95);
-            AddGridColumn("colLastPunch", "تاريخ آخر حركة", "LastPunchTime", 140);
-            AddGridColumn("colStatus", "مدة عدم النشاط", "StatusText", 140);
-            AddGridColumn("colExistsInHR", "المطابقة مع SQL", "ExistsInHR", 115);
+            AddGridColumn("colFpSummary", "معلومات البصمات", "FingerprintSummary", 175);
+            AddGridColumn("colLastPunch", "تاريخ ووقت الحركة", "LastPunchTime", 150);
+            AddGridColumn("colStatus", "حالة السجل / المصدر", "StatusText", 130);
+
+            AddGridColumn("colPrivilege", "الصلاحية", "PrivilegeText", 105);
+            AddGridColumn("colEnabled", "حالة الحساب", "IsEnabled", 85);
+            AddGridColumn("colCard", "رقم البطاقة", "CardNumber", 105);
+            AddGridColumn("colPassword", "كلمة المرور", "Password", 85);
+            AddGridColumn("colExistsInHR", "المطابقة مع SQL", "ExistsInHR", 110);
 
             // قوالب البصمات العشرة (0 إلى 9)
             for (int i = 0; i < 10; i++)
             {
-                AddGridColumn($"colFp_{i}", $"بصمة {i}", $"FP_{i}", 100);
+                AddGridColumn($"colFp_{i}", $"بصمة {i}", $"FP_{i}", 90);
             }
 
             _gridBoldFont = new Font(dgvMain.Font, FontStyle.Bold);
@@ -233,6 +235,23 @@ namespace DF_Manager
                     e.CellStyle.ForeColor = Color.FromArgb(148, 163, 184);
                 }
                 e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                e.FormattingApplied = true;
+                return;
+            }
+
+            // تلوين وتنسيق ملخص وتفاصيل البصمات المستوردة
+            if (colName == "colFpSummary" && e.Value != null)
+            {
+                string summary = e.Value.ToString();
+                if (!summary.Contains("لا توجد"))
+                {
+                    e.CellStyle.ForeColor = Color.FromArgb(13, 148, 136); // Teal
+                    e.CellStyle.Font = _gridBoldFont;
+                }
+                else
+                {
+                    e.CellStyle.ForeColor = Color.FromArgb(148, 163, 184);
+                }
                 e.FormattingApplied = true;
                 return;
             }
@@ -404,7 +423,7 @@ namespace DF_Manager
                 return;
             }
 
-            if (!Confirm($"هل أنت متأكد من حذف ({selected.Count}) موظف من ذاكرة الجهاز؟\n(ملاحظة: سجلات الحركات التاريخية لن تتأثر).", "تأكيد الحذف"))
+            if (!Confirm($"هل أنت متأكد من حذف الموظفين المحددين وعددهم ({selected.Count}) من ذاكرة جهاز البصمة نهائياً؟\n(ملاحظة: سجلات الحركات التاريخية لن تتأثر).", "تأكيد حذف المحدد من الجهاز"))
                 return;
 
             if (!ConnectDevice()) return;
@@ -479,7 +498,7 @@ namespace DF_Manager
         }
 
         /// <summary>
-        /// 5. استيراد المستخدمين وقوالب بصماتهم من ملف Excel
+        /// 5. استيراد المستخدمين وقوالب بصماتهم من ملف Excel مع فحص ومنع تعارض الأرقام المسجلة مسبقاً
         /// </summary>
         private void btnImportExcel_Click(object sender, EventArgs e)
         {
@@ -490,7 +509,7 @@ namespace DF_Manager
 
                 if (ofd.ShowDialog() != DialogResult.OK) return;
 
-                SetBusy(true, "⏳ جاري قراءة ملف الإكسل واستخراج قوالب البصمات...");
+                SetBusy(true, "⏳ جاري قراءة ملف الإكسل والتحقق من عدم التعارض مع الجهاز...");
 
                 try
                 {
@@ -502,12 +521,75 @@ namespace DF_Manager
                         return;
                     }
 
-                    _currentEmployeesList = imported;
-                    _selectAllToggle = false;
-                    btnSelectAll.Text = "تحديد الكل";
+                    // التحقق من الأرقام الوظيفية المسجلة مسبقاً داخل جهاز البصمة لمنع أي تعارض
+                    HashSet<string> existingEnrollNumbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    bool isConnected = ConnectDevice();
 
-                    ApplyFilter();
-                    ShowSuccess($"تم استيراد ({_currentEmployeesList.Count}) موظف بنجاح من ملف الإكسل.");
+                    if (isConnected)
+                    {
+                        SetStatus("🔍 جاري التحقق من أرقام المستخدمين المسجلة في جهاز البصمة...");
+                        existingEnrollNumbers = _consolidationService.GetDeviceExistingUsers(zk);
+                    }
+                    else
+                    {
+                        foreach (var emp in _currentEmployeesList)
+                        {
+                            if (!string.IsNullOrWhiteSpace(emp.EnrollNumber))
+                                existingEnrollNumbers.Add(emp.EnrollNumber.Trim());
+                        }
+                    }
+
+                    var conflicted = new List<DeviceEmployeeModel>();
+                    var cleanToImport = new List<DeviceEmployeeModel>();
+
+                    foreach (var emp in imported)
+                    {
+                        if (existingEnrollNumbers.Contains(emp.EnrollNumber.Trim()))
+                        {
+                            conflicted.Add(emp);
+                        }
+                        else
+                        {
+                            cleanToImport.Add(emp);
+                        }
+                    }
+
+                    // إذا وُجدت أرقام مسجلة مسبقاً، نمنع استيرادها ونعرض رسالة مفصلة بالأرقام
+                    if (conflicted.Count > 0)
+                    {
+                        var conflictedIds = conflicted.Select(x => x.EnrollNumber.Trim()).Distinct().OrderBy(x => x).ToList();
+                        string idList = string.Join("، ", conflictedIds.Take(25));
+                        if (conflictedIds.Count > 25)
+                            idList += $"، بالإضافة إلى ({conflictedIds.Count - 25}) أرقام أخرى";
+
+                        string alertMessage = $"⚠️ تم منع استيراد الأرقام الوظيفية التالية لوجودهم مسبقاً داخل جهاز البصمة (منعاً لحدوث أي تعارض وتكرار):\n\n" +
+                                             $"الأرقام الممنوعة: {idList}\n\n";
+
+                        if (cleanToImport.Count > 0)
+                        {
+                            alertMessage += $"تم استيراد باقي الموظفين الجدد وعددهم ({cleanToImport.Count}) بنجاح وعرضهم في الجدول.";
+                            ShowWarning(alertMessage, "تنبيه منع تعارض الأرقام الوظيفية");
+
+                            _currentEmployeesList = cleanToImport;
+                            _selectAllToggle = false;
+                            btnSelectAll.Text = "تحديد الكل";
+                            ApplyFilter();
+                        }
+                        else
+                        {
+                            alertMessage += "كافة الأرقام الوظيفية الموجودة في ملف الإكسل مسجلة مسبقاً في الجهاز، ولن يتم استيراد أي موظف مكرر منعاً للتعارض.";
+                            ShowWarning(alertMessage, "تم منع الاستيراد بالكامل للتعارض");
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        _currentEmployeesList = cleanToImport;
+                        _selectAllToggle = false;
+                        btnSelectAll.Text = "تحديد الكل";
+                        ApplyFilter();
+                        ShowSuccess($"تم استيراد ({cleanToImport.Count}) موظف بنجاح من ملف الإكسل (لا توجد أي تعارضات مع الجهاز).");
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -555,7 +637,7 @@ namespace DF_Manager
         }
 
         /// <summary>
-        /// 7. استيراد بيانات قوالب البصمات من ملف حزمة (.dat)
+        /// 7. استيراد بيانات قوالب البصمات من ملف حزمة (.dat) مع فحص ومنع البصمات المكررة
         /// </summary>
         private void btnImportDat_Click(object sender, EventArgs e)
         {
@@ -566,7 +648,7 @@ namespace DF_Manager
 
                 if (ofd.ShowDialog() != DialogResult.OK) return;
 
-                SetBusy(true, "⏳ جاري قراءة ملف DAT واستخراج بيانات قوالب البصمات...");
+                SetBusy(true, "⏳ جاري قراءة ملف DAT وفحص البصمات المسجلة في الجهاز...");
 
                 try
                 {
@@ -578,12 +660,89 @@ namespace DF_Manager
                         return;
                     }
 
-                    _currentEmployeesList = imported;
-                    _selectAllToggle = false;
-                    btnSelectAll.Text = "تحديد الكل";
+                    // التحقق من البصمات المسجلة مسبقاً داخل الجهاز لمنع الازدواجية
+                    Dictionary<string, HashSet<int>> deviceFingers = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
+                    bool isConnected = ConnectDevice();
 
-                    ApplyFilter();
-                    ShowSuccess($"تم استيراد بيانات قوالب بصمات ({_currentEmployeesList.Count}) موظف بنجاح من ملف DAT.");
+                    if (isConnected)
+                    {
+                        SetStatus("🔍 جاري فحص قوالب البصمات المسجلة مسبقاً في الجهاز...");
+                        deviceFingers = _consolidationService.GetDeviceUsersWithFingerprints(zk);
+                    }
+                    else
+                    {
+                        foreach (var emp in _currentEmployeesList)
+                        {
+                            if (emp.FingerprintCount > 0 && !string.IsNullOrWhiteSpace(emp.EnrollNumber))
+                            {
+                                if (!deviceFingers.ContainsKey(emp.EnrollNumber.Trim()))
+                                    deviceFingers[emp.EnrollNumber.Trim()] = new HashSet<int>();
+
+                                if (emp.FingerprintTemplates != null)
+                                {
+                                    foreach (var f in emp.FingerprintTemplates.Keys)
+                                        deviceFingers[emp.EnrollNumber.Trim()].Add(f);
+                                }
+                            }
+                        }
+                    }
+
+                    var conflicted = new List<DeviceEmployeeModel>();
+                    var cleanToImport = new List<DeviceEmployeeModel>();
+
+                    foreach (var emp in imported)
+                    {
+                        string enroll = emp.EnrollNumber.Trim();
+                        // إذا كانت بصمات هذا المستخدم موجودة مسبقاً داخل الجهاز
+                        if (deviceFingers.ContainsKey(enroll) && deviceFingers[enroll].Count > 0)
+                        {
+                            conflicted.Add(emp);
+                        }
+                        else
+                        {
+                            // تعيين تاريخ وقت الحركة إذا لم يكن متوفراً ليعرض تاريخ ووقت الاستيراد
+                            if (!emp.LastPunchTime.HasValue)
+                                emp.LastPunchTime = DateTime.Now;
+
+                            cleanToImport.Add(emp);
+                        }
+                    }
+
+                    if (conflicted.Count > 0)
+                    {
+                        var conflictedIds = conflicted.Select(x => x.EnrollNumber.Trim()).Distinct().OrderBy(x => x).ToList();
+                        string idList = string.Join("، ", conflictedIds.Take(25));
+                        if (conflictedIds.Count > 25)
+                            idList += $"، بالإضافة إلى ({conflictedIds.Count - 25}) أرقام أخرى";
+
+                        string alertMessage = $"⚠️ تم منع استيراد قوالب بصمات الموظفين التاليين لوجود بصمات مسجلة لهم مسبقاً في الجهاز (منعاً للازدواجية والتعارض):\n\n" +
+                                             $"الأرقام الوظيفية: {idList}\n\n";
+
+                        if (cleanToImport.Count > 0)
+                        {
+                            alertMessage += $"تم استيراد بيانات بصمات الموظفين الجدد وعددهم ({cleanToImport.Count}) بنجاح وعرضهم في الجدول بكامل التفاصيل.";
+                            ShowWarning(alertMessage, "تنبيه وجود بصمات مسبقة في الجهاز");
+
+                            _currentEmployeesList = cleanToImport;
+                            _selectAllToggle = false;
+                            btnSelectAll.Text = "تحديد الكل";
+                            ApplyFilter();
+                        }
+                        else
+                        {
+                            alertMessage += "كافة الموظفين في ملف DAT لديهم بصمات مسجلة مسبقاً في الجهاز، ولن يتم استيراد أي بصمة مكررة منعاً للتعارض.";
+                            ShowWarning(alertMessage, "تم منع الاستيراد بالكامل لتكرار البصمات");
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        _currentEmployeesList = cleanToImport;
+                        _selectAllToggle = false;
+                        btnSelectAll.Text = "تحديد الكل";
+                        ApplyFilter();
+                        ShowSuccess($"تم استيراد بيانات قوالب بصمات ({cleanToImport.Count}) موظف بنجاح من ملف DAT (لا توجد أي بصمات مكررة).");
+                    }
                 }
                 catch (Exception ex)
                 {
