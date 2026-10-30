@@ -1,59 +1,28 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Linq;
-using System.Text;
 using System.Windows.Forms;
+using DF_Manager.Helpers;
+using DF_Manager.Models;
+using DF_Manager.Services;
 
 namespace DF_Manager
 {
+    /// <summary>
+    /// شاشة استعراض وتقارير حركات الحضور والانصراف ودورات الدوام التتابعية (FIFO)
+    /// </summary>
     public partial class frmAttendanceReports : BaseDeviceForm
     {
-        // 1. نموذج سجل البصمة الخام
-        public class RawLogRecord
-        {
-            public string EnrollNumber { get; set; }
-            public string EmployeeName { get; set; }
-            public DateTime PunchTime { get; set; }
-            public string PunchDateStr => PunchTime.ToString("yyyy/MM/dd");
-            public string PunchTimeStr => PunchTime.ToString("hh:mm:ss tt");
-            public int VerifyMode { get; set; }
-        }
+        #region الحقول والخدمات
 
-        // 2. نموذج دورة الحضور والانصراف المجمعة (دخول / خروج)
-        public class DailyAttendanceModel
-        {
-            public string EnrollNumber { get; set; }
-            public string EmployeeName { get; set; }
-            public DateTime CheckInTime { get; set; }
-            public DateTime? CheckOutTime { get; set; }
+        private readonly AttendanceService _attendanceService = new AttendanceService();
+        private List<RawLogRecord> _allRawLogs = new List<RawLogRecord>();
+        private List<DailyAttendanceModel> _processedRecords = new List<DailyAttendanceModel>();
 
-            public string CheckInDateStr => CheckInTime.ToString("yyyy/MM/dd");
-            public string CheckInTimeStr => CheckInTime.ToString("hh:mm tt");
+        #endregion
 
-            public string CheckOutDateStr => CheckOutTime.HasValue ? CheckOutTime.Value.ToString("yyyy/MM/dd") : "---";
-            public string CheckOutTimeStr => CheckOutTime.HasValue ? CheckOutTime.Value.ToString("hh:mm tt") : "---";
-
-            public string WorkDuration
-            {
-                get
-                {
-                    if (!CheckOutTime.HasValue) return "دوام مفتوح";
-                    TimeSpan span = CheckOutTime.Value - CheckInTime;
-                    int totalHours = (int)span.TotalHours;
-                    return $"{totalHours} ساعة و {span.Minutes} دقيقة";
-                }
-            }
-
-            public double TotalHours => CheckOutTime.HasValue ? (CheckOutTime.Value - CheckInTime).TotalHours : 0;
-            public string DutyType => !CheckOutTime.HasValue ? "مفتوح" : (CheckOutTime.Value.Date == CheckInTime.Date ? "دوام اعتيادي" : "دوام عابر لليوم التالي");
-            public string Status => CheckOutTime.HasValue ? "مكتمل" : "بدون بصمة انصراف";
-        }
-
-        private List<RawLogRecord> allRawLogs = new List<RawLogRecord>();
-        private List<DailyAttendanceModel> processedRecords = new List<DailyAttendanceModel>();
-        private Dictionary<string, string> employeeNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        #region البناء والتهيئة
 
         public frmAttendanceReports()
         {
@@ -66,10 +35,9 @@ namespace DF_Manager
             if (lblFormTitle != null)
                 lblFormTitle.Text = this.Text;
 
-            if (pnlControlsContainer != null)
-                pnlControlsContainer.Visible = false;
+            // إخفاء شريط أدوات BaseForm لأن هذه الشاشة تستخدم شريط خيارات مخصص متكامل
+            ShowToolbar = false;
 
-            pnlHeader.SendToBack();
             pnlReportBar.BringToFront();
             dgvMain.BringToFront();
 
@@ -80,6 +48,10 @@ namespace DF_Manager
             cmbReportType.SelectedIndex = 0;
             SetupColumns();
         }
+
+        #endregion
+
+        #region إعداد أعمدة الجدول والتنسيق المرئي
 
         private void SetupColumns()
         {
@@ -134,6 +106,10 @@ namespace DF_Manager
             }
         }
 
+        #endregion
+
+        #region سحب ومعالجة الحركات وتطبيق الفلترة
+
         protected override void OnRefreshData()
         {
             btnProcess_Click(this, EventArgs.Empty);
@@ -143,131 +119,37 @@ namespace DF_Manager
         {
             if (!ConnectDevice())
             {
-                MessageBox.Show("تعذر الاتصال بجهاز البصمة.\nيرجى التأكد من تشغيل الجهاز وتوصيله بالشبكة.", "تنبيه الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("تعذر الاتصال بجهاز البصمة.\nيرجى التأكد من تشغيل الجهاز وتوصيله بالشبكة.");
                 return;
             }
 
-            Cursor.Current = Cursors.WaitCursor;
-            allRawLogs.Clear();
-            processedRecords.Clear();
-            employeeNames.Clear();
+            SetBusy(true, "⏳ جاري سحب حركات البصمة وتطبيق خوارزمية التجميع...");
+            _allRawLogs.Clear();
+            _processedRecords.Clear();
 
             try
             {
-                // جلب الأسماء من قاعدة بيانات SQL Server
-                string dbError = string.Empty;
-                employeeNames = DbHelper.GetEmployeesLookup(out dbError);
-
-                zk.EnableDevice(1, false);
-
-                // فحص الأسماء المخزنة في جهاز البصمة كخيار احتياطي
-                zk.ReadAllUserID(1);
-                string devNum, devName, devPwd;
-                int devPriv;
-                bool devEn;
-                while (zk.SSR_GetAllUserInfo(1, out devNum, out devName, out devPwd, out devPriv, out devEn))
-                {
-                    if (!string.IsNullOrWhiteSpace(devNum))
-                    {
-                        string cleanNum = devNum.Trim();
-                        if (!employeeNames.ContainsKey(cleanNum))
-                        {
-                            employeeNames[cleanNum] = !string.IsNullOrWhiteSpace(devName) ? devName.Trim() : $"موظف [{cleanNum}]";
-                        }
-                    }
-                }
-
-                // سحب حركات البصمة
-                if (zk.ReadGeneralLogData(1))
-                {
-                    string enrollNumber;
-                    int verifyMode, inOutMode, year, month, day, hour, minute, second, workCode = 0;
-
-                    while (zk.SSR_GetGeneralLogData(1, out enrollNumber, out verifyMode, out inOutMode, out year, out month, out day, out hour, out minute, out second, ref workCode))
-                    {
-                        if (string.IsNullOrWhiteSpace(enrollNumber)) continue;
-                        enrollNumber = enrollNumber.Trim();
-
-                        DateTime punchTime;
-                        try
-                        {
-                            punchTime = new DateTime(year, month, day, hour, minute, second);
-                        }
-                        catch
-                        {
-                            continue;
-                        }
-
-                        string empName = employeeNames.ContainsKey(enrollNumber) ? employeeNames[enrollNumber] : $"موظف [{enrollNumber}]";
-
-                        allRawLogs.Add(new RawLogRecord
-                        {
-                            EnrollNumber = enrollNumber,
-                            EmployeeName = empName,
-                            PunchTime = punchTime,
-                            VerifyMode = verifyMode
-                        });
-                    }
-                }
-
-                // تطبيق الفرز والتجميع التتابعي
                 int duplicateThreshold = (int)nudDuplicateMinutes.Value;
-                var groupedByEmp = allRawLogs.GroupBy(l => l.EnrollNumber);
+                string error;
 
-                foreach (var empGroup in groupedByEmp)
+                bool ok = _attendanceService.FetchAndProcessAttendanceLogs(
+                    zk, duplicateThreshold, out _allRawLogs, out _processedRecords, out error);
+
+                if (!ok)
                 {
-                    var sortedPunches = empGroup.OrderBy(p => p.PunchTime).ToList();
-
-                    // استبعاد الحركات المكررة خلال عدد الدقائق المحدد
-                    var cleanPunches = new List<RawLogRecord>();
-                    foreach (var punch in sortedPunches)
-                    {
-                        if (cleanPunches.Count == 0)
-                        {
-                            cleanPunches.Add(punch);
-                        }
-                        else
-                        {
-                            var last = cleanPunches[cleanPunches.Count - 1];
-                            if ((punch.PunchTime - last.PunchTime).TotalMinutes >= duplicateThreshold)
-                            {
-                                cleanPunches.Add(punch);
-                            }
-                        }
-                    }
-
-                    // ربط كل حركتين كـ (حضور ───← انصراف)
-                    for (int i = 0; i < cleanPunches.Count; i += 2)
-                    {
-                        var checkIn = cleanPunches[i];
-                        RawLogRecord checkOut = (i + 1 < cleanPunches.Count) ? cleanPunches[i + 1] : null;
-
-                        processedRecords.Add(new DailyAttendanceModel
-                        {
-                            EnrollNumber = checkIn.EnrollNumber,
-                            EmployeeName = checkIn.EmployeeName,
-                            CheckInTime = checkIn.PunchTime,
-                            CheckOutTime = checkOut?.PunchTime
-                        });
-                    }
+                    ShowError("حدث خطأ أثناء قراءة ومعالجة الحركات:\n" + error);
+                    return;
                 }
 
                 ApplyViewFilter();
-                MessageBox.Show($"تم سحب الحركات ومعالجتها بنجاح.\n\n" +
-                                $"• إجمالي الحركات المسجلة: {allRawLogs.Count}\n" +
-                                $"• إجمالي فترات الدوام المحسوبة: {processedRecords.Count}",
-                                "اكتمال المعالجة", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("حدث خطأ أثناء قراءة ومعالجة الحركات:\n" + ex.Message, "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowSuccess($"تم سحب الحركات ومعالجتها بنجاح.\n\n" +
+                            $"• إجمالي الحركات المسجلة: {_allRawLogs.Count}\n" +
+                            $"• إجمالي فترات الدوام المحسوبة: {_processedRecords.Count}",
+                            "اكتمال المعالجة");
             }
             finally
             {
-                zk.EnableDevice(1, true);
-                DisconnectDevice();
-                UpdateStatusBadge(true);
-                Cursor.Current = Cursors.Default;
+                SetBusy(false);
             }
         }
 
@@ -275,35 +157,28 @@ namespace DF_Manager
         {
             DateTime fromDate = dtpFromDate.Value.Date;
             DateTime toDate = dtpToDate.Value.Date.AddDays(1).AddSeconds(-1);
-            string search = txtSearch.Text.Trim();
+            string search = txtReportSearch.Text.Trim();
 
             if (cmbReportType.SelectedIndex == 0)
             {
-                var filtered = processedRecords.Where(t =>
-                    ((t.CheckInTime >= fromDate && t.CheckInTime <= toDate) ||
-                     (t.CheckOutTime.HasValue && t.CheckOutTime.Value >= fromDate && t.CheckOutTime.Value <= toDate)) &&
-                    (string.IsNullOrEmpty(search) || t.EnrollNumber.Contains(search) || t.EmployeeName.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0)
-                ).OrderByDescending(t => t.CheckInTime).ToList();
+                var filtered = _attendanceService.FilterDailyRecords(_processedRecords, fromDate, toDate, search);
 
                 dgvMain.DataSource = null;
                 dgvMain.DataSource = filtered;
 
                 double totalHours = filtered.Sum(t => t.TotalHours);
                 if (lblRecordCount != null)
-                    lblRecordCount.Text = $"عدد السجلات: {filtered.Count} | إجمالي ساعات العمل: {totalHours:F1} ساعة";
+                    lblRecordCount.Text = $"📊 عدد السجلات: {filtered.Count} | إجمالي ساعات العمل: {totalHours:F1} ساعة";
             }
             else
             {
-                var filteredRaw = allRawLogs.Where(l =>
-                    l.PunchTime >= fromDate && l.PunchTime <= toDate &&
-                    (string.IsNullOrEmpty(search) || l.EnrollNumber.Contains(search) || l.EmployeeName.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0)
-                ).OrderByDescending(l => l.PunchTime).ToList();
+                var filteredRaw = _attendanceService.FilterRawLogs(_allRawLogs, fromDate, toDate, search);
 
                 dgvMain.DataSource = null;
                 dgvMain.DataSource = filteredRaw;
 
                 if (lblRecordCount != null)
-                    lblRecordCount.Text = $"إجمالي الحركات الخام: {filteredRaw.Count}";
+                    lblRecordCount.Text = $"📊 إجمالي الحركات الخام: {filteredRaw.Count}";
             }
         }
 
@@ -313,147 +188,39 @@ namespace DF_Manager
             ApplyViewFilter();
         }
 
-        private void txtSearch_TextChanged(object sender, EventArgs e)
+        private void txtReportSearch_TextChanged(object sender, EventArgs e)
         {
             ApplyViewFilter();
         }
 
-        // =========================================================================
-        // تصدير نقي ومباشر كجدول Excel حقيقي ونظيف بدون أي وسوم تشويه
-        // =========================================================================
+        #endregion
 
-        // =========================================================================
-        // تصدير مباشر إلى ملف Excel أصلي (.xlsx) بدون أي رسائل تحذيرية نهائياً
-        // =========================================================================
+        #region تصدير التقرير إلى Excel
+
         private void btnExport_Click(object sender, EventArgs e)
         {
             if (dgvMain.Rows.Count == 0)
             {
-                MessageBox.Show("لا توجد بيانات معروضة في الجدول لتصديرها.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("لا توجد بيانات معروضة في الجدول لتصديرها.");
                 return;
             }
 
-            using (SaveFileDialog sfd = new SaveFileDialog())
-            {
-                string reportName = cmbReportType.SelectedIndex == 0 ? "تقرير_الحضور_والانصراف" : "سجل_حركات_البصمة";
-                sfd.Filter = "ملف إكسل (*.xlsx)|*.xlsx";
-                sfd.FileName = $"{reportName}_{DateTime.Now:yyyyMMdd_HHmm}.xlsx";
+            string reportName = cmbReportType.SelectedIndex == 0 ? "تقرير_الحضور_والانصراف" : "سجل_حركات_البصمة";
+            string sheetName = cmbReportType.SelectedIndex == 0 ? "الحضور والانصراف" : "سجل البصمات";
+            string error;
 
-                if (sfd.ShowDialog() == DialogResult.OK)
-                {
-                    Cursor.Current = Cursors.WaitCursor;
-                    try
-                    {
-                        ExportToNativeExcel(sfd.FileName);
-                        MessageBox.Show("تم تصدير ملف الإكسل بنجاح.", "نجاح التصدير", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("حدث خطأ أثناء تصدير الملف:\n" + ex.Message, "خطأ في التصدير", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
-                    finally
-                    {
-                        Cursor.Current = Cursors.Default;
-                    }
-                }
+            Cursor.Current = Cursors.WaitCursor;
+            if (ExcelHelper.ExportGridToExcel(dgvMain, reportName, sheetName, out error))
+            {
+                ShowSuccess("تم تصدير ملف الإكسل بنجاح بأعلى دقة وتنسيق.");
             }
+            else if (!string.IsNullOrEmpty(error))
+            {
+                ShowWarning(error, "خطأ في التصدير");
+            }
+            Cursor.Current = Cursors.Default;
         }
 
-        private void ExportToNativeExcel(string filePath)
-        {
-            Type excelType = Type.GetTypeFromProgID("Excel.Application");
-            if (excelType == null)
-            {
-                MessageBox.Show("برنامج Microsoft Excel غير مثبت على هذا الجهاز لإتمام التصدير.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            dynamic excelApp = Activator.CreateInstance(excelType);
-            try
-            {
-                excelApp.Visible = false;
-                excelApp.DisplayAlerts = false;
-
-                dynamic workbook = excelApp.Workbooks.Add();
-                dynamic worksheet = workbook.ActiveSheet;
-
-                // 1. ضبط اتجاه الشيت من اليمين إلى اليسار (عربي)
-                worksheet.DisplayRightToLeft = true;
-
-                var visibleCols = dgvMain.Columns.Cast<DataGridViewColumn>().Where(c => c.Visible).ToList();
-
-                // 2. كتابة عناوين الأعمدة
-                for (int col = 0; col < visibleCols.Count; col++)
-                {
-                    worksheet.Cells[1, col + 1] = visibleCols[col].HeaderText;
-                }
-
-                // 3. تنسيق الهيدر (خلفية كحلية، خط أبيض عريض، توسيط، ارتفاع مناسب)
-                dynamic headerRange = worksheet.Range[worksheet.Cells[1, 1], worksheet.Cells[1, visibleCols.Count]];
-                headerRange.Interior.Color = ColorTranslator.ToOle(Color.FromArgb(44, 62, 80));
-                headerRange.Font.Color = ColorTranslator.ToOle(Color.White);
-                headerRange.Font.Bold = true;
-                headerRange.Font.Name = "Tahoma";
-                headerRange.Font.Size = 10;
-                headerRange.HorizontalAlignment = -4108; // xlCenter
-                headerRange.VerticalAlignment = -4108;   // xlCenter
-                headerRange.RowHeight = 28;
-
-                // 4. كتابة صفوف البيانات دفعة واحدة عبر مصفوفة لتسريع الأداء
-                int rowCount = dgvMain.Rows.Count;
-                if (rowCount > 0)
-                {
-                    object[,] data = new object[rowCount, visibleCols.Count];
-
-                    for (int r = 0; r < rowCount; r++)
-                    {
-                        DataGridViewRow row = dgvMain.Rows[r];
-                        if (row.IsNewRow) continue;
-
-                        for (int c = 0; c < visibleCols.Count; c++)
-                        {
-                            data[r, c] = row.Cells[visibleCols[c].Index].Value?.ToString() ?? "";
-                        }
-                    }
-
-                    dynamic dataRange = worksheet.Range[worksheet.Cells[2, 1], worksheet.Cells[rowCount + 1, visibleCols.Count]];
-                    dataRange.NumberFormat = "@"; // حفظ القيم كنصوص لحماية الأرقام الوظيفية والتواريخ
-                    dataRange.Value2 = data;
-                    dataRange.Font.Name = "Tahoma";
-                    dataRange.Font.Size = 9.5;
-                    dataRange.HorizontalAlignment = -4108;
-                    dataRange.VerticalAlignment = -4108;
-
-                    // تطبيق حدود الجدول (Borders)
-                    dataRange.Borders.LineStyle = 1;
-                    dataRange.Borders.Color = ColorTranslator.ToOle(Color.FromArgb(203, 213, 225));
-                }
-
-                headerRange.Borders.LineStyle = 1;
-                headerRange.Borders.Color = ColorTranslator.ToOle(Color.FromArgb(148, 163, 184));
-
-                // محاذاة العرض التلقائي للأعمدة
-                worksheet.Columns.AutoFit();
-
-                // 5. الحفظ كملف Excel حقيقي رسمي (.xlsx)
-                // الكود 51 يمثل تنسيق مصنف Excel القياسي (xlOpenXMLWorkbook)
-                workbook.SaveAs(filePath, 51);
-                workbook.Close();
-            }
-            finally
-            {
-                excelApp.Quit();
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(excelApp);
-            }
-        }
-        private string EscapeXml(string input)
-        {
-            if (string.IsNullOrEmpty(input)) return "";
-            return input.Replace("&", "&amp;")
-                        .Replace("<", "&lt;")
-                        .Replace(">", "&gt;")
-                        .Replace("\"", "&quot;")
-                        .Replace("'", "&apos;");
-        }
+        #endregion
     }
 }

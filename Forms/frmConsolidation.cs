@@ -1,25 +1,50 @@
-﻿using ClosedXML.Excel;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Linq;
 using System.Windows.Forms;
+using DF_Manager.Models;
+using DF_Manager.Services;
 
 namespace DF_Manager
 {
+    /// <summary>
+    /// شاشة فحص وتطهير ذاكرة جهاز البصمة من المستخدمين الخاملين وإدارة قوالب البصمات العشرة
+    /// </summary>
     public partial class frmConsolidation : BaseDeviceForm
     {
-        private List<DeviceEmployeeModel> currentEmployeesList = new List<DeviceEmployeeModel>();
-        private bool selectAllToggle = false;
-        private Font gridBoldFont;
+        #region الحقول والخدمات
 
-        // عناصر التحكم
-        private CheckBox chkShowAllUsers;
-        private Button btnSelectAll;
-        private Button btnImportExcel;
-        private Button btnUploadToDevice;
-        private Button btnExportBackup;
+        private readonly ConsolidationService _consolidationService = new ConsolidationService();
+        private List<DeviceEmployeeModel> _currentEmployeesList = new List<DeviceEmployeeModel>();
+        private bool _selectAllToggle = false;
+        private Font _gridBoldFont;
+
+        // متغيرات الترتيب البرمجي عند النقر على رؤوس الأعمدة
+        private string _currentSortColumn = "";
+        private bool _isAscending = true;
+
+        // عناصر التحكم في الفلترة والبحث
+        private Panel _pnlFilterRow;
+        private Panel _pnlActionRow;
+        private CheckBox _chkShowAllUsers;
+        private RadioButton _rdoDays;
+        private NumericUpDown _nudDays;
+        private Label _lblDaysText;
+        private RadioButton _rdoDateRange;
+        private Label _lblSearchBy;
+        private ComboBox _cmbSearchColumn;
+
+        // أزرار العمليات الإضافية
+        private Button _btnSelectAll;
+        private Button _btnImportExcel;
+        private Button _btnUploadToDevice;
+        private Button _btnExportBackup;
+        private Button _btnDeleteSelected;
+
+        #endregion
+
+        #region البناء والتهيئة
 
         public frmConsolidation()
         {
@@ -29,19 +54,295 @@ namespace DF_Manager
 
         private void frmConsolidation_Load(object sender, EventArgs e)
         {
-            // المسمى الجديد للشاشة
-            this.Text = "إدارة بيانات المستخدمين والبصمات";
+            this.Text = "تطهير الذاكرة وإدارة مستخدمي جهاز البصمة";
             if (lblFormTitle != null)
                 lblFormTitle.Text = this.Text;
-
-            PopulateSearchColumns();
         }
 
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            dgvMain.ClearSelection();
+            dgvMain.CurrentCell = null;
+        }
+
+        #endregion
+
+        #region بناء واجهة المستخدم الحديثة (Modern UI Setup)
+
         private void SetupCustomUI()
+        {
+            // 1. إعادة هيكلة شريط الأدوات إلى صفين منظمين لمنع التداخل والازدحام
+            pnlToolbar.Controls.Clear();
+            pnlToolbar.Height = 94;
+            pnlToolbar.Padding = new Padding(6, 4, 6, 4);
+            pnlToolbar.BackColor = Color.FromArgb(248, 250, 252);
+
+            // الصف العلوي: مخصص بالكامل لشروط الفلترة والبحث السريع
+            _pnlFilterRow = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 42,
+                BackColor = Color.FromArgb(248, 250, 252)
+            };
+            pnlToolbar.Controls.Add(_pnlFilterRow);
+
+            // الصف السفلي: مخصص بالكامل لكافة أزرار العمليات الـ 7
+            _pnlActionRow = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.FromArgb(248, 250, 252)
+            };
+            pnlToolbar.Controls.Add(_pnlActionRow);
+            _pnlActionRow.BringToFront();
+
+            flpActions.Parent = _pnlActionRow;
+            flpActions.Dock = DockStyle.Fill;
+            flpActions.WrapContents = false;
+            flpActions.AutoScroll = true;
+            flpActions.Controls.Clear();
+
+            // بناء أدوات الصف العلوي والصف السفلي
+            BuildFiltersAndSearch();
+            BuildAllActionButtons();
+
+            // 2. إعداد وتنسيق جدول البيانات DataGridView
+            ConfigureDataGridView();
+        }
+
+        private void BuildFiltersAndSearch()
+        {
+            // فلاتر التواريخ والأيام (يمين الواجهة العربية)
+            FlowLayoutPanel flpFilters = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                FlowDirection = FlowDirection.RightToLeft,
+                WrapContents = false,
+                Height = 40
+            };
+            _pnlFilterRow.Controls.Add(flpFilters);
+
+            _chkShowAllUsers = new CheckBox
+            {
+                Text = "👥 عرض جميع المسجلين",
+                AutoSize = true,
+                ForeColor = Color.FromArgb(15, 23, 42),
+                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Margin = new Padding(3, 8, 8, 3),
+                Checked = false
+            };
+
+            _rdoDays = new RadioButton
+            {
+                Text = "استبعاد النشطين: لم يبصم منذ:",
+                AutoSize = true,
+                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(51, 65, 85),
+                Cursor = Cursors.Hand,
+                Margin = new Padding(3, 8, 2, 3),
+                Checked = true
+            };
+
+            _nudDays = new NumericUpDown
+            {
+                Minimum = 1,
+                Maximum = 3650,
+                Value = 300,
+                Width = 65,
+                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
+                Margin = new Padding(2, 6, 2, 3)
+            };
+
+            _lblDaysText = new Label
+            {
+                Text = "يوم فأكثر",
+                AutoSize = true,
+                Font = new Font("Tahoma", 8.5F),
+                ForeColor = Color.FromArgb(71, 85, 105),
+                Margin = new Padding(2, 9, 10, 3)
+            };
+
+            _rdoDateRange = new RadioButton
+            {
+                Text = "نطاق تاريخ آخر حركة:",
+                AutoSize = true,
+                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(51, 65, 85),
+                Cursor = Cursors.Hand,
+                Margin = new Padding(3, 8, 3, 3),
+                Checked = false
+            };
+
+            dtpFrom.Width = 100;
+            dtpFrom.Format = DateTimePickerFormat.Short;
+            dtpFrom.Value = DateTime.Now.Date.AddYears(-2);
+            dtpFrom.Enabled = false;
+            dtpFrom.Margin = new Padding(2, 6, 2, 3);
+
+            Label lblSep = new Label { Text = "إلى", AutoSize = true, Margin = new Padding(2, 9, 2, 3) };
+
+            dtpTo.Width = 100;
+            dtpTo.Format = DateTimePickerFormat.Short;
+            dtpTo.Value = DateTime.Now.Date.AddDays(-300);
+            dtpTo.Enabled = false;
+            dtpTo.Margin = new Padding(2, 6, 4, 3);
+
+            EventHandler toggleFilterState = (s, e) =>
+            {
+                bool showAll = _chkShowAllUsers.Checked;
+                _rdoDays.Enabled = !showAll;
+                _rdoDateRange.Enabled = !showAll;
+
+                _nudDays.Enabled = !showAll && _rdoDays.Checked;
+                dtpFrom.Enabled = !showAll && _rdoDateRange.Checked;
+                dtpTo.Enabled = !showAll && _rdoDateRange.Checked;
+            };
+
+            _chkShowAllUsers.CheckedChanged += toggleFilterState;
+            _rdoDays.CheckedChanged += toggleFilterState;
+            _rdoDateRange.CheckedChanged += toggleFilterState;
+
+            flpFilters.Controls.Add(_chkShowAllUsers);
+            flpFilters.Controls.Add(_rdoDays);
+            flpFilters.Controls.Add(_nudDays);
+            flpFilters.Controls.Add(_lblDaysText);
+            flpFilters.Controls.Add(_rdoDateRange);
+            flpFilters.Controls.Add(dtpFrom);
+            flpFilters.Controls.Add(lblSep);
+            flpFilters.Controls.Add(dtpTo);
+
+            // أدوات البحث المخصص بالأعمدة (يسار الواجهة العربية)
+            FlowLayoutPanel flpSearch = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Left,
+                AutoSize = true,
+                FlowDirection = FlowDirection.RightToLeft,
+                WrapContents = false,
+                Height = 40
+            };
+            _pnlFilterRow.Controls.Add(flpSearch);
+
+            _lblSearchBy = new Label
+            {
+                Text = "🔍 بحث في:",
+                AutoSize = true,
+                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(51, 65, 85),
+                Margin = new Padding(3, 9, 2, 3)
+            };
+
+            _cmbSearchColumn = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Width = 160,
+                Font = new Font("Tahoma", 8.5F),
+                Margin = new Padding(2, 6, 3, 3)
+            };
+            _cmbSearchColumn.Items.AddRange(new object[]
+            {
+                "كافة الأعمدة الأساسية",
+                "الرقم الوظيفي",
+                "اسم المستخدم على الجهاز",
+                "اسم الموظف في HR",
+                "الصلاحية",
+                "رقم البطاقة",
+                "مدة عدم النشاط"
+            });
+            _cmbSearchColumn.SelectedIndex = 0;
+            _cmbSearchColumn.SelectedIndexChanged += (s, e) => ApplyFilter();
+
+            txtSearch.Width = 160;
+            txtSearch.Font = new Font("Tahoma", 9F);
+            txtSearch.Margin = new Padding(3, 6, 3, 3);
+            txtSearch.TextChanged += (s, e) => ApplyFilter();
+
+            flpSearch.Controls.Add(_lblSearchBy);
+            flpSearch.Controls.Add(_cmbSearchColumn);
+            flpSearch.Controls.Add(txtSearch);
+        }
+
+        private void BuildAllActionButtons()
+        {
+            // 1. زر فحص وقراءة الجهاز
+            btnRefresh.Text = "🔄 فحص وقراءة الجهاز";
+            btnRefresh.Size = new Size(150, 32);
+            btnRefresh.BackColor = Color.FromArgb(16, 185, 129); // زمردي
+            btnRefresh.ForeColor = Color.White;
+            btnRefresh.Font = new Font("Tahoma", 8.5F, FontStyle.Bold);
+            btnRefresh.FlatStyle = FlatStyle.Flat;
+            btnRefresh.FlatAppearance.BorderSize = 0;
+            btnRefresh.Cursor = Cursors.Hand;
+            btnRefresh.Margin = new Padding(3, 2, 3, 2);
+            flpActions.Controls.Add(btnRefresh);
+
+            // 2. زر تصدير Excel شامل
+            btnExportExcel.Text = "📊 تصدير Excel شامل";
+            btnExportExcel.Size = new Size(140, 32);
+            btnExportExcel.BackColor = Color.FromArgb(13, 148, 136); // تيل
+            btnExportExcel.ForeColor = Color.White;
+            btnExportExcel.Font = new Font("Tahoma", 8.5F, FontStyle.Bold);
+            btnExportExcel.FlatStyle = FlatStyle.Flat;
+            btnExportExcel.FlatAppearance.BorderSize = 0;
+            btnExportExcel.Cursor = Cursors.Hand;
+            btnExportExcel.Margin = new Padding(3, 2, 3, 2);
+            flpActions.Controls.Add(btnExportExcel);
+
+            // 3. زر استيراد من Excel
+            _btnImportExcel = CreateActionButton("📥 استيراد من Excel", Color.FromArgb(14, 116, 144), 130);
+            _btnImportExcel.Click += btnImportExcel_Click;
+            flpActions.Controls.Add(_btnImportExcel);
+
+            // 4. زر نقل قوالب البصمات إلى الجهاز
+            _btnUploadToDevice = CreateActionButton("🚀 نقل البصمات للجهاز", Color.FromArgb(37, 99, 235), 155);
+            _btnUploadToDevice.Click += btnUploadToDevice_Click;
+            flpActions.Controls.Add(_btnUploadToDevice);
+
+            // 5. زر تصدير حزمة (.dat)
+            _btnExportBackup = CreateActionButton("💾 تصدير حزمة (.dat)", Color.FromArgb(79, 70, 229), 145);
+            _btnExportBackup.Click += btnExportBackup_Click;
+            flpActions.Controls.Add(_btnExportBackup);
+
+            // 6. زر حذف وتطهير المحدد
+            _btnDeleteSelected = CreateActionButton("🗑️ تطهير وحذف المحدد", Color.FromArgb(220, 38, 38), 140);
+            _btnDeleteSelected.Click += (s, e) => OnDeleteSelected();
+            flpActions.Controls.Add(_btnDeleteSelected);
+
+            // 7. زر تحديد الكل
+            _btnSelectAll = CreateActionButton("☑️ تحديد الكل", Color.FromArgb(71, 85, 105), 105);
+            _btnSelectAll.Click += btnSelectAll_Click;
+            flpActions.Controls.Add(_btnSelectAll);
+        }
+
+        private Button CreateActionButton(string text, Color backColor, int width)
+        {
+            Button btn = new Button
+            {
+                Text = text,
+                Size = new Size(width, 32),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = backColor,
+                ForeColor = Color.White,
+                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
+                Cursor = Cursors.Hand,
+                Margin = new Padding(3, 2, 3, 2)
+            };
+            btn.FlatAppearance.BorderSize = 0;
+            return btn;
+        }
+
+        private void ConfigureDataGridView()
         {
             dgvMain.ReadOnly = false;
             dgvMain.AutoGenerateColumns = false;
             dgvMain.Columns.Clear();
+
+            // لون تحديد رمادي ناعم
+            dgvMain.DefaultCellStyle.SelectionBackColor = Color.FromArgb(241, 245, 249);
+            dgvMain.DefaultCellStyle.SelectionForeColor = Color.FromArgb(15, 23, 42);
+            dgvMain.AlternatingRowsDefaultCellStyle.SelectionBackColor = Color.FromArgb(248, 250, 252);
+            dgvMain.AlternatingRowsDefaultCellStyle.SelectionForeColor = Color.FromArgb(15, 23, 42);
 
             // عمود التحديد
             dgvMain.Columns.Add(new DataGridViewCheckBoxColumn
@@ -50,39 +351,42 @@ namespace DF_Manager
                 HeaderText = "تحديد",
                 DataPropertyName = "IsSelected",
                 Width = 50,
-                ReadOnly = false
+                ReadOnly = false,
+                SortMode = DataGridViewColumnSortMode.NotSortable
             });
 
-            // أعمدة بيانات المستخدمين بالمسميات المعتمدة
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colEnroll", HeaderText = "الرقم الوظيفي", DataPropertyName = "EnrollNumber", Width = 95, ReadOnly = true });
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colDeviceName", HeaderText = "اسم المستخدم على الجهاز", DataPropertyName = "NameOnDevice", Width = 150, ReadOnly = true });
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colName", HeaderText = "اسم الموظف في نظام الموارد البشرية", DataPropertyName = "EmployeeName", Width = 190, ReadOnly = true });
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPrivilege", HeaderText = "الصلاحية", DataPropertyName = "PrivilegeText", Width = 110, ReadOnly = true });
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPassword", HeaderText = "كلمة المرور", DataPropertyName = "Password", Width = 85, ReadOnly = true });
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colCard", HeaderText = "رقم البطاقة", DataPropertyName = "CardNumber", Width = 115, ReadOnly = true });
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colEnabled", HeaderText = "حالة الحساب", DataPropertyName = "IsEnabled", Width = 85, ReadOnly = true });
+            // أعمدة بيانات المستخدمين
+            AddGridColumn("colEnroll", "الرقم الوظيفي", "EnrollNumber", 100);
+            AddGridColumn("colDeviceName", "الاسم على الجهاز", "NameOnDevice", 150);
+            AddGridColumn("colName", "الاسم في نظام HR", "EmployeeName", 190);
+            AddGridColumn("colPrivilege", "الصلاحية", "PrivilegeText", 110);
+            AddGridColumn("colPassword", "كلمة المرور", "Password", 85);
+            AddGridColumn("colCard", "رقم البطاقة", "CardNumber", 115);
+            AddGridColumn("colEnabled", "حالة الحساب", "IsEnabled", 85);
 
-            // أعمدة النشاط
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colFpCount", HeaderText = "عدد البصمات", DataPropertyName = "FingerprintCount", Width = 85, ReadOnly = true });
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colLastPunch", HeaderText = "تاريخ آخر حركة", DataPropertyName = "LastPunchTime", Width = 130, ReadOnly = true });
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colStatus", HeaderText = "مدة عدم النشاط", DataPropertyName = "StatusText", Width = 135, ReadOnly = true });
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colExistsInHR", HeaderText = "المطابقة مع SQL", Width = 110, ReadOnly = true });
+            // أعمدة النشاط والخمول
+            AddGridColumn("colFpCount", "عدد البصمات", "FingerprintCount", 90);
+            AddGridColumn("colLastPunch", "تاريخ آخر حركة", "LastPunchTime", 135);
+            AddGridColumn("colStatus", "مدة عدم النشاط", "StatusText", 135);
+            AddGridColumn("colExistsInHR", "المطابقة مع SQL", "ExistsInHR", 110);
 
-            // أعمدة قوالب البصمات العشرة
+            // قوالب البصمات العشرة (0 إلى 9)
             for (int i = 0; i < 10; i++)
             {
-                dgvMain.Columns.Add(new DataGridViewTextBoxColumn
-                {
-                    Name = $"colFp_{i}",
-                    HeaderText = $"قالب بصمة {i}",
-                    DataPropertyName = $"FP_{i}",
-                    Width = 110,
-                    ReadOnly = true
-                });
+                AddGridColumn($"colFp_{i}", $"قالب بصمة {i}", $"FP_{i}", 105);
             }
 
-            gridBoldFont = new Font(dgvMain.Font, FontStyle.Bold);
+            _gridBoldFont = new Font(dgvMain.Font, FontStyle.Bold);
             dgvMain.CellFormatting += dgvMain_CellFormatting;
+            dgvMain.ColumnHeaderMouseClick += dgvMain_ColumnHeaderMouseClick;
+
+            dgvMain.DataBindingComplete += (s, e) =>
+            {
+                dgvMain.ClearSelection();
+                dgvMain.CurrentCell = null;
+            };
+
+            dgvMain.DataError += (s, e) => { e.ThrowException = false; };
 
             dgvMain.CellContentClick += (s, e) =>
             {
@@ -92,311 +396,243 @@ namespace DF_Manager
                     UpdateRecordCount();
                 }
             };
-
-            // خيار عرض كافة المستخدمين
-            chkShowAllUsers = new CheckBox
-            {
-                Text = "👥 عرض كافة المستخدمين",
-                AutoSize = true,
-                ForeColor = Color.FromArgb(15, 23, 42),
-                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Margin = new Padding(6, 6, 8, 3),
-                Checked = false
-            };
-            chkShowAllUsers.CheckedChanged += (s, e) =>
-            {
-                bool showAll = chkShowAllUsers.Checked;
-                rdoDays.Enabled = !showAll;
-                rdoDateRange.Enabled = !showAll;
-                nudDays.Enabled = !showAll && rdoDays.Checked;
-                dtpFrom.Enabled = !showAll && !rdoDays.Checked;
-                dtpTo.Enabled = !showAll && !rdoDays.Checked;
-            };
-            flpActions.Controls.Add(chkShowAllUsers);
-
-            // أزرار العمليات بالمسميات الجديدة
-            btnSelectAll = new Button
-            {
-                Text = "☑️ تحديد الكل",
-                Size = new Size(110, 30),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(71, 85, 105),
-                ForeColor = Color.White,
-                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Margin = new Padding(3, 3, 5, 3)
-            };
-            btnSelectAll.FlatAppearance.BorderSize = 0;
-            btnSelectAll.Click += btnSelectAll_Click;
-            flpActions.Controls.Add(btnSelectAll);
-
-            btnImportExcel = new Button
-            {
-                Text = "📥 استيراد من Excel",
-                Size = new Size(140, 30),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(14, 116, 144),
-                ForeColor = Color.White,
-                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Margin = new Padding(3, 3, 5, 3)
-            };
-            btnImportExcel.FlatAppearance.BorderSize = 0;
-            btnImportExcel.Click += btnImportExcel_Click;
-            flpActions.Controls.Add(btnImportExcel);
-
-            btnUploadToDevice = new Button
-            {
-                Text = "🚀 نقل قوالب البصمات إلى الجهاز",
-                Size = new Size(205, 30),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(124, 58, 237),
-                ForeColor = Color.White,
-                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Margin = new Padding(3, 3, 5, 3)
-            };
-            btnUploadToDevice.FlatAppearance.BorderSize = 0;
-            btnUploadToDevice.Click += btnUploadToDevice_Click;
-            flpActions.Controls.Add(btnUploadToDevice);
-
-            btnExportBackup = new Button
-            {
-                Text = "💾 تصدير حزمة (.dat)",
-                Size = new Size(145, 30),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(99, 102, 241),
-                ForeColor = Color.White,
-                Font = new Font("Tahoma", 8.5F, FontStyle.Bold),
-                Cursor = Cursors.Hand,
-                Margin = new Padding(3, 3, 5, 3)
-            };
-            btnExportBackup.FlatAppearance.BorderSize = 0;
-            btnExportBackup.Click += btnExportBackup_Click;
-            flpActions.Controls.Add(btnExportBackup);
         }
 
-        // =========================================================================
-        // 1. قراءة وفحص الجهاز
-        // =========================================================================
+        private void AddGridColumn(string name, string header, string property, int width)
+        {
+            dgvMain.Columns.Add(new DataGridViewTextBoxColumn
+            {
+                Name = name,
+                HeaderText = header,
+                DataPropertyName = property,
+                Width = width,
+                ReadOnly = true,
+                SortMode = DataGridViewColumnSortMode.Programmatic
+            });
+        }
+
+        #endregion
+
+        #region العمليات الأساسية عبر طبقة الخدمات (Services Integration)
+
+        /// <summary>
+        /// 1. قراءة وفحص الجهاز وفق شروط فلترة الخمول أو نطاق التاريخ
+        /// </summary>
         protected override void OnRefreshData()
         {
             if (!ConnectDevice())
             {
-                MessageBox.Show("تعذر فتح اتصال مع جهاز البصمة!\nيرجى مراجعة إعدادات الجهاز.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("تعذر الاتصال بجهاز البصمة!\nيرجى مراجعة إعدادات الجهاز والتأكد من تشغيله وتوصيله بالشبكة.");
                 return;
             }
 
-            System.Diagnostics.Stopwatch totalTimer = System.Diagnostics.Stopwatch.StartNew();
+            SetBusy(true, "⏳ جاري تهيئة الاتصال وقراءة السجلات...");
+            _currentEmployeesList.Clear();
+            _selectAllToggle = false;
+            _btnSelectAll.Text = "☑️ تحديد الكل";
 
-            Cursor.Current = Cursors.WaitCursor;
-            currentEmployeesList.Clear();
-            selectAllToggle = false;
-            btnSelectAll.Text = "☑️ تحديد الكل";
-
-            progressBar.Visible = true;
-            progressBar.Style = ProgressBarStyle.Marquee;
-            lblRecordCount.Text = "⏳ جاري تهيئة الاتصال السريع مع الجهاز...";
-            Application.DoEvents();
-
-            string dbError = "";
-            Dictionary<string, string> hrLookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            try
+            var options = new ConsolidationFilterOptions
             {
-                var lookupResult = DbHelper.GetEmployeesLookup(out dbError);
-                if (lookupResult != null) hrLookup = lookupResult;
-            }
-            catch { }
+                ShowAllUsers = _chkShowAllUsers.Checked,
+                FilterByDays = _rdoDays.Checked,
+                InactiveDays = (int)_nudDays.Value,
+                FilterByDateRange = _rdoDateRange.Checked,
+                DateFrom = dtpFrom.Value.Date,
+                DateTo = dtpTo.Value.Date
+            };
 
             try
             {
-                zk.EnableDevice(1, false);
-
-                bool showAll = chkShowAllUsers.Checked;
-                Dictionary<string, DateTime> lastPunchByEmp = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
-                Dictionary<string, int> punchCountByEmp = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-                if (!showAll)
+                var scanResult = _consolidationService.ScanDeviceEmployees(zk, options, status =>
                 {
-                    lblRecordCount.Text = "⏳ جاري قراءة الحركات لفرز المستخدمين غير النشطين...";
+                    SetStatus(status);
                     Application.DoEvents();
+                });
 
-                    zk.ReadGeneralLogData(1);
-                    string logEnrollNumber;
-                    int verifyMode, inOutMode, year, month, day, hour, minute, second, workcode = 0;
-
-                    while (zk.SSR_GetGeneralLogData(1, out logEnrollNumber, out verifyMode, out inOutMode,
-                                                    out year, out month, out day, out hour, out minute, out second, ref workcode))
-                    {
-                        logEnrollNumber = logEnrollNumber.Trim();
-                        DateTime punchDate = new DateTime(year, month, day, hour, minute, second);
-
-                        DateTime previousPunch;
-                        if (lastPunchByEmp.TryGetValue(logEnrollNumber, out previousPunch))
-                        {
-                            if (punchDate > previousPunch)
-                                lastPunchByEmp[logEnrollNumber] = punchDate;
-
-                            punchCountByEmp[logEnrollNumber]++;
-                        }
-                        else
-                        {
-                            lastPunchByEmp.Add(logEnrollNumber, punchDate);
-                            punchCountByEmp.Add(logEnrollNumber, 1);
-                        }
-                    }
-                }
-
-                lblRecordCount.Text = "⏳ جاري سحب بيانات المستخدمين وقوالب البصمات من الجهاز...";
-                Application.DoEvents();
-
-                zk.ReadAllUserID(1);
-                zk.ReadAllTemplate(1);
-
-                string enrollNum, nameOnDevice, password;
-                int privilege;
-                bool enabled;
-
-                DateTime today = DateTime.Now.Date;
-                DateTime cutoffDate = today.AddDays(-(double)nudDays.Value);
-                DateTime rangeStart = dtpFrom.Value.Date;
-                DateTime rangeEnd = dtpTo.Value.Date;
-
-                int totalScanned = 0;
-                int activeExcludedCount = 0;
-
-                while (zk.SSR_GetAllUserInfo(1, out enrollNum, out nameOnDevice, out password, out privilege, out enabled))
+                if (!scanResult.IsSuccess)
                 {
-                    totalScanned++;
-                    if (string.IsNullOrWhiteSpace(enrollNum)) continue;
-                    enrollNum = enrollNum.Trim();
-
-                    DateTime punchValue;
-                    DateTime? lastPunch = lastPunchByEmp.TryGetValue(enrollNum, out punchValue) ? punchValue : (DateTime?)null;
-
-                    int punchCount;
-                    if (!punchCountByEmp.TryGetValue(enrollNum, out punchCount)) punchCount = 0;
-
-                    bool isCandidate = false;
-                    string statusDisplay = "";
-
-                    if (showAll)
-                    {
-                        isCandidate = true;
-                        statusDisplay = "حساب مسجل";
-                    }
-                    else if (IsDaysMode)
-                    {
-                        if (lastPunch == null)
-                        {
-                            isCandidate = true;
-                            statusDisplay = "لم يبصم إطلاقاً";
-                        }
-                        else if (lastPunch.Value.Date <= cutoffDate)
-                        {
-                            isCandidate = true;
-                            int daysInactive = (today - lastPunch.Value.Date).Days;
-                            statusDisplay = $"غير نشط منذ {daysInactive} يوم";
-                        }
-                        else
-                        {
-                            activeExcludedCount++;
-                            continue;
-                        }
-                    }
-                    else
-                    {
-                        if (lastPunch != null && lastPunch.Value.Date >= rangeStart && lastPunch.Value.Date <= rangeEnd)
-                        {
-                            isCandidate = true;
-                            statusDisplay = $"آخر حركة: {lastPunch.Value:yyyy/MM/dd}";
-                        }
-                        else
-                        {
-                            continue;
-                        }
-                    }
-
-                    if (!isCandidate) continue;
-
-                    string cardNumber = "";
-                    zk.GetStrCardNumber(out cardNumber);
-
-                    string officialName = "غير مسجل بنظام الموارد البشرية";
-                    bool existsInHr = false;
-
-                    string hrName;
-                    if (hrLookup.TryGetValue(enrollNum, out hrName))
-                    {
-                        officialName = hrName;
-                        existsInHr = true;
-                    }
-
-                    int fpCount = 0;
-                    Dictionary<int, string> userTemplates = new Dictionary<int, string>();
-
-                    for (int finger = 0; finger < 10; finger++)
-                    {
-                        string tmpData = "";
-                        int tmpLength = 0;
-
-                        if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength))
-                        {
-                            if (!string.IsNullOrEmpty(tmpData))
-                            {
-                                fpCount++;
-                                userTemplates[finger] = tmpData;
-                            }
-                        }
-                    }
-
-                    currentEmployeesList.Add(new DeviceEmployeeModel
-                    {
-                        IsSelected = false,
-                        EnrollNumber = enrollNum,
-                        NameOnDevice = nameOnDevice?.Trim() ?? "",
-                        EmployeeName = officialName,
-                        Privilege = privilege,
-                        Password = password,
-                        IsEnabled = enabled,
-                        CardNumber = cardNumber,
-                        ExistsInHR = existsInHr,
-                        FingerprintCount = fpCount,
-                        PunchCountInPeriod = punchCount,
-                        LastPunchTime = lastPunch,
-                        IsActive = (lastPunch != null && (today - lastPunch.Value.Date).Days < 30),
-                        StatusText = statusDisplay,
-                        FingerprintTemplates = userTemplates
-                    });
+                    ShowError("حدث خطأ أثناء فحص الجهاز:\n" + scanResult.ErrorMessage);
+                    return;
                 }
 
-                totalTimer.Stop();
+                _currentEmployeesList = scanResult.Employees;
                 ApplyFilter();
 
-                string msg = showAll
-                    ? $"تم جلب كافة مستخدمي الجهاز بنجاح!\n\n• إجمالي المعروض: {currentEmployeesList.Count}\n• استغرقت العملية: {totalTimer.ElapsedMilliseconds / 1000.0:F1} ثانية."
-                    : $"اكتمل فرز المستخدمين غير النشطين بنجاح!\n\n• المعروض: {currentEmployeesList.Count}\n• النشطون المستبعدون: {activeExcludedCount}\n• استغرقت العملية: {totalTimer.ElapsedMilliseconds / 1000.0:F1} ثانية.";
+                string msg = options.ShowAllUsers
+                    ? $"تم جلب كافة مستخدمي الجهاز بنجاح!\n\n• إجمالي المعروض: {_currentEmployeesList.Count}\n• استغرقت العملية: {scanResult.ElapsedTime.TotalSeconds:F1} ثانية."
+                    : $"اكتمل فرز المستخدمين غير النشطين بنجاح!\n\n• المعروض: {_currentEmployeesList.Count}\n• النشطون المستبعدون: {scanResult.ActiveExcludedCount}\n• استغرقت العملية: {scanResult.ElapsedTime.TotalSeconds:F1} ثانية.";
 
-                MessageBox.Show(msg, "اكتمل التحميل", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("حدث خطأ أثناء فحص الجهاز:\n" + ex.Message, "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowSuccess(msg, "اكتمل التحميل");
             }
             finally
             {
-                zk.EnableDevice(1, true);
-                DisconnectDevice();
-                UpdateStatusBadge(true);
-                progressBar.Visible = false;
-                Cursor.Current = Cursors.Default;
+                SetBusy(false);
+                UpdateRecordCount();
             }
         }
 
-        // =========================================================================
-        // 2. استيراد البيانات من Excel (قراءة أول ورقة مباشرة لتجنب أخطاء الأسماء)
-        // =========================================================================
+        /// <summary>
+        /// 2. نقل قوالب البصمات إلى جهاز البصمة مع حماية المستخدمين الحاليين من الاستبدال
+        /// </summary>
+        private void btnUploadToDevice_Click(object sender, EventArgs e)
+        {
+            dgvMain.EndEdit();
+
+            var selected = _currentEmployeesList.Where(x => x.IsSelected).ToList();
+            if (selected.Count == 0)
+            {
+                ShowWarning("يرجى تحديد مستخدم واحد على الأقل عبر عمود (تحديد) لنقل قوالب بصماته إلى الجهاز.");
+                return;
+            }
+
+            if (!ConnectDevice()) return;
+
+            SetBusy(true, "⏳ جاري فحص ذاكرة الجهاز للتأكد من عدم وجود تعارض في الأرقام الوظيفية...");
+
+            try
+            {
+                var conflictCheck = _consolidationService.CheckConflicts(zk, selected);
+
+                if (conflictCheck.ConflictedUsers.Count > 0)
+                {
+                    string conflictListText = string.Join("\n", conflictCheck.ConflictedUsers.Take(12));
+                    if (conflictCheck.ConflictedUsers.Count > 12)
+                        conflictListText += $"\n... بالإضافة إلى {conflictCheck.ConflictedUsers.Count - 12} مستخدمين آخرين.";
+
+                    string msg = $"⚠️ تنبيه تعارض: تم اكتشاف ({conflictCheck.ConflictedUsers.Count}) مستخدم مسجلين مسبقاً بنفس الأرقام على الجهاز!\n\n" +
+                                 $"{conflictListText}\n\n" +
+                                 $"تم إيقاف نقل هؤلاء المستخدمين لحماية بصماتهم الحالية ومنع استبدالها على هذا الجهاز.\n\n" +
+                                 (conflictCheck.SafeToUpload.Count > 0
+                                     ? $"هل تريد الاستمرار ونقل المستخدمين الجدد غير المتعارضين فقط وعددهم ({conflictCheck.SafeToUpload.Count})؟"
+                                     : "لا توجد أي حسابات جديدة للنقل؛ كافة المحددين مسجلون مسبقاً في الجهاز.");
+
+                    if (conflictCheck.SafeToUpload.Count == 0)
+                    {
+                        ShowWarning(msg, "تنبيه تعارض في أرقام المستخدمين");
+                        return;
+                    }
+
+                    if (!Confirm(msg, "تعارض في أرقام المستخدمين")) return;
+                }
+                else
+                {
+                    if (!Confirm($"تأكيد نقل قوالب البصمات:\nسيتم الآن نقل بيانات ({conflictCheck.SafeToUpload.Count}) مستخدم جديد مع قوالب بصماتهم إلى الجهاز ({DeviceIP}:{DevicePort}).\n\nهل تريد المتابعة؟", "تأكيد النقل إلى الجهاز"))
+                        return;
+                }
+
+                var uploadResult = _consolidationService.UploadEmployeesToDevice(zk, conflictCheck.SafeToUpload, (current, total, enroll) =>
+                {
+                    ShowProgress(current, total);
+                    SetStatus($"🚀 جاري نقل بيانات المستخدم {enroll} إلى الجهاز... [{current}/{total}]");
+                    Application.DoEvents();
+                });
+
+                if (!uploadResult.IsSuccess)
+                {
+                    ShowError("حدث خطأ أثناء كتابة البيانات للجهاز:\n" + uploadResult.ErrorMessage);
+                    return;
+                }
+
+                ShowSuccess($"اكتملت عملية نقل قوالب البصمات بنجاح!\n\n" +
+                            $"• تم نقل حسابات ({uploadResult.SuccessUsersCount}) مستخدم جديد إلى الجهاز.\n" +
+                            $"• تم نقل ({uploadResult.TotalTemplatesUploaded}) قالب بصمة داخل ذاكرة الجهاز.\n" +
+                            (conflictCheck.ConflictedUsers.Count > 0 ? $"• تم تخطي وحماية ({conflictCheck.ConflictedUsers.Count}) مستخدم مسجلين مسبقاً." : ""),
+                            "نجاح نقل قوالب البصمات");
+            }
+            finally
+            {
+                SetBusy(false);
+                HideProgress();
+                UpdateRecordCount();
+            }
+        }
+
+        /// <summary>
+        /// 3. حذف وتطهير بيانات المستخدمين المحددين من الجهاز
+        /// </summary>
+        private void OnDeleteSelected()
+        {
+            dgvMain.EndEdit();
+
+            var selected = _currentEmployeesList.Where(x => x.IsSelected).ToList();
+            if (selected.Count == 0)
+            {
+                ShowWarning("يرجى تحديد مستخدم واحد على الأقل عبر عمود (تحديد) لحذف بياناته من الجهاز.");
+                return;
+            }
+
+            if (!Confirm($"تحذير:\nهل أنت متأكد من حذف بيانات ({selected.Count}) مستخدم نهائياً مع بصماتهم من ذاكرة الجهاز؟\n(لن تتأثر سجلات الحركات التاريخية).", "تأكيد حذف بيانات المستخدمين"))
+                return;
+
+            if (!ConnectDevice()) return;
+
+            SetBusy(true);
+
+            try
+            {
+                List<string> deletedIds;
+                int deletedCount = _consolidationService.DeleteEmployeesFromDevice(zk, selected, (current, total, enroll) =>
+                {
+                    ShowProgress(current, total);
+                    SetStatus($"🗑️ جاري حذف بيانات المستخدم {enroll} من الجهاز... ({current}/{total})");
+                    Application.DoEvents();
+                }, out deletedIds);
+
+                _currentEmployeesList.RemoveAll(x => deletedIds.Contains(x.EnrollNumber));
+                ApplyFilter();
+
+                ShowSuccess($"تم حذف بيانات ({deletedCount}) مستخدم بنجاح من الجهاز وتفريغ مساحتهم!", "نجاح حذف بيانات المستخدمين");
+            }
+            finally
+            {
+                SetBusy(false);
+                HideProgress();
+            }
+        }
+
+        /// <summary>
+        /// 4. تصدير المستخدمين المحددين مع بصماتهم العشرة إلى Excel
+        /// </summary>
+        protected override void ExportSelectedToExcel()
+        {
+            dgvMain.EndEdit();
+
+            var selectedEmployees = _currentEmployeesList.Where(x => x.IsSelected).ToList();
+            if (selectedEmployees.Count == 0)
+            {
+                ShowWarning("لم تقم بتحديد أي مستخدم لتصديره! يرجى تحديد المستخدمين المطلوبين عبر عمود (تحديد).");
+                return;
+            }
+
+            using (SaveFileDialog sfd = new SaveFileDialog())
+            {
+                sfd.Filter = "ملف إكسل شامل (*.xlsx)|*.xlsx";
+                sfd.FileName = $"بيانات_مستخدمي_البصمة_{DateTime.Now:yyyyMMdd_HHmm}.xlsx";
+
+                if (sfd.ShowDialog() != DialogResult.OK) return;
+
+                SetBusy(true, "⏳ جاري إنشاء وتنسيق ملف الإكسل...");
+
+                try
+                {
+                    _consolidationService.ExportConsolidationToExcel(selectedEmployees, sfd.FileName);
+                    ShowSuccess($"تم تصدير ({selectedEmployees.Count}) مستخدم ببياناتهم وقوالب بصماتهم إلى Excel بنجاح!", "اكتمل التصدير");
+                }
+                catch (Exception ex)
+                {
+                    ShowError("فشل تصدير الملف:\n" + ex.Message);
+                }
+                finally
+                {
+                    SetBusy(false);
+                    UpdateRecordCount();
+                }
+            }
+        }
+
+        /// <summary>
+        /// 5. استيراد المستخدمين وقوالب بصماتهم من ملف Excel
+        /// </summary>
         private void btnImportExcel_Click(object sender, EventArgs e)
         {
             using (OpenFileDialog ofd = new OpenFileDialog())
@@ -406,381 +642,136 @@ namespace DF_Manager
 
                 if (ofd.ShowDialog() != DialogResult.OK) return;
 
-                Cursor.Current = Cursors.WaitCursor;
-                progressBar.Visible = true;
-                progressBar.Style = ProgressBarStyle.Marquee;
-                lblRecordCount.Text = "⏳ جاري قراءة ملف الإكسل...";
-                Application.DoEvents();
+                SetBusy(true, "⏳ جاري قراءة ملف الإكسل واستخراج قوالب البصمات...");
 
                 try
                 {
-                    using (var workbook = new XLWorkbook(ofd.FileName))
+                    var imported = _consolidationService.ImportEmployeesFromExcel(ofd.FileName);
+
+                    if (imported.Count == 0)
                     {
-                        // جلب أول ورقة عمل في الملف مهما كان اسمها لمنع أي خطأ
-                        var ws = workbook.Worksheets.FirstOrDefault();
-                        if (ws == null)
-                        {
-                            MessageBox.Show("ملف الإكسل المختار فارغ ولا يحتوي على أي صفحات!", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                            return;
-                        }
-
-                        var rows = ws.RangeUsed().RowsUsed().Skip(1).ToList();
-
-                        currentEmployeesList.Clear();
-                        selectAllToggle = false;
-                        btnSelectAll.Text = "☑️ تحديد الكل";
-
-                        foreach (var row in rows)
-                        {
-                            string enroll = row.Cell(1).GetString().Trim();
-                            if (string.IsNullOrEmpty(enroll)) continue;
-
-                            string devName = row.Cell(2).GetString().Trim();
-                            string hrName = row.Cell(3).GetString().Trim();
-
-                            int privilege = 0;
-                            int.TryParse(row.Cell(4).GetString().Trim(), out privilege);
-
-                            string pwd = row.Cell(6).GetString().Trim();
-                            string card = row.Cell(7).GetString().Trim();
-                            string enabledStr = row.Cell(8).GetString().Trim();
-                            bool isEnabled = (enabledStr != "معطل");
-
-                            Dictionary<int, string> templates = new Dictionary<int, string>();
-                            int fpCount = 0;
-
-                            for (int finger = 0; finger < 10; finger++)
-                            {
-                                string tmp = row.Cell(12 + finger).GetString().Trim();
-                                if (!string.IsNullOrEmpty(tmp))
-                                {
-                                    templates[finger] = tmp;
-                                    fpCount++;
-                                }
-                            }
-
-                            currentEmployeesList.Add(new DeviceEmployeeModel
-                            {
-                                IsSelected = false,
-                                EnrollNumber = enroll,
-                                NameOnDevice = devName,
-                                EmployeeName = hrName,
-                                Privilege = privilege,
-                                Password = pwd,
-                                CardNumber = card,
-                                IsEnabled = isEnabled,
-                                FingerprintCount = fpCount,
-                                StatusText = "مستورد من Excel",
-                                FingerprintTemplates = templates
-                            });
-                        }
-
-                        ApplyFilter();
-                        PopulateSearchColumns();
-                        MessageBox.Show($"تم استيراد ({currentEmployeesList.Count}) مستخدم بنجاح من ملف الإكسل!", "اكتمل الاستيراد", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        ShowWarning("ملف الإكسل فارغ أو لا يحتوي على سجلات مطابقة!");
+                        return;
                     }
+
+                    _currentEmployeesList = imported;
+                    _selectAllToggle = false;
+                    _btnSelectAll.Text = "☑️ تحديد الكل";
+
+                    ApplyFilter();
+                    ShowSuccess($"تم استيراد ({_currentEmployeesList.Count}) مستخدم بنجاح من ملف الإكسل مع قوالب بصماتهم!", "اكتمل الاستيراد");
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("فشل استيراد ملف الإكسل:\n" + ex.Message, "خطأ الاستيراد", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    ShowError("فشل استيراد ملف الإكسل:\n" + ex.Message);
                 }
                 finally
                 {
-                    progressBar.Visible = false;
-                    Cursor.Current = Cursors.Default;
+                    SetBusy(false);
                     UpdateRecordCount();
                 }
             }
         }
 
-        // =========================================================================
-        // 3. نقل قوالب البصمات إلى الجهاز
-        // =========================================================================
-        private void btnUploadToDevice_Click(object sender, EventArgs e)
+        /// <summary>
+        /// 6. تصدير قوالب البصمات كحزمة ملف نصي (.dat)
+        /// </summary>
+        private void btnExportBackup_Click(object sender, EventArgs e)
         {
-            dgvMain.EndEdit();
-
-            var selected = currentEmployeesList.Where(x => x.IsSelected).ToList();
-            if (selected.Count == 0)
+            var selectedWithTemplates = _currentEmployeesList.Where(x => x.IsSelected && x.FingerprintCount > 0).ToList();
+            if (selectedWithTemplates.Count == 0)
             {
-                MessageBox.Show("يرجى تحديد مستخدم واحد على الأقل عبر عمود (تحديد) لنقل قوالب بصماته إلى الجهاز.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("لا يوجد مستخدمون محددون يملكون قوالب بصمات مسجلة لتصديرهم.");
                 return;
             }
 
-            if (!ConnectDevice())
+            using (SaveFileDialog sfd = new SaveFileDialog())
             {
-                MessageBox.Show("فشل الاتصال بجهاز البصمة المستهدف!\nتأكد من عنوان الـ IP وحالة الشبكة.", "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
+                sfd.Filter = "ملف حزمة البصمات (*.dat)|*.dat";
+                sfd.FileName = $"Templates_Backup_{DateTime.Now:yyyyMMdd}.dat";
+
+                if (sfd.ShowDialog() == DialogResult.OK)
+                {
+                    try
+                    {
+                        _consolidationService.ExportTemplatesToDat(selectedWithTemplates, sfd.FileName);
+                        ShowSuccess($"تم تصدير قوالب بصمات ({selectedWithTemplates.Count}) مستخدم بنجاح كحزمة .dat!", "تم التصدير");
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowError("خطأ أثناء حفظ الحزمة:\n" + ex.Message);
+                    }
+                }
             }
+        }
 
-            Cursor.Current = Cursors.WaitCursor;
-            lblRecordCount.Text = "⏳ جاري فحص ذاكرة الجهاز للتأكد من عدم وجود تعارض في الأرقام الوظيفية...";
-            progressBar.Visible = true;
-            progressBar.Style = ProgressBarStyle.Marquee;
-            Application.DoEvents();
+        /// <summary>
+        /// 7. تبديل تحديد أو إلغاء تحديد كافة السجلات المعروضة
+        /// </summary>
+        private void btnSelectAll_Click(object sender, EventArgs e)
+        {
+            _selectAllToggle = !_selectAllToggle;
+            _btnSelectAll.Text = _selectAllToggle ? "⬜ إلغاء تحديد الكل" : "☑️ تحديد الكل";
 
-            try
+            var currentDisplayed = dgvMain.DataSource as List<DeviceEmployeeModel>;
+            if (currentDisplayed != null)
             {
-                HashSet<string> existingEnrollNumbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                zk.ReadAllUserID(1);
-                string chkEnroll, chkDevName, chkPwd;
-                int chkPriv;
-                bool chkEnabled;
-
-                while (zk.SSR_GetAllUserInfo(1, out chkEnroll, out chkDevName, out chkPwd, out chkPriv, out chkEnabled))
+                foreach (var emp in currentDisplayed)
                 {
-                    if (!string.IsNullOrEmpty(chkEnroll))
-                    {
-                        existingEnrollNumbers.Add(chkEnroll.Trim());
-                    }
+                    emp.IsSelected = _selectAllToggle;
                 }
 
-                List<DeviceEmployeeModel> safeToUpload = new List<DeviceEmployeeModel>();
-                List<string> conflictedUsersInfo = new List<string>();
-
-                foreach (var emp in selected)
-                {
-                    if (existingEnrollNumbers.Contains(emp.EnrollNumber))
-                    {
-                        string displayName = !string.IsNullOrEmpty(emp.NameOnDevice) ? emp.NameOnDevice : (!string.IsNullOrEmpty(emp.EmployeeName) ? emp.EmployeeName : "بدون اسم");
-                        conflictedUsersInfo.Add($"• الرقم الوظيفي: [{emp.EnrollNumber}] - {displayName}");
-                    }
-                    else
-                    {
-                        safeToUpload.Add(emp);
-                    }
-                }
-
-                if (conflictedUsersInfo.Count > 0)
-                {
-                    string conflictListText = string.Join("\n", conflictedUsersInfo.Take(12));
-                    if (conflictedUsersInfo.Count > 12)
-                        conflictListText += $"\n... بالإضافة إلى {conflictedUsersInfo.Count - 12} مستخدمين آخرين.";
-
-                    string msg = $"⚠️ تنبيه تعارض: تم اكتشاف ({conflictedUsersInfo.Count}) مستخدم مسجلين مسبقاً بنفس الأرقام على الجهاز!\n\n" +
-                                 $"{conflictListText}\n\n" +
-                                 $"تم إيقاف نقل هؤلاء المستخدمين لحماية بصماتهم الحالية ومنع استبدالها على هذا الجهاز.\n\n" +
-                                 (safeToUpload.Count > 0
-                                     ? $"هل تريد الاستمرار ونقل المستخدمين الجدد غير المتعارضين فقط وعددهم ({safeToUpload.Count})؟"
-                                     : "لا توجد أي حسابات جديدة للنقل؛ كافة المحددين مسجلون مسبقاً في الجهاز.");
-
-                    if (safeToUpload.Count == 0)
-                    {
-                        MessageBox.Show(msg, "تنبيه تعارض في أرقام المستخدمين", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
-                    }
-
-                    DialogResult proceed = MessageBox.Show(msg, "تعارض في أرقام المستخدمين", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-                    if (proceed != DialogResult.Yes) return;
-                }
-                else
-                {
-                    DialogResult confirm = MessageBox.Show(
-                        $"تأكيد نقل قوالب البصمات:\nسيتم الآن نقل بيانات ({safeToUpload.Count}) مستخدم جديد مع قوالب بصماتهم إلى الجهاز ({DeviceIP}:{DevicePort}).\n\nهل تريد المتابعة؟",
-                        "تأكيد النقل إلى الجهاز", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-
-                    if (confirm != DialogResult.Yes) return;
-                }
-
-                zk.EnableDevice(1, false);
-                progressBar.Style = ProgressBarStyle.Continuous;
-                progressBar.Maximum = safeToUpload.Count;
-                progressBar.Value = 0;
-
-                int successUsers = 0;
-                int totalFpUploaded = 0;
-
-                for (int i = 0; i < safeToUpload.Count; i++)
-                {
-                    var emp = safeToUpload[i];
-                    progressBar.Value = i + 1;
-                    lblRecordCount.Text = $"🚀 جاري نقل بيانات المستخدم {emp.EnrollNumber} إلى الجهاز... [{i + 1}/{safeToUpload.Count}]";
-                    Application.DoEvents();
-
-                    string targetDeviceName = !string.IsNullOrWhiteSpace(emp.NameOnDevice) ? emp.NameOnDevice.Trim() : "";
-
-                    bool userSetOk = zk.SSR_SetUserInfo(1, emp.EnrollNumber, targetDeviceName, emp.Password ?? "", emp.Privilege, emp.IsEnabled);
-
-                    if (!string.IsNullOrEmpty(emp.CardNumber))
-                    {
-                        zk.SetStrCardNumber(emp.CardNumber);
-                    }
-
-                    int userFpUploaded = 0;
-                    foreach (var fp in emp.FingerprintTemplates)
-                    {
-                        if (zk.SSR_SetUserTmpStr(1, emp.EnrollNumber, fp.Key, fp.Value))
-                        {
-                            userFpUploaded++;
-                            totalFpUploaded++;
-                        }
-                    }
-
-                    if (userSetOk) successUsers++;
-                }
-
-                zk.RefreshData(1);
-                zk.Beep(1);
-
-                MessageBox.Show($"اكتملت عملية نقل قوالب البصمات بنجاح!\n\n" +
-                                $"• تم نقل حسابات ({successUsers}) مستخدم جديد إلى الجهاز.\n" +
-                                $"• تم نقل ({totalFpUploaded}) قالب بصمة داخل ذاكرة الجهاز.\n" +
-                                (conflictedUsersInfo.Count > 0 ? $"• تم تخطي وحماية ({conflictedUsersInfo.Count}) مستخدم مسجلين مسبقاً." : ""),
-                                "نجاح نقل قوالب البصمات", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("حدث خطأ أثناء كتابة البيانات للجهاز:\n" + ex.Message, "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                zk.EnableDevice(1, true);
-                DisconnectDevice();
-                UpdateStatusBadge(true);
-                progressBar.Visible = false;
-                Cursor.Current = Cursors.Default;
+                dgvMain.Refresh();
                 UpdateRecordCount();
             }
         }
 
-        // =========================================================================
-        // 4. تصدير المحدد إلى Excel (اسم الورقة مختصر وأقل من 31 حرفاً)
-        // =========================================================================
-        protected override void ExportSelectedToExcel()
-        {
-            dgvMain.EndEdit();
+        #endregion
 
-            var selectedEmployees = currentEmployeesList.Where(x => x.IsSelected).ToList();
-            if (selectedEmployees.Count == 0)
-            {
-                MessageBox.Show("لم تقم بتحديد أي مستخدم لتصديره! يرجى تحديد المستخدمين المطلوبين عبر عمود (تحديد).", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            SaveFileDialog sfd = new SaveFileDialog
-            {
-                Filter = "ملف إكسل شامل (*.xlsx)|*.xlsx",
-                FileName = $"بيانات_مستخدمي_البصمة_{DateTime.Now:yyyyMMdd_HHmm}.xlsx"
-            };
-
-            if (sfd.ShowDialog() != DialogResult.OK) return;
-
-            Cursor.Current = Cursors.WaitCursor;
-            progressBar.Visible = true;
-            progressBar.Style = ProgressBarStyle.Marquee;
-            lblRecordCount.Text = "⏳ جاري إنشاء وتنسيق ملف الإكسل...";
-            Application.DoEvents();
-
-            try
-            {
-                using (var workbook = new XLWorkbook())
-                {
-                    // اسم ورقة آمن ومختصر لا يتجاوز 31 حرفاً
-                    var wsUsers = workbook.Worksheets.Add("المستخدمين والبصمات");
-                    wsUsers.RightToLeft = true;
-
-                    string[] headers = new string[]
-                    {
-                        "الرقم الوظيفي",
-                        "اسم المستخدم على الجهاز",
-                        "اسم الموظف في نظام الموارد البشرية",
-                        "كود الصلاحية",
-                        "نوع الصلاحية",
-                        "كلمة المرور",
-                        "رقم البطاقة",
-                        "حالة التفعيل",
-                        "عدد البصمات",
-                        "تاريخ آخر حركة",
-                        "مدة عدم النشاط",
-                        "قالب بصمة 0", "قالب بصمة 1", "قالب بصمة 2", "قالب بصمة 3", "قالب بصمة 4",
-                        "قالب بصمة 5", "قالب بصمة 6", "قالب بصمة 7", "قالب بصمة 8", "قالب بصمة 9"
-                    };
-
-                    for (int i = 0; i < headers.Length; i++)
-                    {
-                        var cell = wsUsers.Cell(1, i + 1);
-                        cell.Value = headers[i];
-                        cell.Style.Font.Bold = true;
-                        cell.Style.Fill.BackgroundColor = XLColor.FromArgb(30, 41, 59);
-                        cell.Style.Font.FontColor = XLColor.White;
-                        cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-                    }
-
-                    int rowIdx = 2;
-                    foreach (var emp in selectedEmployees)
-                    {
-                        wsUsers.Cell(rowIdx, 1).SetValue(emp.EnrollNumber);
-                        wsUsers.Cell(rowIdx, 2).SetValue(emp.NameOnDevice ?? "");
-                        wsUsers.Cell(rowIdx, 3).SetValue(emp.EmployeeName ?? "");
-                        wsUsers.Cell(rowIdx, 4).SetValue(emp.Privilege);
-                        wsUsers.Cell(rowIdx, 5).SetValue(emp.PrivilegeText);
-                        wsUsers.Cell(rowIdx, 6).SetValue(emp.Password ?? "");
-                        wsUsers.Cell(rowIdx, 7).SetValue(emp.CardNumber ?? "");
-                        wsUsers.Cell(rowIdx, 8).SetValue(emp.IsEnabled ? "مفعل" : "معطل");
-                        wsUsers.Cell(rowIdx, 9).SetValue(emp.FingerprintCount);
-                        wsUsers.Cell(rowIdx, 10).SetValue(emp.LastPunchTime.HasValue ? emp.LastPunchTime.Value.ToString("yyyy/MM/dd HH:mm") : "لا يوجد");
-                        wsUsers.Cell(rowIdx, 11).SetValue(emp.StatusText ?? "");
-
-                        for (int finger = 0; finger < 10; finger++)
-                        {
-                            string template = emp.FingerprintTemplates.ContainsKey(finger) ? emp.FingerprintTemplates[finger] : "";
-                            wsUsers.Cell(rowIdx, 12 + finger).SetValue(template);
-                        }
-
-                        rowIdx++;
-                    }
-
-                    wsUsers.RangeUsed().Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-                    wsUsers.RangeUsed().Style.Border.InsideBorder = XLBorderStyleValues.Thin;
-
-                    workbook.SaveAs(sfd.FileName);
-                }
-
-                MessageBox.Show($"تم تصدير ({selectedEmployees.Count}) مستخدم ببياناتهم وبصماتهم إلى Excel بنجاح!", "اكتمل التصدير", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("فشل تصدير الملف: " + ex.Message, "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                progressBar.Visible = false;
-                Cursor.Current = Cursors.Default;
-                UpdateRecordCount();
-            }
-        }
-
-        // =========================================================================
-        // 5. الفلترة والتنسيق وحذف بيانات المستخدمين
-        // =========================================================================
-        protected override void OnSearchFilterRequested(string keyword, string targetColumn)
-        {
-            ApplyFilter();
-        }
+        #region محرك الفلترة والتنسيق المخصص للجدول
 
         private void ApplyFilter()
         {
-            if (currentEmployeesList == null) return;
+            if (_currentEmployeesList == null) return;
 
-            IEnumerable<DeviceEmployeeModel> query = currentEmployeesList;
+            IEnumerable<DeviceEmployeeModel> query = _currentEmployeesList;
 
-            string keyword = txtSearch.Text.Trim();
-            string selectedHeader = cmbSearchColumn.SelectedItem?.ToString() ?? "لا يوجد";
+            string keyword = txtSearch != null ? txtSearch.Text.Trim() : "";
+            string selectedColumn = _cmbSearchColumn?.SelectedItem?.ToString() ?? "كافة الأعمدة الأساسية";
 
-            if (selectedHeader != "لا يوجد" && !string.IsNullOrEmpty(keyword))
+            if (!string.IsNullOrEmpty(keyword))
             {
-                if (selectedHeader == "الرقم الوظيفي")
-                    query = query.Where(x => x.EnrollNumber != null && x.EnrollNumber.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
-                else if (selectedHeader == "اسم المستخدم على الجهاز")
-                    query = query.Where(x => x.NameOnDevice != null && x.NameOnDevice.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
-                else if (selectedHeader == "اسم الموظف في نظام الموارد البشرية")
-                    query = query.Where(x => x.EmployeeName != null && x.EmployeeName.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
-                else if (selectedHeader == "الصلاحية")
-                    query = query.Where(x => x.PrivilegeText != null && x.PrivilegeText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
-                else if (selectedHeader == "عدد البصمات")
-                    query = query.Where(x => x.FingerprintCount.ToString() == keyword);
-                else if (selectedHeader == "مدة عدم النشاط")
-                    query = query.Where(x => x.StatusText != null && x.StatusText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
+                switch (selectedColumn)
+                {
+                    case "الرقم الوظيفي":
+                        query = query.Where(x => x.EnrollNumber != null && x.EnrollNumber.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
+                        break;
+                    case "اسم المستخدم على الجهاز":
+                        query = query.Where(x => x.NameOnDevice != null && x.NameOnDevice.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
+                        break;
+                    case "اسم الموظف في HR":
+                        query = query.Where(x => x.EmployeeName != null && x.EmployeeName.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
+                        break;
+                    case "الصلاحية":
+                        query = query.Where(x => x.PrivilegeText != null && x.PrivilegeText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
+                        break;
+                    case "رقم البطاقة":
+                        query = query.Where(x => x.CardNumber != null && x.CardNumber.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
+                        break;
+                    case "مدة عدم النشاط":
+                        query = query.Where(x => x.StatusText != null && x.StatusText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
+                        break;
+                    default: // كافة الأعمدة الأساسية
+                        query = query.Where(x =>
+                            (x.EnrollNumber != null && x.EnrollNumber.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                            (x.NameOnDevice != null && x.NameOnDevice.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                            (x.EmployeeName != null && x.EmployeeName.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                            (x.PrivilegeText != null && x.PrivilegeText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                            (x.CardNumber != null && x.CardNumber.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                            (x.StatusText != null && x.StatusText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                        );
+                        break;
+                }
             }
 
             var filteredList = query.ToList();
@@ -788,8 +779,76 @@ namespace DF_Manager
             dgvMain.DataSource = null;
             dgvMain.DataSource = filteredList;
 
-            int selectedCount = currentEmployeesList.Count(x => x.IsSelected);
-            lblRecordCount.Text = $"📊 إجمالي المعروض: {filteredList.Count} | المحدد للإجراء: {selectedCount}";
+            dgvMain.ClearSelection();
+            dgvMain.CurrentCell = null;
+
+            int selectedCount = _currentEmployeesList.Count(x => x.IsSelected);
+            if (lblRecordCount != null)
+                lblRecordCount.Text = $"📊 إجمالي المعروض: {filteredList.Count} | المحدد للإجراء: {selectedCount}";
+        }
+
+        private void dgvMain_ColumnHeaderMouseClick(object sender, DataGridViewCellMouseEventArgs e)
+        {
+            if (e.ColumnIndex < 0 || e.ColumnIndex >= dgvMain.Columns.Count) return;
+            var col = dgvMain.Columns[e.ColumnIndex];
+            if (col == null || col.Name == "colSelect" || string.IsNullOrEmpty(col.DataPropertyName)) return;
+
+            string prop = col.DataPropertyName;
+
+            if (_currentSortColumn == prop)
+            {
+                _isAscending = !_isAscending;
+            }
+            else
+            {
+                _currentSortColumn = prop;
+                _isAscending = true;
+            }
+
+            if (_currentEmployeesList != null && _currentEmployeesList.Count > 0)
+            {
+                switch (prop)
+                {
+                    case "EnrollNumber":
+                        _currentEmployeesList = _isAscending
+                            ? _currentEmployeesList.OrderBy(x => long.TryParse(x.EnrollNumber, out long n) ? n : 0).ThenBy(x => x.EnrollNumber).ToList()
+                            : _currentEmployeesList.OrderByDescending(x => long.TryParse(x.EnrollNumber, out long n) ? n : 0).ThenByDescending(x => x.EnrollNumber).ToList();
+                        break;
+                    case "NameOnDevice":
+                        _currentEmployeesList = _isAscending ? _currentEmployeesList.OrderBy(x => x.NameOnDevice ?? "").ToList() : _currentEmployeesList.OrderByDescending(x => x.NameOnDevice ?? "").ToList();
+                        break;
+                    case "EmployeeName":
+                        _currentEmployeesList = _isAscending ? _currentEmployeesList.OrderBy(x => x.EmployeeName ?? "").ToList() : _currentEmployeesList.OrderByDescending(x => x.EmployeeName ?? "").ToList();
+                        break;
+                    case "PrivilegeText":
+                    case "Privilege":
+                        _currentEmployeesList = _isAscending ? _currentEmployeesList.OrderBy(x => x.Privilege).ToList() : _currentEmployeesList.OrderByDescending(x => x.Privilege).ToList();
+                        break;
+                    case "IsEnabled":
+                        _currentEmployeesList = _isAscending ? _currentEmployeesList.OrderBy(x => x.IsEnabled).ToList() : _currentEmployeesList.OrderByDescending(x => x.IsEnabled).ToList();
+                        break;
+                    case "FingerprintCount":
+                        _currentEmployeesList = _isAscending ? _currentEmployeesList.OrderBy(x => x.FingerprintCount).ToList() : _currentEmployeesList.OrderByDescending(x => x.FingerprintCount).ToList();
+                        break;
+                    case "LastPunchTime":
+                        _currentEmployeesList = _isAscending ? _currentEmployeesList.OrderBy(x => x.LastPunchTime ?? DateTime.MinValue).ToList() : _currentEmployeesList.OrderByDescending(x => x.LastPunchTime ?? DateTime.MinValue).ToList();
+                        break;
+                    case "StatusText":
+                        _currentEmployeesList = _isAscending ? _currentEmployeesList.OrderBy(x => x.StatusText ?? "").ToList() : _currentEmployeesList.OrderByDescending(x => x.StatusText ?? "").ToList();
+                        break;
+                    case "ExistsInHR":
+                        _currentEmployeesList = _isAscending ? _currentEmployeesList.OrderBy(x => x.ExistsInHR).ToList() : _currentEmployeesList.OrderByDescending(x => x.ExistsInHR).ToList();
+                        break;
+                    case "CardNumber":
+                        _currentEmployeesList = _isAscending ? _currentEmployeesList.OrderBy(x => x.CardNumber ?? "").ToList() : _currentEmployeesList.OrderByDescending(x => x.CardNumber ?? "").ToList();
+                        break;
+                }
+
+                ApplyFilter();
+
+                foreach (DataGridViewColumn c in dgvMain.Columns) c.HeaderCell.SortGlyphDirection = SortOrder.None;
+                col.HeaderCell.SortGlyphDirection = _isAscending ? SortOrder.Ascending : SortOrder.Descending;
+            }
         }
 
         private void dgvMain_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
@@ -799,10 +858,15 @@ namespace DF_Manager
             var rowItem = dgvMain.Rows[e.RowIndex].DataBoundItem as DeviceEmployeeModel;
             if (rowItem == null) return;
 
+            if (rowItem.IsSelected)
+            {
+                e.CellStyle.BackColor = Color.FromArgb(241, 245, 249);
+            }
+
             if (dgvMain.Columns[e.ColumnIndex].Name == "colStatus")
             {
                 e.CellStyle.ForeColor = rowItem.IsActive ? Color.FromArgb(22, 101, 52) : Color.FromArgb(185, 28, 28);
-                e.CellStyle.Font = gridBoldFont;
+                e.CellStyle.Font = _gridBoldFont;
             }
 
             if (dgvMain.Columns[e.ColumnIndex].Name == "colPrivilege")
@@ -810,7 +874,7 @@ namespace DF_Manager
                 if (rowItem.Privilege == 3)
                 {
                     e.CellStyle.ForeColor = Color.FromArgb(220, 38, 38);
-                    e.CellStyle.Font = gridBoldFont;
+                    e.CellStyle.Font = _gridBoldFont;
                 }
                 else
                 {
@@ -833,127 +897,6 @@ namespace DF_Manager
             }
         }
 
-        private void btnSelectAll_Click(object sender, EventArgs e)
-        {
-            selectAllToggle = !selectAllToggle;
-            btnSelectAll.Text = selectAllToggle ? "⬜ إلغاء تحديد الكل" : "☑️ تحديد الكل";
-
-            var currentDisplayed = dgvMain.DataSource as List<DeviceEmployeeModel>;
-            if (currentDisplayed != null)
-            {
-                foreach (var emp in currentDisplayed)
-                {
-                    emp.IsSelected = selectAllToggle;
-                }
-
-                dgvMain.Refresh();
-                UpdateRecordCount();
-            }
-        }
-
-        // =========================================================================
-        // حذف بيانات المستخدمين من الجهاز
-        // =========================================================================
-        protected override void OnDeleteSelected()
-        {
-            dgvMain.EndEdit();
-
-            var selected = currentEmployeesList.Where(x => x.IsSelected).ToList();
-            if (selected.Count == 0)
-            {
-                MessageBox.Show("يرجى تحديد مستخدم واحد على الأقل عبر عمود (تحديد) لحذف بياناته من الجهاز.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            DialogResult confirm = MessageBox.Show(
-                $"تحذير:\nهل أنت متأكد من حذف بيانات ({selected.Count}) مستخدم نهائياً مع بصماتهم من ذاكرة الجهاز؟\n(لن تتأثر سجلات الحركات التاريخية).",
-                "تأكيد حذف بيانات المستخدمين", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-
-            if (confirm != DialogResult.Yes) return;
-
-            if (!ConnectDevice()) return;
-
-            Cursor.Current = Cursors.WaitCursor;
-            progressBar.Visible = true;
-            progressBar.Style = ProgressBarStyle.Continuous;
-            progressBar.Maximum = selected.Count;
-            progressBar.Value = 0;
-
-            try
-            {
-                zk.EnableDevice(1, false);
-
-                int deletedCount = 0;
-                List<string> deletedIds = new List<string>();
-
-                for (int i = 0; i < selected.Count; i++)
-                {
-                    var emp = selected[i];
-                    progressBar.Value = i + 1;
-                    lblRecordCount.Text = $"🗑️ جاري حذف بيانات المستخدم {emp.EnrollNumber} من الجهاز... ({i + 1}/{selected.Count})";
-                    Application.DoEvents();
-
-                    if (zk.SSR_DeleteEnrollData(1, emp.EnrollNumber, 12))
-                    {
-                        deletedCount++;
-                        deletedIds.Add(emp.EnrollNumber);
-                    }
-                }
-
-                zk.RefreshData(1);
-
-                currentEmployeesList.RemoveAll(x => deletedIds.Contains(x.EnrollNumber));
-
-                ApplyFilter();
-                MessageBox.Show($"تم حذف بيانات ({deletedCount}) مستخدم بنجاح من الجهاز وتفريغ مساحتهم!", "نجاح حذف بيانات المستخدمين", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            finally
-            {
-                zk.EnableDevice(1, true);
-                DisconnectDevice();
-                UpdateStatusBadge(true);
-                progressBar.Visible = false;
-                Cursor.Current = Cursors.Default;
-            }
-        }
-
-        private void btnExportBackup_Click(object sender, EventArgs e)
-        {
-            var selectedWithTemplates = currentEmployeesList.Where(x => x.IsSelected && x.FingerprintCount > 0).ToList();
-            if (selectedWithTemplates.Count == 0)
-            {
-                MessageBox.Show("لا يوجد مستخدمون محددون يملكون قوالب بصمات مسجلة لتصديرهم.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            using (SaveFileDialog sfd = new SaveFileDialog())
-            {
-                sfd.Filter = "ملف حزمة البصمات (*.dat)|*.dat";
-                sfd.FileName = $"Templates_Backup_{DateTime.Now:yyyyMMdd}.dat";
-
-                if (sfd.ShowDialog() == DialogResult.OK)
-                {
-                    try
-                    {
-                        using (StreamWriter sw = new StreamWriter(sfd.FileName, false))
-                        {
-                            foreach (var emp in selectedWithTemplates)
-                            {
-                                foreach (var fp in emp.FingerprintTemplates)
-                                {
-                                    sw.WriteLine($"{emp.EnrollNumber}|{fp.Key}|{fp.Value}");
-                                }
-                            }
-                        }
-
-                        MessageBox.Show($"تم تصدير قوالب بصمات ({selectedWithTemplates.Count}) مستخدم بنجاح كملف حزمة .dat!", "تم التصدير", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("خطأ أثناء حفظ الحزمة:\n" + ex.Message, "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    }
-                }
-            }
-        }
+        #endregion
     }
 }

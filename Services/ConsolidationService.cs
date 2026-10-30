@@ -1,0 +1,520 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using ClosedXML.Excel;
+using DF_Manager.Models;
+using zkemkeeper;
+
+namespace DF_Manager.Services
+{
+    /// <summary>
+    /// خدمة معالجة عمليات تطهير البصمات، فحص خمول المستخدمين، استيراد وتصدير النسخ الاحتياطية
+    /// </summary>
+    public class ConsolidationService
+    {
+        #region 1. قراءة وفحص الجهاز وفرز الخاملين
+
+        /// <summary>
+        /// فحص وقراءة مستخدمي الجهاز وتطبيق شروط خمول البصمات ومطابقة الأسماء مع قاعدة بيانات HR
+        /// </summary>
+        public ConsolidationScanResult ScanDeviceEmployees(CZKEMClass zk, ConsolidationFilterOptions options, Action<string> statusCallback = null)
+        {
+            var result = new ConsolidationScanResult();
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+
+            statusCallback?.Invoke("⏳ جاري الاستعلام من قاعدة بيانات نظام الموارد البشرية (HR)...");
+
+            string dbError;
+            Dictionary<string, string> hrLookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                var lookup = DbHelper.GetEmployeesLookup(out dbError);
+                if (lookup != null) hrLookup = lookup;
+            }
+            catch { }
+
+            try
+            {
+                zk.EnableDevice(1, false);
+
+                Dictionary<string, DateTime> lastPunchByEmp = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+                Dictionary<string, int> punchCountByEmp = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+                // إذا لم يختر عرض كافة المستخدمين، نقرأ الحركات لحساب الخمول وآخر حركة
+                if (!options.ShowAllUsers)
+                {
+                    statusCallback?.Invoke("⏳ جاري قراءة الحركات التاريخية لفرز المستخدمين غير النشطين...");
+
+                    zk.ReadGeneralLogData(1);
+                    string logEnrollNumber;
+                    int verifyMode, inOutMode, year, month, day, hour, minute, second, workcode = 0;
+
+                    while (zk.SSR_GetGeneralLogData(1, out logEnrollNumber, out verifyMode, out inOutMode,
+                                                    out year, out month, out day, out hour, out minute, out second, ref workcode))
+                    {
+                        if (string.IsNullOrWhiteSpace(logEnrollNumber)) continue;
+                        logEnrollNumber = logEnrollNumber.Trim();
+
+                        DateTime punchDate;
+                        try
+                        {
+                            punchDate = new DateTime(year, month, day, hour, minute, second);
+                        }
+                        catch
+                        {
+                            continue;
+                        }
+
+                        DateTime previousPunch;
+                        if (lastPunchByEmp.TryGetValue(logEnrollNumber, out previousPunch))
+                        {
+                            if (punchDate > previousPunch)
+                                lastPunchByEmp[logEnrollNumber] = punchDate;
+
+                            punchCountByEmp[logEnrollNumber]++;
+                        }
+                        else
+                        {
+                            lastPunchByEmp.Add(logEnrollNumber, punchDate);
+                            punchCountByEmp.Add(logEnrollNumber, 1);
+                        }
+                    }
+                }
+
+                statusCallback?.Invoke("⏳ جاري سحب بيانات المستخدمين وقوالب البصمات من ذاكرة الجهاز...");
+
+                zk.ReadAllUserID(1);
+                zk.ReadAllTemplate(1);
+
+                string enrollNum, nameOnDevice, password;
+                int privilege;
+                bool enabled;
+
+                DateTime today = DateTime.Now.Date;
+                DateTime cutoffDate = today.AddDays(-options.InactiveDays);
+                DateTime rangeStart = options.DateFrom.Date;
+                DateTime rangeEnd = options.DateTo.Date;
+
+                while (zk.SSR_GetAllUserInfo(1, out enrollNum, out nameOnDevice, out password, out privilege, out enabled))
+                {
+                    result.TotalScanned++;
+                    if (string.IsNullOrWhiteSpace(enrollNum)) continue;
+                    enrollNum = enrollNum.Trim();
+
+                    DateTime punchValue;
+                    DateTime? lastPunch = lastPunchByEmp.TryGetValue(enrollNum, out punchValue) ? punchValue : (DateTime?)null;
+
+                    int punchCount;
+                    if (!punchCountByEmp.TryGetValue(enrollNum, out punchCount)) punchCount = 0;
+
+                    bool isCandidate = false;
+                    string statusDisplay = "";
+
+                    // تطبيق منطق الفرز
+                    if (options.ShowAllUsers)
+                    {
+                        isCandidate = true;
+                        statusDisplay = "حساب مسجل";
+                    }
+                    else if (options.FilterByDays)
+                    {
+                        if (lastPunch == null)
+                        {
+                            isCandidate = true;
+                            statusDisplay = "لم يبصم إطلاقاً";
+                        }
+                        else if (lastPunch.Value.Date <= cutoffDate)
+                        {
+                            isCandidate = true;
+                            int daysInactive = (today - lastPunch.Value.Date).Days;
+                            statusDisplay = $"غير نشط منذ {daysInactive} يوم";
+                        }
+                        else
+                        {
+                            result.ActiveExcludedCount++;
+                            continue;
+                        }
+                    }
+                    else // options.FilterByDateRange
+                    {
+                        if (lastPunch != null && lastPunch.Value.Date >= rangeStart && lastPunch.Value.Date <= rangeEnd)
+                        {
+                            isCandidate = true;
+                            statusDisplay = $"آخر حركة: {lastPunch.Value:yyyy/MM/dd}";
+                        }
+                        else
+                        {
+                            continue;
+                        }
+                    }
+
+                    if (!isCandidate) continue;
+
+                    string cardNumber = "";
+                    zk.GetStrCardNumber(out cardNumber);
+
+                    string officialName = "غير مسجل بنظام الموارد البشرية";
+                    bool existsInHr = false;
+
+                    string hrName;
+                    if (hrLookup.TryGetValue(enrollNum, out hrName))
+                    {
+                        officialName = hrName;
+                        existsInHr = true;
+                    }
+
+                    int fpCount = 0;
+                    Dictionary<int, string> userTemplates = new Dictionary<int, string>();
+
+                    for (int finger = 0; finger < 10; finger++)
+                    {
+                        string tmpData = "";
+                        int tmpLength = 0;
+
+                        if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength))
+                        {
+                            if (!string.IsNullOrEmpty(tmpData))
+                            {
+                                fpCount++;
+                                userTemplates[finger] = tmpData;
+                            }
+                        }
+                    }
+
+                    result.Employees.Add(new DeviceEmployeeModel
+                    {
+                        IsSelected = false,
+                        EnrollNumber = enrollNum,
+                        NameOnDevice = nameOnDevice?.Trim() ?? "",
+                        EmployeeName = officialName,
+                        Privilege = privilege,
+                        Password = password,
+                        IsEnabled = enabled,
+                        CardNumber = cardNumber,
+                        ExistsInHR = existsInHr,
+                        FingerprintCount = fpCount,
+                        PunchCountInPeriod = punchCount,
+                        LastPunchTime = lastPunch,
+                        IsActive = (lastPunch != null && (today - lastPunch.Value.Date).Days < 30),
+                        StatusText = statusDisplay,
+                        FingerprintTemplates = userTemplates
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                result.ErrorMessage = ex.Message;
+            }
+            finally
+            {
+                try { zk.EnableDevice(1, true); } catch { }
+                timer.Stop();
+                result.ElapsedTime = timer.Elapsed;
+            }
+
+            return result;
+        }
+
+        #endregion
+
+        #region 2. فحص التعارضات ونقل قوالب البصمات للجهاز
+
+        /// <summary>
+        /// فحص الأرقام الوظيفية على الجهاز للتأكد من عدم وجود تضارب قبل النقل
+        /// </summary>
+        public UploadTemplatesResult CheckConflicts(CZKEMClass zk, List<DeviceEmployeeModel> selectedEmployees)
+        {
+            var result = new UploadTemplatesResult();
+
+            HashSet<string> existingEnrollNumbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            zk.ReadAllUserID(1);
+            string chkEnroll, chkDevName, chkPwd;
+            int chkPriv;
+            bool chkEnabled;
+
+            while (zk.SSR_GetAllUserInfo(1, out chkEnroll, out chkDevName, out chkPwd, out chkPriv, out chkEnabled))
+            {
+                if (!string.IsNullOrEmpty(chkEnroll))
+                {
+                    existingEnrollNumbers.Add(chkEnroll.Trim());
+                }
+            }
+
+            foreach (var emp in selectedEmployees)
+            {
+                if (existingEnrollNumbers.Contains(emp.EnrollNumber))
+                {
+                    string displayName = !string.IsNullOrEmpty(emp.NameOnDevice)
+                        ? emp.NameOnDevice
+                        : (!string.IsNullOrEmpty(emp.EmployeeName) ? emp.EmployeeName : "بدون اسم");
+
+                    result.ConflictedUsers.Add($"• الرقم الوظيفي: [{emp.EnrollNumber}] - {displayName}");
+                }
+                else
+                {
+                    result.SafeToUpload.Add(emp);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// نقل بيانات المستخدمين وقوالب بصماتهم إلى الجهاز
+        /// </summary>
+        public UploadTemplatesResult UploadEmployeesToDevice(CZKEMClass zk, List<DeviceEmployeeModel> safeToUpload, Action<int, int, string> progressCallback)
+        {
+            var result = new UploadTemplatesResult();
+
+            try
+            {
+                zk.EnableDevice(1, false);
+
+                for (int i = 0; i < safeToUpload.Count; i++)
+                {
+                    var emp = safeToUpload[i];
+                    progressCallback?.Invoke(i + 1, safeToUpload.Count, emp.EnrollNumber);
+
+                    string targetDeviceName = !string.IsNullOrWhiteSpace(emp.NameOnDevice) ? emp.NameOnDevice.Trim() : "";
+
+                    bool userSetOk = zk.SSR_SetUserInfo(1, emp.EnrollNumber, targetDeviceName, emp.Password ?? "", emp.Privilege, emp.IsEnabled);
+
+                    if (!string.IsNullOrEmpty(emp.CardNumber))
+                    {
+                        zk.SetStrCardNumber(emp.CardNumber);
+                    }
+
+                    int userFpUploaded = 0;
+                    foreach (var fp in emp.FingerprintTemplates)
+                    {
+                        if (zk.SSR_SetUserTmpStr(1, emp.EnrollNumber, fp.Key, fp.Value))
+                        {
+                            userFpUploaded++;
+                            result.TotalTemplatesUploaded++;
+                        }
+                    }
+
+                    if (userSetOk) result.SuccessUsersCount++;
+                }
+
+                zk.RefreshData(1);
+                try { zk.Beep(1); } catch { }
+            }
+            catch (Exception ex)
+            {
+                result.ErrorMessage = ex.Message;
+            }
+            finally
+            {
+                try { zk.EnableDevice(1, true); } catch { }
+            }
+
+            return result;
+        }
+
+        #endregion
+
+        #region 3. حذف وتطهير بيانات المستخدمين المحددين من الجهاز
+
+        /// <summary>
+        /// حذف المستخدمين المحددين نهائياً من ذاكرة الجهاز (مع الاحتفاظ بالحركات التاريخية)
+        /// </summary>
+        public int DeleteEmployeesFromDevice(CZKEMClass zk, List<DeviceEmployeeModel> selectedEmployees, Action<int, int, string> progressCallback, out List<string> deletedIds)
+        {
+            deletedIds = new List<string>();
+            int deletedCount = 0;
+
+            try
+            {
+                zk.EnableDevice(1, false);
+
+                for (int i = 0; i < selectedEmployees.Count; i++)
+                {
+                    var emp = selectedEmployees[i];
+                    progressCallback?.Invoke(i + 1, selectedEmployees.Count, emp.EnrollNumber);
+
+                    // 12 تعني حذف بيانات المستخدم وبصماته من الذاكرة
+                    if (zk.SSR_DeleteEnrollData(1, emp.EnrollNumber, 12))
+                    {
+                        deletedCount++;
+                        deletedIds.Add(emp.EnrollNumber);
+                    }
+                }
+
+                zk.RefreshData(1);
+            }
+            finally
+            {
+                try { zk.EnableDevice(1, true); } catch { }
+            }
+
+            return deletedCount;
+        }
+
+        #endregion
+
+        #region 4. تصدير واستيراد ملفات Excel مع قوالب البصمات العشرة
+
+        /// <summary>
+        /// تصدير المستخدمين المحددين مع قوالب البصمات العشرة إلى ملف Excel شامل
+        /// </summary>
+        public void ExportConsolidationToExcel(List<DeviceEmployeeModel> employees, string filePath)
+        {
+            using (var workbook = new XLWorkbook())
+            {
+                var wsUsers = workbook.Worksheets.Add("المستخدمين والبصمات");
+                wsUsers.RightToLeft = true;
+
+                string[] headers = new string[]
+                {
+                    "الرقم الوظيفي",
+                    "اسم المستخدم على الجهاز",
+                    "اسم الموظف في نظام الموارد البشرية",
+                    "كود الصلاحية",
+                    "نوع الصلاحية",
+                    "كلمة المرور",
+                    "رقم البطاقة",
+                    "حالة التفعيل",
+                    "عدد البصمات",
+                    "تاريخ آخر حركة",
+                    "مدة عدم النشاط",
+                    "قالب بصمة 0", "قالب بصمة 1", "قالب بصمة 2", "قالب بصمة 3", "قالب بصمة 4",
+                    "قالب بصمة 5", "قالب بصمة 6", "قالب بصمة 7", "قالب بصمة 8", "قالب بصمة 9"
+                };
+
+                for (int i = 0; i < headers.Length; i++)
+                {
+                    var cell = wsUsers.Cell(1, i + 1);
+                    cell.Value = headers[i];
+                    cell.Style.Font.Bold = true;
+                    cell.Style.Font.FontName = "Tahoma";
+                    cell.Style.Fill.BackgroundColor = XLColor.FromArgb(30, 41, 59);
+                    cell.Style.Font.FontColor = XLColor.White;
+                    cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                    cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                }
+
+                int rowIdx = 2;
+                foreach (var emp in employees)
+                {
+                    wsUsers.Cell(rowIdx, 1).SetValue(emp.EnrollNumber);
+                    wsUsers.Cell(rowIdx, 2).SetValue(emp.NameOnDevice ?? "");
+                    wsUsers.Cell(rowIdx, 3).SetValue(emp.EmployeeName ?? "");
+                    wsUsers.Cell(rowIdx, 4).SetValue(emp.Privilege);
+                    wsUsers.Cell(rowIdx, 5).SetValue(emp.PrivilegeText);
+                    wsUsers.Cell(rowIdx, 6).SetValue(emp.Password ?? "");
+                    wsUsers.Cell(rowIdx, 7).SetValue(emp.CardNumber ?? "");
+                    wsUsers.Cell(rowIdx, 8).SetValue(emp.IsEnabled ? "مفعل" : "معطل");
+                    wsUsers.Cell(rowIdx, 9).SetValue(emp.FingerprintCount);
+                    wsUsers.Cell(rowIdx, 10).SetValue(emp.LastPunchTime.HasValue ? emp.LastPunchTime.Value.ToString("yyyy/MM/dd HH:mm") : "لا يوجد");
+                    wsUsers.Cell(rowIdx, 11).SetValue(emp.StatusText ?? "");
+
+                    for (int finger = 0; finger < 10; finger++)
+                    {
+                        string template = emp.FingerprintTemplates != null && emp.FingerprintTemplates.ContainsKey(finger)
+                            ? emp.FingerprintTemplates[finger]
+                            : "";
+                        wsUsers.Cell(rowIdx, 12 + finger).SetValue(template);
+                    }
+
+                    rowIdx++;
+                }
+
+                wsUsers.Columns().AdjustToContents();
+                if (wsUsers.RangeUsed() != null)
+                {
+                    wsUsers.RangeUsed().Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                    wsUsers.RangeUsed().Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+                    wsUsers.RangeUsed().Style.Border.OutsideBorderColor = XLColor.FromArgb(203, 213, 225);
+                    wsUsers.RangeUsed().Style.Border.InsideBorderColor = XLColor.FromArgb(226, 232, 240);
+                }
+
+                workbook.SaveAs(filePath);
+            }
+        }
+
+        /// <summary>
+        /// استيراد المستخدمين وقوالب بصماتهم من ملف Excel
+        /// </summary>
+        public List<DeviceEmployeeModel> ImportEmployeesFromExcel(string filePath)
+        {
+            var list = new List<DeviceEmployeeModel>();
+
+            using (var workbook = new XLWorkbook(filePath))
+            {
+                var ws = workbook.Worksheets.FirstOrDefault();
+                if (ws == null) return list;
+
+                var rows = ws.RangeUsed().RowsUsed().Skip(1).ToList();
+
+                foreach (var row in rows)
+                {
+                    string enroll = row.Cell(1).GetString().Trim();
+                    if (string.IsNullOrEmpty(enroll)) continue;
+
+                    string devName = row.Cell(2).GetString().Trim();
+                    string hrName = row.Cell(3).GetString().Trim();
+
+                    int privilege = 0;
+                    int.TryParse(row.Cell(4).GetString().Trim(), out privilege);
+
+                    string pwd = row.Cell(6).GetString().Trim();
+                    string card = row.Cell(7).GetString().Trim();
+                    string enabledStr = row.Cell(8).GetString().Trim();
+                    bool isEnabled = (enabledStr != "معطل");
+
+                    Dictionary<int, string> templates = new Dictionary<int, string>();
+                    int fpCount = 0;
+
+                    for (int finger = 0; finger < 10; finger++)
+                    {
+                        string tmp = row.Cell(12 + finger).GetString().Trim();
+                        if (!string.IsNullOrEmpty(tmp))
+                        {
+                            templates[finger] = tmp;
+                            fpCount++;
+                        }
+                    }
+
+                    list.Add(new DeviceEmployeeModel
+                    {
+                        IsSelected = false,
+                        EnrollNumber = enroll,
+                        NameOnDevice = devName,
+                        EmployeeName = hrName,
+                        Privilege = privilege,
+                        Password = pwd,
+                        CardNumber = card,
+                        IsEnabled = isEnabled,
+                        FingerprintCount = fpCount,
+                        StatusText = "مستورد من Excel",
+                        FingerprintTemplates = templates
+                    });
+                }
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// تصدير قوالب البصمات إلى حزمة ملف نصي (.dat)
+        /// </summary>
+        public void ExportTemplatesToDat(List<DeviceEmployeeModel> employees, string filePath)
+        {
+            using (StreamWriter sw = new StreamWriter(filePath, false))
+            {
+                foreach (var emp in employees)
+                {
+                    if (emp.FingerprintTemplates == null) continue;
+                    foreach (var fp in emp.FingerprintTemplates)
+                    {
+                        sw.WriteLine($"{emp.EnrollNumber}|{fp.Key}|{fp.Value}");
+                    }
+                }
+            }
+        }
+
+        #endregion
+    }
+}

@@ -1,4 +1,4 @@
-﻿namespace DF_Manager
+namespace DF_Manager
 {
     partial class frmUserManagement
     {
@@ -20,8 +20,8 @@
             this.pnlUserInputs = new System.Windows.Forms.Panel();
             this.grpUserData = new System.Windows.Forms.GroupBox();
             this.lblTotalCount = new System.Windows.Forms.Label();
-            this.txtSearch = new System.Windows.Forms.TextBox();
-            this.lblSearch = new System.Windows.Forms.Label();
+            this.txtUserSearch = new System.Windows.Forms.TextBox();
+            this.lblUserSearch = new System.Windows.Forms.Label();
             this.btnClearAdmin = new System.Windows.Forms.Button();
             this.btnDeleteUser = new System.Windows.Forms.Button();
             this.btnEnrollFinger = new System.Windows.Forms.Button();
@@ -58,8 +58,8 @@
             // 
             this.grpUserData.BackColor = System.Drawing.Color.White;
             this.grpUserData.Controls.Add(this.lblTotalCount);
-            this.grpUserData.Controls.Add(this.txtSearch);
-            this.grpUserData.Controls.Add(this.lblSearch);
+            this.grpUserData.Controls.Add(this.txtUserSearch);
+            this.grpUserData.Controls.Add(this.lblUserSearch);
             this.grpUserData.Controls.Add(this.btnClearAdmin);
             this.grpUserData.Controls.Add(this.btnDeleteUser);
             this.grpUserData.Controls.Add(this.btnEnrollFinger);
@@ -216,7 +216,7 @@
             this.btnSaveUser.Name = "btnSaveUser";
             this.btnSaveUser.Size = new System.Drawing.Size(130, 32);
             this.btnSaveUser.TabIndex = 11;
-            this.btnSaveUser.Text = "إضافة جديد";
+            this.btnSaveUser.Text = "➕ إضافة جديد";
             this.btnSaveUser.UseVisualStyleBackColor = false;
             this.btnSaveUser.Click += new System.EventHandler(this.btnSaveUser_Click);
             // 
@@ -232,7 +232,7 @@
             this.btnUpdateUser.Name = "btnUpdateUser";
             this.btnUpdateUser.Size = new System.Drawing.Size(130, 32);
             this.btnUpdateUser.TabIndex = 12;
-            this.btnUpdateUser.Text = "تعديل البيانات";
+            this.btnUpdateUser.Text = "✏️ تعديل البيانات";
             this.btnUpdateUser.UseVisualStyleBackColor = false;
             this.btnUpdateUser.Click += new System.EventHandler(this.btnUpdateUser_Click);
             // 
@@ -248,7 +248,7 @@
             this.btnClear.Name = "btnClear";
             this.btnClear.Size = new System.Drawing.Size(185, 32);
             this.btnClear.TabIndex = 13;
-            this.btnClear.Text = "تفريغ الحقول";
+            this.btnClear.Text = "🔄 تفريغ الحقول";
             this.btnClear.UseVisualStyleBackColor = false;
             this.btnClear.Click += new System.EventHandler(this.btnClear_Click);
             // 
@@ -264,7 +264,7 @@
             this.btnEnrollFinger.Name = "btnEnrollFinger";
             this.btnEnrollFinger.Size = new System.Drawing.Size(130, 32);
             this.btnEnrollFinger.TabIndex = 14;
-            this.btnEnrollFinger.Text = "تسجيل البصمة";
+            this.btnEnrollFinger.Text = "👆 تسجيل البصمة";
             this.btnEnrollFinger.UseVisualStyleBackColor = false;
             this.btnEnrollFinger.Click += new System.EventHandler(this.btnEnrollFinger_Click);
             // 
@@ -280,7 +280,7 @@
             this.btnDeleteUser.Name = "btnDeleteUser";
             this.btnDeleteUser.Size = new System.Drawing.Size(130, 32);
             this.btnDeleteUser.TabIndex = 15;
-            this.btnDeleteUser.Text = "حذف المستخدم";
+            this.btnDeleteUser.Text = "🗑️ حذف المستخدم";
             this.btnDeleteUser.UseVisualStyleBackColor = false;
             this.btnDeleteUser.Click += new System.EventHandler(this.btnDeleteUser_Click);
             // 
@@ -296,29 +296,29 @@
             this.btnClearAdmin.Name = "btnClearAdmin";
             this.btnClearAdmin.Size = new System.Drawing.Size(185, 32);
             this.btnClearAdmin.TabIndex = 16;
-            this.btnClearAdmin.Text = "إلغاء صلاحية المشرف";
+            this.btnClearAdmin.Text = "🔓 إلغاء صلاحية المشرف";
             this.btnClearAdmin.UseVisualStyleBackColor = false;
             this.btnClearAdmin.Click += new System.EventHandler(this.btnClearAdmin_Click);
             // 
-            // lblSearch
+            // lblUserSearch
             // 
-            this.lblSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.lblSearch.AutoSize = true;
-            this.lblSearch.Location = new System.Drawing.Point(1025, 116);
-            this.lblSearch.Name = "lblSearch";
-            this.lblSearch.Size = new System.Drawing.Size(126, 14);
-            this.lblSearch.TabIndex = 17;
-            this.lblSearch.Text = "بحث بالرقم أو الاسم:";
+            this.lblUserSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblUserSearch.AutoSize = true;
+            this.lblUserSearch.Location = new System.Drawing.Point(1025, 116);
+            this.lblUserSearch.Name = "lblUserSearch";
+            this.lblUserSearch.Size = new System.Drawing.Size(126, 14);
+            this.lblUserSearch.TabIndex = 17;
+            this.lblUserSearch.Text = "بحث بالرقم أو الاسم:";
             // 
-            // txtSearch
+            // txtUserSearch
             // 
-            this.txtSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.txtSearch.Font = new System.Drawing.Font("Tahoma", 9.5F);
-            this.txtSearch.Location = new System.Drawing.Point(750, 112);
-            this.txtSearch.Name = "txtSearch";
-            this.txtSearch.Size = new System.Drawing.Size(265, 23);
-            this.txtSearch.TabIndex = 18;
-            this.txtSearch.TextChanged += new System.EventHandler(this.txtSearch_TextChanged);
+            this.txtUserSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtUserSearch.Font = new System.Drawing.Font("Tahoma", 9.5F);
+            this.txtUserSearch.Location = new System.Drawing.Point(750, 112);
+            this.txtUserSearch.Name = "txtUserSearch";
+            this.txtUserSearch.Size = new System.Drawing.Size(265, 23);
+            this.txtUserSearch.TabIndex = 18;
+            this.txtUserSearch.TextChanged += new System.EventHandler(this.txtUserSearch_TextChanged);
             // 
             // lblTotalCount
             // 
@@ -371,8 +371,8 @@
         private System.Windows.Forms.Button btnClear;
         private System.Windows.Forms.Button btnDeleteUser;
         private System.Windows.Forms.Button btnClearAdmin;
-        private System.Windows.Forms.TextBox txtSearch;
-        private System.Windows.Forms.Label lblSearch;
+        private System.Windows.Forms.TextBox txtUserSearch;
+        private System.Windows.Forms.Label lblUserSearch;
         private System.Windows.Forms.Label lblTotalCount;
     }
 }

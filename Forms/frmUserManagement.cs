@@ -1,27 +1,26 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using DF_Manager.Models;
+using DF_Manager.Services;
 
 namespace DF_Manager
 {
+    /// <summary>
+    /// شاشة إدارة حسابات مستخدمي جهاز البصمة (إضافة، تعديل، حذف، صلاحيات، وتسجيل بصمات)
+    /// </summary>
     public partial class frmUserManagement : BaseDeviceForm
     {
-        public class UserGridModel
-        {
-            public string EnrollNumber { get; set; }
-            public string Name { get; set; }
-            public int Privilege { get; set; }
-            public string PrivilegeText => Privilege == 3 ? "مشرف (Admin)" : "مستخدم عادي";
-            public string Password { get; set; }
-            public string CardNumber { get; set; }
-            public bool IsEnabled { get; set; }
-            public int FingerprintCount { get; set; }
-            public string FingerprintStatus => FingerprintCount > 0 ? $"{FingerprintCount} بصمة" : "بدون بصمة";
-        }
+        #region الحقول والخدمات
 
-        private List<UserGridModel> usersList = new List<UserGridModel>();
+        private readonly UserManagementService _userService = new UserManagementService();
+        private List<UserGridModel> _usersList = new List<UserGridModel>();
+
+        #endregion
+
+        #region البناء والتهيئة
 
         public frmUserManagement()
         {
@@ -34,12 +33,9 @@ namespace DF_Manager
             if (lblFormTitle != null)
                 lblFormTitle.Text = this.Text;
 
-            // إخفاء حاوية الفلاتر والأيام الموروثة من النموذج الأساسي
-            if (pnlControlsContainer != null)
-                pnlControlsContainer.Visible = false;
+            // إخفاء شريط أدوات BaseForm لأن هذه الشاشة تستخدم لوحة مدخلات مخصصة
+            ShowToolbar = false;
 
-            // ترتيب اللوحات ليكون الهيدر في القمة والمدخلات تحته مباشرة
-            pnlHeader.SendToBack();
             pnlUserInputs.BringToFront();
             dgvMain.BringToFront();
 
@@ -50,6 +46,10 @@ namespace DF_Manager
             OnRefreshData();
         }
 
+        #endregion
+
+        #region إعداد أعمدة الجدول والتنسيق المرئي
+
         private void SetupGridColumns()
         {
             dgvMain.AutoGenerateColumns = false;
@@ -59,10 +59,7 @@ namespace DF_Manager
 
             dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colEnroll", HeaderText = "الرقم الوظيفي", DataPropertyName = "EnrollNumber", Width = 110, ReadOnly = true });
             dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colName", HeaderText = "اسم المستخدم على الجهاز", DataPropertyName = "Name", Width = 210, ReadOnly = true });
-
-            // عمود حالة وعدد البصمات
             dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colFpStatus", HeaderText = "حالة البصمة", DataPropertyName = "FingerprintStatus", Width = 115, ReadOnly = true });
-
             dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPrivilege", HeaderText = "الصلاحية", DataPropertyName = "PrivilegeText", Width = 120, ReadOnly = true });
             dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colCard", HeaderText = "رقم البطاقة", DataPropertyName = "CardNumber", Width = 120, ReadOnly = true });
             dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPassword", HeaderText = "كلمة المرور", DataPropertyName = "Password", Width = 100, ReadOnly = true });
@@ -74,7 +71,6 @@ namespace DF_Manager
                 var item = dgvMain.Rows[e.RowIndex].DataBoundItem as UserGridModel;
                 if (item == null) return;
 
-                // تلوين حالة البصمة (أخضر إذا كانت مسجلة / رمادي إذا لم تبصم)
                 if (dgvMain.Columns[e.ColumnIndex].Name == "colFpStatus")
                 {
                     if (item.FingerprintCount > 0)
@@ -109,86 +105,43 @@ namespace DF_Manager
             dgvMain.SelectionChanged += dgvMain_SelectionChanged;
         }
 
-        // =========================================================================
-        // 1. قراءة وتحديث قائمة المستخدمين مع عدد بصمات كل مستخدم
-        // =========================================================================
+        #endregion
+
+        #region العمليات الأساسية وإدارة المستخدمين
+
+        /// <summary>
+        /// 1. قراءة وتحديث قائمة المستخدمين مع عدد بصمات كل مستخدم
+        /// </summary>
         protected override void OnRefreshData()
         {
             if (!ConnectDevice())
             {
-                MessageBox.Show("تعذر الاتصال بجهاز البصمة.\nيرجى التأكد من تشغيل الجهاز وتوصيله بالشبكة بشكل صحيح.",
-                                "تنبيه الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("تعذر الاتصال بجهاز البصمة.\nيرجى التأكد من تشغيل الجهاز وتوصيله بالشبكة بشكل صحيح.");
                 return;
             }
 
-            Cursor.Current = Cursors.WaitCursor;
-            usersList.Clear();
+            SetBusy(true, "⏳ جاري قراءة بيانات وبصمات المستخدمين من الجهاز...");
+            _usersList.Clear();
             ClearInputFields();
 
             try
             {
-                zk.EnableDevice(1, false);
-
-                // قراءة الحسابات وقوالب البصمات إلى الذاكرة السريعة للـ PC
-                zk.ReadAllUserID(1);
-                zk.ReadAllTemplate(1);
-
-                string enrollNum, name, password;
-                int privilege;
-                bool enabled;
-
-                while (zk.SSR_GetAllUserInfo(1, out enrollNum, out name, out password, out privilege, out enabled))
-                {
-                    if (string.IsNullOrWhiteSpace(enrollNum)) continue;
-                    enrollNum = enrollNum.Trim();
-
-                    string card = "";
-                    zk.GetStrCardNumber(out card);
-
-                    // فحص عدد البصمات المسجلة لهذا المستخدم (من الإصبع 0 إلى 9)
-                    int fpCount = 0;
-                    for (int finger = 0; finger < 10; finger++)
-                    {
-                        string tmpData = "";
-                        int tmpLength = 0;
-                        if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength))
-                        {
-                            if (!string.IsNullOrEmpty(tmpData))
-                                fpCount++;
-                        }
-                    }
-
-                    usersList.Add(new UserGridModel
-                    {
-                        EnrollNumber = enrollNum,
-                        Name = name?.Trim() ?? "",
-                        Privilege = privilege,
-                        Password = password?.Trim() ?? "",
-                        CardNumber = card?.Trim() ?? "",
-                        IsEnabled = enabled,
-                        FingerprintCount = fpCount
-                    });
-                }
-
+                _usersList = _userService.GetAllUsers(zk);
                 ApplyFilter();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("حدث خطأ أثناء قراءة بيانات المستخدمين من جهاز البصمة:\n" + ex.Message,
-                                "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowError("حدث خطأ أثناء قراءة بيانات المستخدمين من جهاز البصمة:\n" + ex.Message);
             }
             finally
             {
-                zk.EnableDevice(1, true);
-                DisconnectDevice();
-                UpdateStatusBadge(true);
-                Cursor.Current = Cursors.Default;
+                SetBusy(false);
             }
         }
 
-        // =========================================================================
-        // 2. إضافة مستخدم جديد إلى جهاز البصمة
-        // =========================================================================
+        /// <summary>
+        /// 2. إضافة مستخدم جديد إلى جهاز البصمة
+        /// </summary>
         private void btnSaveUser_Click(object sender, EventArgs e)
         {
             string enroll = txtEnrollNumber.Text.Trim();
@@ -200,63 +153,48 @@ namespace DF_Manager
 
             if (string.IsNullOrEmpty(enroll))
             {
-                MessageBox.Show("يرجى إدخال الرقم الوظيفي أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("يرجى إدخال الرقم الوظيفي أولاً.");
                 txtEnrollNumber.Focus();
                 return;
             }
 
-            // التحقق من عدم تكرار الرقم
-            if (usersList.Any(u => u.EnrollNumber.Equals(enroll, StringComparison.OrdinalIgnoreCase)))
+            if (_usersList.Any(u => u.EnrollNumber.Equals(enroll, StringComparison.OrdinalIgnoreCase)))
             {
-                MessageBox.Show($"المستخدم صاحب الرقم [{enroll}] مسجل مسبقاً في جهاز البصمة.\nإذا كنت تريد تعديل بياناته، يرجى الضغط على زر 'تعديل البيانات'.",
-                                "المستخدم موجود مسبقاً", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning($"المستخدم صاحب الرقم [{enroll}] مسجل مسبقاً في جهاز البصمة.\nإذا كنت تريد تعديل بياناته، يرجى الضغط على زر 'تعديل البيانات'.", "المستخدم موجود مسبقاً");
                 return;
             }
 
             if (!ConnectDevice()) return;
 
-            Cursor.Current = Cursors.WaitCursor;
+            SetBusy(true, "⏳ جاري إضافة المستخدم إلى جهاز البصمة...");
             try
             {
-                zk.EnableDevice(1, false);
+                string error;
+                bool ok = _userService.SaveOrUpdateUser(zk, enroll, name, pwd, card, privilege, isEnabled, out error);
 
-                bool userSet = zk.SSR_SetUserInfo(1, enroll, name, pwd, privilege, isEnabled);
-
-                if (!string.IsNullOrEmpty(card))
+                if (ok)
                 {
-                    zk.SetStrCardNumber(card);
-                }
-
-                zk.RefreshData(1);
-                zk.Beep(1);
-
-                if (userSet)
-                {
-                    MessageBox.Show("تمت إضافة الموظف بنجاح إلى جهاز البصمة.\nيمكنك الآن تسجيل بصمة إصبعه بالضغط على زر 'تسجيل البصمة'.",
-                                    "اكتمال الإضافة", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    ShowSuccess("تمت إضافة الموظف بنجاح إلى جهاز البصمة.\nيمكنك الآن تسجيل بصمة إصبعه بالضغط على زر 'تسجيل البصمة'.", "اكتمال الإضافة");
                     OnRefreshData();
                 }
                 else
                 {
-                    MessageBox.Show("تعذر حفظ بيانات المستخدم في جهاز البصمة.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ShowWarning("تعذر حفظ بيانات المستخدم في جهاز البصمة:\n" + error);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("حدث خطأ أثناء إضافة المستخدم:\n" + ex.Message, "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowError("حدث خطأ أثناء إضافة المستخدم:\n" + ex.Message);
             }
             finally
             {
-                zk.EnableDevice(1, true);
-                DisconnectDevice();
-                UpdateStatusBadge(true);
-                Cursor.Current = Cursors.Default;
+                SetBusy(false);
             }
         }
 
-        // =========================================================================
-        // 3. تعديل بيانات مستخدم موجود (بدون المساس بالبصمات)
-        // =========================================================================
+        /// <summary>
+        /// 3. تعديل بيانات مستخدم موجود (بدون المساس بقوالب البصمات المسجلة)
+        /// </summary>
         private void btnUpdateUser_Click(object sender, EventArgs e)
         {
             string enroll = txtEnrollNumber.Text.Trim();
@@ -268,61 +206,47 @@ namespace DF_Manager
 
             if (string.IsNullOrEmpty(enroll))
             {
-                MessageBox.Show("يرجى تحديد مستخدم من الجدول أو كتابة رقمه الوظيفي لتعديله.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("يرجى تحديد مستخدم من الجدول أو كتابة رقمه الوظيفي لتعديله.");
                 return;
             }
 
-            if (!usersList.Any(u => u.EnrollNumber.Equals(enroll, StringComparison.OrdinalIgnoreCase)))
+            if (!_usersList.Any(u => u.EnrollNumber.Equals(enroll, StringComparison.OrdinalIgnoreCase)))
             {
-                MessageBox.Show($"الرقم الوظيفي [{enroll}] غير مسجل في الجهاز حالياً.\nلإضافته كمستخدم جديد، يرجى الضغط على زر 'إضافة جديد'.",
-                                "المستخدم غير موجود", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning($"الرقم الوظيفي [{enroll}] غير مسجل في الجهاز حالياً.\nلإضافته كمستخدم جديد، يرجى الضغط على زر 'إضافة جديد'.", "المستخدم غير موجود");
                 return;
             }
 
             if (!ConnectDevice()) return;
 
-            Cursor.Current = Cursors.WaitCursor;
+            SetBusy(true, "⏳ جاري تحديث بيانات المستخدم في جهاز البصمة...");
             try
             {
-                zk.EnableDevice(1, false);
+                string error;
+                bool ok = _userService.SaveOrUpdateUser(zk, enroll, name, pwd, card, privilege, isEnabled, out error);
 
-                bool userSet = zk.SSR_SetUserInfo(1, enroll, name, pwd, privilege, isEnabled);
-
-                if (!string.IsNullOrEmpty(card))
+                if (ok)
                 {
-                    zk.SetStrCardNumber(card);
-                }
-
-                zk.RefreshData(1);
-                zk.Beep(1);
-
-                if (userSet)
-                {
-                    MessageBox.Show("تم تعديل وتحديث بيانات المستخدم في جهاز البصمة بنجاح.",
-                                    "تم التعديل", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    ShowSuccess("تم تعديل وتحديث بيانات المستخدم في جهاز البصمة بنجاح.", "تم التعديل");
                     OnRefreshData();
                 }
                 else
                 {
-                    MessageBox.Show("تعذر تعديل بيانات المستخدم في جهاز البصمة.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ShowWarning("تعذر تعديل بيانات المستخدم في جهاز البصمة:\n" + error);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("حدث خطأ أثناء تعديل المستخدم:\n" + ex.Message, "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowError("حدث خطأ أثناء تعديل المستخدم:\n" + ex.Message);
             }
             finally
             {
-                zk.EnableDevice(1, true);
-                DisconnectDevice();
-                UpdateStatusBadge(true);
-                Cursor.Current = Cursors.Default;
+                SetBusy(false);
             }
         }
 
-        // =========================================================================
-        // 4. تسجيل بصمة الإصبع (مع التحقق الصارم من وجود المستخدم أولاً)
-        // =========================================================================
+        /// <summary>
+        /// 4. تسجيل بصمة الإصبع عن بُعد على حساس جهاز البصمة
+        /// </summary>
         private void btnEnrollFinger_Click(object sender, EventArgs e)
         {
             string enroll = txtEnrollNumber.Text.Trim();
@@ -330,24 +254,20 @@ namespace DF_Manager
 
             if (string.IsNullOrEmpty(enroll))
             {
-                MessageBox.Show("يرجى اختيار موظف من الجدول أو كتابة رقمه الوظيفي أولاً لبدء تسجيل بصمته.",
-                                "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("يرجى اختيار موظف من الجدول أو كتابة رقمه الوظيفي أولاً لبدء تسجيل بصمته.");
                 txtEnrollNumber.Focus();
                 return;
             }
 
-            // التحقق من وجود المستخدم في جهاز البصمة أولاً لمنع اللخبطة
-            bool userExists = usersList.Any(u => u.EnrollNumber.Equals(enroll, StringComparison.OrdinalIgnoreCase));
+            bool userExists = _usersList.Any(u => u.EnrollNumber.Equals(enroll, StringComparison.OrdinalIgnoreCase));
             if (!userExists)
             {
-                MessageBox.Show(
-                    $"المستخدم صاحب الرقم [{enroll}] غير موجود على جهاز البصمة حتى الآن.\n\n" +
-                    "يرجى الضغط على زر 'إضافة جديد' لحفظ بيانات الموظف في الجهاز أولاً، ثم البدء بتسجيل بصمة إصبعه.",
-                    "تنبيه - المستخدم غير موجود", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning($"المستخدم صاحب الرقم [{enroll}] غير موجود على جهاز البصمة حتى الآن.\n\n" +
+                            "يرجى الضغط على زر 'إضافة جديد' لحفظ بيانات الموظف في الجهاز أولاً، ثم البدء بتسجيل بصمة إصبعه.",
+                            "تنبيه - المستخدم غير موجود");
                 return;
             }
 
-            // فتح شاشة تحديد الإصبع المنبثقة
             using (frmSelectFinger dlg = new frmSelectFinger(enroll, name))
             {
                 if (dlg.ShowDialog() != DialogResult.OK)
@@ -358,104 +278,88 @@ namespace DF_Manager
 
                 if (!ConnectDevice()) return;
 
-                Cursor.Current = Cursors.WaitCursor;
+                SetBusy(true, "⏳ جاري توجيه جهاز البصمة لوضع التسجيل...");
                 try
                 {
-                    // فك قفل الجهاز وشاشته ليتمكن الموظف من استخدام الحساس
-                    zk.EnableDevice(1, true);
-
-                    // أمر بدء التسجيل عن بُعد
-                    bool started = zk.StartEnrollEx(enroll, fingerIndex, 1);
+                    string error;
+                    bool started = _userService.StartEnrollFingerprint(zk, enroll, fingerIndex, out error);
 
                     if (started)
                     {
-                        MessageBox.Show(
-                            $"انتقل جهاز البصمة الآن إلى شاشة التسجيل لإصبع ({fingerName}).\n\n" +
-                            "يرجى من الموظف وضع إصبعه على حساس جهاز البصمة 3 مرات متتالية لاكتمال التسجيل.",
-                            "جهاز البصمة جاهز للتسجيل", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        ShowSuccess($"انتقل جهاز البصمة الآن إلى شاشة التسجيل لإصبع ({fingerName}).\n\n" +
+                                    "يرجى من الموظف وضع إصبعه على حساس جهاز البصمة 3 مرات متتالية لاكتمال التسجيل.",
+                                    "جهاز البصمة جاهز للتسجيل");
                     }
                     else
                     {
-                        MessageBox.Show("تعذر تحويل جهاز البصمة إلى وضع التسجيل، يرجى التأكد من أن شاشة الجهاز الرئيسية غير مشغولة بالقوائم.",
-                                        "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        ShowWarning("تعذر تحويل جهاز البصمة إلى وضع التسجيل، يرجى التأكد من أن شاشة الجهاز الرئيسية غير مشغولة بالقوائم.");
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("حدث خطأ أثناء إرسال أمر البصمة:\n" + ex.Message, "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    ShowError("حدث خطأ أثناء إرسال أمر البصمة:\n" + ex.Message);
                 }
                 finally
                 {
-                    DisconnectDevice();
-                    UpdateStatusBadge(true);
-                    Cursor.Current = Cursors.Default;
-
-                    // تحديث الجدول تلقائياً ليظهر عدد البصمات الجديد فوراً
+                    SetBusy(false);
                     OnRefreshData();
                 }
             }
         }
 
-        // =========================================================================
-        // 5. حذف مستخدم من جهاز البصمة
-        // =========================================================================
+        /// <summary>
+        /// 5. حذف مستخدم من جهاز البصمة
+        /// </summary>
         private void btnDeleteUser_Click(object sender, EventArgs e)
         {
             if (dgvMain.CurrentRow == null)
             {
-                MessageBox.Show("يرجى اختيار مستخدم من الجدول لحذفه.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("يرجى اختيار مستخدم من الجدول لحذفه.");
                 return;
             }
 
             var selectedUser = dgvMain.CurrentRow.DataBoundItem as UserGridModel;
             if (selectedUser == null) return;
 
-            DialogResult confirm = MessageBox.Show(
-                $"هل أنت متأكد من رغبتك في حذف المستخدم صاحب الرقم الوظيفي [{selectedUser.EnrollNumber}] نهائياً مع كافة بصماته من جهاز البصمة؟",
-                "تأكيد حذف المستخدم", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-
-            if (confirm != DialogResult.Yes) return;
+            if (!Confirm($"هل أنت متأكد من رغبتك في حذف المستخدم صاحب الرقم الوظيفي [{selectedUser.EnrollNumber}] نهائياً مع كافة بصماته من جهاز البصمة؟", "تأكيد حذف المستخدم"))
+                return;
 
             if (!ConnectDevice()) return;
 
-            Cursor.Current = Cursors.WaitCursor;
+            SetBusy(true, "⏳ جاري حذف المستخدم من جهاز البصمة...");
             try
             {
-                zk.EnableDevice(1, false);
+                string error;
+                bool ok = _userService.DeleteUser(zk, selectedUser.EnrollNumber, out error);
 
-                if (zk.SSR_DeleteEnrollData(1, selectedUser.EnrollNumber, 12))
+                if (ok)
                 {
-                    zk.RefreshData(1);
-                    MessageBox.Show("تم حذف المستخدم وبصماته من جهاز البصمة بنجاح.",
-                                    "اكتمال الحذف", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    ShowSuccess("تم حذف المستخدم وبصماته من جهاز البصمة بنجاح.", "اكتمال الحذف");
                     OnRefreshData();
                 }
                 else
                 {
-                    MessageBox.Show("تعذر حذف المستخدم من جهاز البصمة.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ShowWarning("تعذر حذف المستخدم من جهاز البصمة:\n" + error);
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("حدث خطأ أثناء تنفيذ الحذف:\n" + ex.Message, "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowError("حدث خطأ أثناء تنفيذ الحذف:\n" + ex.Message);
             }
             finally
             {
-                zk.EnableDevice(1, true);
-                DisconnectDevice();
-                UpdateStatusBadge(true);
-                Cursor.Current = Cursors.Default;
+                SetBusy(false);
             }
         }
 
-        // =========================================================================
-        // 6. إلغاء صلاحية المشرف (فك قفل جهاز البصمة)
-        // =========================================================================
+        /// <summary>
+        /// 6. إلغاء صلاحية المشرف (فك قفل جهاز البصمة)
+        /// </summary>
         private void btnClearAdmin_Click(object sender, EventArgs e)
         {
             if (dgvMain.CurrentRow == null)
             {
-                MessageBox.Show("يرجى اختيار المشرف المطلوب إلغاء صلاحيته من الجدول.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowWarning("يرجى اختيار المشرف المطلوب إلغاء صلاحيته من الجدول.");
                 return;
             }
 
@@ -464,45 +368,45 @@ namespace DF_Manager
 
             if (selectedUser.Privilege == 0)
             {
-                MessageBox.Show("المستخدم المحدد بالفعل صاحب صلاحية مستخدم عادي.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ShowSuccess("المستخدم المحدد بالفعل صاحب صلاحية مستخدم عادي.");
                 return;
             }
 
-            DialogResult confirm = MessageBox.Show(
-                $"هل ترغب في إلغاء صلاحية الإدارة عن المستخدم [{selectedUser.EnrollNumber}] وتحويله إلى مستخدم عادي في جهاز البصمة؟",
-                "تأكيد تعديل الصلاحية", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-
-            if (confirm != DialogResult.Yes) return;
+            if (!Confirm($"هل ترغب في إلغاء صلاحية الإدارة عن المستخدم [{selectedUser.EnrollNumber}] وتحويله إلى مستخدم عادي في جهاز البصمة؟", "تأكيد تعديل الصلاحية"))
+                return;
 
             if (!ConnectDevice()) return;
 
-            Cursor.Current = Cursors.WaitCursor;
+            SetBusy(true, "⏳ جاري إلغاء صلاحية الإدارة...");
             try
             {
-                zk.EnableDevice(1, false);
-
-                bool ok = zk.SSR_SetUserInfo(1, selectedUser.EnrollNumber, selectedUser.Name, selectedUser.Password, 0, selectedUser.IsEnabled);
-                zk.RefreshData(1);
+                string error;
+                bool ok = _userService.ClearAdminPrivilege(zk, selectedUser, out error);
 
                 if (ok)
                 {
-                    MessageBox.Show("تم إلغاء صلاحية المشرف بنجاح وأصبح الحساب مستخدماً عادياً.",
-                                    "تمت العملية", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    ShowSuccess("تم إلغاء صلاحية المشرف بنجاح وأصبح الحساب مستخدماً عادياً.", "تمت العملية");
                     OnRefreshData();
                 }
+                else
+                {
+                    ShowWarning("تعذر تعديل صلاحية المستخدم في جهاز البصمة:\n" + error);
+                }
+            }
+            catch (Exception ex)
+            {
+                ShowError("حدث خطأ أثناء تعديل الصلاحية:\n" + ex.Message);
             }
             finally
             {
-                zk.EnableDevice(1, true);
-                DisconnectDevice();
-                UpdateStatusBadge(true);
-                Cursor.Current = Cursors.Default;
+                SetBusy(false);
             }
         }
 
-        // =========================================================================
-        // 7. التحديد، البحث، وتفريغ الحقول
-        // =========================================================================
+        #endregion
+
+        #region التحديد، البحث، وتفريغ الحقول
+
         private void dgvMain_SelectionChanged(object sender, EventArgs e)
         {
             if (dgvMain.CurrentRow != null)
@@ -536,23 +440,25 @@ namespace DF_Manager
             txtEnrollNumber.Focus();
         }
 
-        private void txtSearch_TextChanged(object sender, EventArgs e)
+        private void txtUserSearch_TextChanged(object sender, EventArgs e)
         {
             ApplyFilter();
         }
 
         private void ApplyFilter()
         {
-            string keyword = txtSearch.Text.Trim();
+            string keyword = txtUserSearch.Text.Trim();
             var filtered = string.IsNullOrEmpty(keyword)
-                ? usersList
-                : usersList.Where(u => u.EnrollNumber.Contains(keyword) || u.Name.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+                ? _usersList
+                : _usersList.Where(u => u.EnrollNumber.Contains(keyword) || u.Name.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
 
             dgvMain.DataSource = null;
             dgvMain.DataSource = filtered;
-            lblTotalCount.Text = $"إجمالي المستخدمين في الجهاز: {usersList.Count} | المعروض حالياً: {filtered.Count}";
+            lblTotalCount.Text = $"📊 إجمالي المستخدمين في الجهاز: {_usersList.Count} | المعروض حالياً: {filtered.Count}";
             if (lblRecordCount != null)
-                lblRecordCount.Text = $"إجمالي المستخدمين: {filtered.Count}";
+                lblRecordCount.Text = $"📊 إجمالي المستخدمين: {filtered.Count}";
         }
+
+        #endregion
     }
 }

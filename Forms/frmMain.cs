@@ -1,9 +1,12 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 
 namespace DF_Manager
 {
+    /// <summary>
+    /// لوحة التحكم الرئيسية لنظام إدارة أجهزة البصمة DF_Manager
+    /// </summary>
     public partial class frmMain : Form
     {
         public frmMain()
@@ -12,17 +15,23 @@ namespace DF_Manager
             UpdateConnectionStatusUI();
         }
 
-        // فتح شاشة الإعدادات العامة المنبثقة
+        protected override void OnActivated(EventArgs e)
+        {
+            base.OnActivated(e);
+            UpdateConnectionStatusUI();
+        }
+
+        #region الاتصال السريع وإعدادات النظام
+
         private void btnGeneralSettings_Click(object sender, EventArgs e)
         {
             using (frmSettings frm = new frmSettings())
             {
                 frm.ShowDialog(this);
-                UpdateConnectionStatusUI(); // تحديث شريط الحالة فور الإغلاق
+                UpdateConnectionStatusUI();
             }
         }
 
-        // الاتصال السريع المباشر بالـ IP المحفوظ
         private void btnQuickConnect_Click(object sender, EventArgs e)
         {
             string ip = ConfigHelper.GetIP();
@@ -30,12 +39,12 @@ namespace DF_Manager
 
             if (string.IsNullOrEmpty(ip))
             {
-                MessageBox.Show("لا يوجد IP محفوظ مسبقاً في الإعدادات.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("لا يوجد عنوان IP محفوظ مسبقاً في الإعدادات.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 btnGeneralSettings_Click(null, null);
                 return;
             }
 
-            int port = int.Parse(portStr);
+            int port = ConfigHelper.GetPortInt();
 
             Cursor.Current = Cursors.WaitCursor;
             string error;
@@ -44,7 +53,8 @@ namespace DF_Manager
 
             if (connected)
             {
-                MessageBox.Show($"تم الاتصال بنجاح بجهاز البصمة: {ip}", "نجاح الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                try { ZkDeviceHelper.zk.Beep(1); } catch { }
+                MessageBox.Show($"تم الاتصال بنجاح بجهاز البصمة:\n{ip}:{port}", "نجاح الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             else
             {
@@ -54,55 +64,69 @@ namespace DF_Manager
             UpdateConnectionStatusUI();
         }
 
-        // زر قطع الاتصال
         private void btnDisconnect_Click(object sender, EventArgs e)
         {
             ZkDeviceHelper.Disconnect();
             UpdateConnectionStatusUI();
-            MessageBox.Show("تم قطع الاتصال بجهاز البصمة.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("تم قطع الاتصال بجهاز البصمة بنجاح.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        // تحديث النصوص والأزرار حسب حالة الاتصال
         public void UpdateConnectionStatusUI()
         {
             if (ZkDeviceHelper.IsConnected)
             {
-                lblConnectionStatus.Text = $"الحالة: متصل بجهاز البصمة ({ConfigHelper.GetIP()})";
-                lblConnectionStatus.ForeColor = Color.FromArgb(46, 204, 113);
+                lblConnectionStatus.Text = $"🟢 متصل: {ConfigHelper.GetIP()}:{ConfigHelper.GetPort()}";
+                lblConnectionStatus.ForeColor = Color.FromArgb(52, 211, 153);
+                pnlStatusContainer.BackColor = Color.FromArgb(6, 78, 59);
                 btnDisconnect.Visible = true;
                 btnQuickConnect.Visible = false;
             }
             else
             {
-                lblConnectionStatus.Text = "الحالة: غير متصل بجهاز البصمة";
-                lblConnectionStatus.ForeColor = Color.FromArgb(231, 76, 60);
+                lblConnectionStatus.Text = $"🔴 غير متصل ({ConfigHelper.GetIP()})";
+                lblConnectionStatus.ForeColor = Color.FromArgb(248, 113, 113);
+                pnlStatusContainer.BackColor = Color.FromArgb(69, 10, 10);
                 btnDisconnect.Visible = false;
                 btnQuickConnect.Visible = true;
             }
         }
 
-        // أزرار العمليات الكبرى
+        #endregion
+
+        #region التنقل بين الشاشات الرئيسية
+
         private void btnConsolidation_Click(object sender, EventArgs e)
         {
-           frmConsolidation frmConsolidation = new frmConsolidation();
-            frmConsolidation.ShowDialog();
+            using (frmConsolidation frm = new frmConsolidation())
+            {
+                frm.ShowDialog(this);
+            }
+            UpdateConnectionStatusUI();
         }
 
         private void btnRestore_Click(object sender, EventArgs e)
         {
-            frmUserManagement frm = new frmUserManagement();
-            frm.ShowDialog();
+            using (frmUserManagement frm = new frmUserManagement())
+            {
+                frm.ShowDialog(this);
+            }
+            UpdateConnectionStatusUI();
         }
 
         private void btnAttendance_Click(object sender, EventArgs e)
         {
-            frmAttendanceReports frm = new frmAttendanceReports();
-            frm.ShowDialog();
+            using (frmAttendanceReports frm = new frmAttendanceReports())
+            {
+                frm.ShowDialog(this);
+            }
+            UpdateConnectionStatusUI();
         }
 
         private void frmMain_FormClosing(object sender, FormClosingEventArgs e)
         {
             ZkDeviceHelper.Disconnect();
         }
+
+        #endregion
     }
 }

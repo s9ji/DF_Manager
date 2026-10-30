@@ -1,15 +1,15 @@
-﻿using System;
+using System;
 using System.Net.NetworkInformation;
 
 namespace DF_Manager
 {
     public static class ZkDeviceHelper
     {
-        // الكائن الثابت للتعامل مع الجهاز
-        public static zkemkeeper.CZKEM zk = new zkemkeeper.CZKEM();
-        public static bool IsConnected { get; private set; } = false;
+        // الكائن الثابت الموحد للتعامل مع جهاز البصمة على مستوى التطبيق بالكامل
+        public static zkemkeeper.CZKEMClass zk = new zkemkeeper.CZKEMClass();
+        public static bool IsConnected { get; set; } = false;
 
-        // 1. فحص اتصال الشبكة (Ping) hi
+        // 1. فحص اتصال الشبكة (Ping)
         public static bool PingDevice(string ip, out string resultMessage, out long roundtripMs)
         {
             roundtripMs = 0;
@@ -39,27 +39,45 @@ namespace DF_Manager
         public static bool Connect(string ip, int port, out string errorMessage)
         {
             errorMessage = string.Empty;
-            zk.SetCommPassword(0);
+            if (IsConnected) return true;
 
-            IsConnected = zk.Connect_Net(ip, port);
-            if (IsConnected)
+            try
             {
-                zk.RegEvent(1, 65535);
-                return true;
-            }
+                zk.SetCommPassword(0);
 
-            int err = 0;
-            zk.GetLastError(ref err);
-            errorMessage = $"رمز الخطأ: {err}";
-            return false;
+                IsConnected = zk.Connect_Net(ip, port);
+                if (IsConnected)
+                {
+                    zk.RegEvent(1, 65535);
+                    return true;
+                }
+
+                int err = 0;
+                zk.GetLastError(ref err);
+                errorMessage = $"رمز الخطأ: {err}";
+                return false;
+            }
+            catch (Exception ex)
+            {
+                IsConnected = false;
+                errorMessage = ex.Message;
+                return false;
+            }
         }
 
         // 3. قطع الاتصال
         public static void Disconnect()
         {
-            if (IsConnected)
+            try
             {
-                zk.Disconnect();
+                if (IsConnected)
+                {
+                    zk.Disconnect();
+                }
+            }
+            catch { }
+            finally
+            {
                 IsConnected = false;
             }
         }

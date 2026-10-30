@@ -1,4 +1,4 @@
-﻿namespace DF_Manager
+namespace DF_Manager
 {
     partial class frmAttendanceReports
     {
@@ -21,8 +21,8 @@
             this.grpFilters = new System.Windows.Forms.GroupBox();
             this.btnExport = new System.Windows.Forms.Button();
             this.btnProcess = new System.Windows.Forms.Button();
-            this.txtSearch = new System.Windows.Forms.TextBox();
-            this.lblSearch = new System.Windows.Forms.Label();
+            this.txtReportSearch = new System.Windows.Forms.TextBox();
+            this.lblReportSearch = new System.Windows.Forms.Label();
             this.cmbReportType = new System.Windows.Forms.ComboBox();
             this.lblReportType = new System.Windows.Forms.Label();
             this.lblDuplicateUnit = new System.Windows.Forms.Label();
@@ -53,8 +53,8 @@
             this.grpFilters.BackColor = System.Drawing.Color.White;
             this.grpFilters.Controls.Add(this.btnExport);
             this.grpFilters.Controls.Add(this.btnProcess);
-            this.grpFilters.Controls.Add(this.txtSearch);
-            this.grpFilters.Controls.Add(this.lblSearch);
+            this.grpFilters.Controls.Add(this.txtReportSearch);
+            this.grpFilters.Controls.Add(this.lblReportSearch);
             this.grpFilters.Controls.Add(this.cmbReportType);
             this.grpFilters.Controls.Add(this.lblReportType);
             this.grpFilters.Controls.Add(this.lblDuplicateUnit);
@@ -84,9 +84,9 @@
             this.btnExport.ForeColor = System.Drawing.Color.White;
             this.btnExport.Location = new System.Drawing.Point(16, 61);
             this.btnExport.Name = "btnExport";
-            this.btnExport.Size = new System.Drawing.Size(175, 30);
+            this.btnExport.Size = new System.Drawing.Size(185, 32);
             this.btnExport.TabIndex = 12;
-            this.btnExport.Text = "تصدير التقرير إلى Excel";
+            this.btnExport.Text = "📊 تصدير التقرير إلى Excel";
             this.btnExport.UseVisualStyleBackColor = false;
             this.btnExport.Click += new System.EventHandler(this.btnExport_Click);
             // 
@@ -100,31 +100,31 @@
             this.btnProcess.ForeColor = System.Drawing.Color.White;
             this.btnProcess.Location = new System.Drawing.Point(16, 23);
             this.btnProcess.Name = "btnProcess";
-            this.btnProcess.Size = new System.Drawing.Size(175, 30);
+            this.btnProcess.Size = new System.Drawing.Size(185, 32);
             this.btnProcess.TabIndex = 11;
-            this.btnProcess.Text = "سحب ومعالجة السجلات";
+            this.btnProcess.Text = "🔄 سحب ومعالجة السجلات";
             this.btnProcess.UseVisualStyleBackColor = false;
             this.btnProcess.Click += new System.EventHandler(this.btnProcess_Click);
             // 
-            // txtSearch
+            // txtReportSearch
             // 
-            this.txtSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.txtSearch.Font = new System.Drawing.Font("Tahoma", 9F);
-            this.txtSearch.Location = new System.Drawing.Point(215, 65);
-            this.txtSearch.Name = "txtSearch";
-            this.txtSearch.Size = new System.Drawing.Size(255, 22);
-            this.txtSearch.TabIndex = 10;
-            this.txtSearch.TextChanged += new System.EventHandler(this.txtSearch_TextChanged);
+            this.txtReportSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtReportSearch.Font = new System.Drawing.Font("Tahoma", 9F);
+            this.txtReportSearch.Location = new System.Drawing.Point(215, 65);
+            this.txtReportSearch.Name = "txtReportSearch";
+            this.txtReportSearch.Size = new System.Drawing.Size(255, 22);
+            this.txtReportSearch.TabIndex = 10;
+            this.txtReportSearch.TextChanged += new System.EventHandler(this.txtReportSearch_TextChanged);
             // 
-            // lblSearch
+            // lblReportSearch
             // 
-            this.lblSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.lblSearch.AutoSize = true;
-            this.lblSearch.Location = new System.Drawing.Point(475, 69);
-            this.lblSearch.Name = "lblSearch";
-            this.lblSearch.Size = new System.Drawing.Size(126, 14);
-            this.lblSearch.TabIndex = 9;
-            this.lblSearch.Text = "بحث بالرقم أو الاسم:";
+            this.lblReportSearch.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblReportSearch.AutoSize = true;
+            this.lblReportSearch.Location = new System.Drawing.Point(475, 69);
+            this.lblReportSearch.Name = "lblReportSearch";
+            this.lblReportSearch.Size = new System.Drawing.Size(126, 14);
+            this.lblReportSearch.TabIndex = 9;
+            this.lblReportSearch.Text = "بحث بالرقم أو الاسم:";
             // 
             // cmbReportType
             // 
@@ -264,8 +264,8 @@
         private System.Windows.Forms.Label lblDuplicateUnit;
         private System.Windows.Forms.ComboBox cmbReportType;
         private System.Windows.Forms.Label lblReportType;
-        private System.Windows.Forms.TextBox txtSearch;
-        private System.Windows.Forms.Label lblSearch;
+        private System.Windows.Forms.TextBox txtReportSearch;
+        private System.Windows.Forms.Label lblReportSearch;
         private System.Windows.Forms.Button btnProcess;
         private System.Windows.Forms.Button btnExport;
     }

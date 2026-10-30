@@ -1,24 +1,100 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Linq;
+using System.Net.NetworkInformation;
+using System.Reflection;
 using System.Windows.Forms;
-using ClosedXML.Excel;
+using DF_Manager.Helpers;
 using zkemkeeper;
 
 namespace DF_Manager
 {
+    /// <summary>
+    /// النموذج الأساسي الموحد لكافة شاشات التعامل مع أجهزة البصمة
+    /// يوفر إدارة الاتصال، شريط الحالة، محرك الفلترة والبحث، وتصدير الإكسل.
+    /// </summary>
     public partial class BaseDeviceForm : Form
     {
-        protected CZKEMClass zk = new CZKEMClass();
+        #region كائن جهاز البصمة وإعدادات الشبكة
+
+        // الكائن الثابت المشترك مع ZkDeviceHelper لضمان عدم تكرار فتح قنوات الاتصال
+        protected CZKEMClass zk => ZkDeviceHelper.zk;
 
         public string DeviceIP => ConfigHelper.GetIP();
         public int DevicePort => ConfigHelper.GetPortInt();
+        public bool IsDeviceConnected => ZkDeviceHelper.IsConnected;
 
-        // هل المستخدم يختار الفلترة بعدد الأيام؟
-        public bool IsDaysMode => rdoDays.Checked;
+        #endregion
 
-        // تاريخ عتبة الخمول (تاريخ اليوم - عدد الأيام)
-        public DateTime InactiveCutoffDate => DateTime.Now.Date.AddDays(-(double)nudDays.Value);
+        #region خصائص التحكم في الواجهة (لتمكين وتخصيص الشاشات الفرعية)
+
+        /// <summary>
+        /// التحكم في ظهور شريط الأدوات بالكامل
+        /// </summary>
+        public bool ShowToolbar
+        {
+            get => pnlToolbar != null && pnlToolbar.Visible;
+            set { if (pnlToolbar != null) pnlToolbar.Visible = value; }
+        }
+
+        /// <summary>
+        /// التحكم بإظهار أو إخفاء حاوية تصفية التواريخ
+        /// </summary>
+        public bool ShowDateFilter
+        {
+            get => pnlDateFilter != null && pnlDateFilter.Visible;
+            set { if (pnlDateFilter != null) pnlDateFilter.Visible = value; }
+        }
+
+        /// <summary>
+        /// التحكم بإظهار أو إخفاء شريط البحث
+        /// </summary>
+        public bool ShowSearchBox
+        {
+            get => pnlSearch != null && pnlSearch.Visible;
+            set { if (pnlSearch != null) pnlSearch.Visible = value; }
+        }
+
+        /// <summary>
+        /// التحكم بإظهار أو إخفاء زر التحديث
+        /// </summary>
+        public bool ShowRefreshButton
+        {
+            get => btnRefresh != null && btnRefresh.Visible;
+            set { if (btnRefresh != null) btnRefresh.Visible = value; }
+        }
+
+        /// <summary>
+        /// التحكم بإظهار أو إخفاء زر تصدير الإكسل
+        /// </summary>
+        public bool ShowExportButton
+        {
+            get => btnExportExcel != null && btnExportExcel.Visible;
+            set { if (btnExportExcel != null) btnExportExcel.Visible = value; }
+        }
+
+        /// <summary>
+        /// التحكم بإظهار أو إخفاء التذييل السفلي
+        /// </summary>
+        public bool ShowFooter
+        {
+            get => pnlFooter != null && pnlFooter.Visible;
+            set { if (pnlFooter != null) pnlFooter.Visible = value; }
+        }
+
+        /// <summary>
+        /// تاريخ بداية الفترة المحددة
+        /// </summary>
+        public DateTime DateFrom => dtpFrom != null ? dtpFrom.Value.Date : DateTime.MinValue;
+
+        /// <summary>
+        /// تاريخ نهاية الفترة المحددة
+        /// </summary>
+        public DateTime DateTo => dtpTo != null ? dtpTo.Value.Date : DateTime.MaxValue;
+
+        #endregion
+
+        #region البناء والتهيئة
 
         public BaseDeviceForm()
         {
@@ -29,93 +105,161 @@ namespace DF_Manager
         {
             base.OnLoad(e);
 
-            if (lblFormTitle != null)
+            // تفعيل خاصية منع وميض الجدول عند التمرير وإعادة التحجيم
+            EnableDoubleBuffering(dgvMain);
+
+            // ضبط عنوان الشاشة
+            if (lblFormTitle != null && !string.IsNullOrWhiteSpace(this.Text))
                 lblFormTitle.Text = this.Text;
 
-            // تواريخ افتراضية
-            dtpFrom.Value = DateTime.Now.Date.AddYears(-1);
-            dtpTo.Value = DateTime.Now.Date.AddDays(-(double)nudDays.Value);
+            // ضبط التواريخ الافتراضية (من أول الشهر الحالي حتى اليوم)
+            if (dtpFrom != null && dtpTo != null)
+            {
+                dtpFrom.Value = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+                dtpTo.Value = DateTime.Now.Date;
+            }
 
-            PopulateSearchColumns();
+            // تذييل المطور
+            if (lblDeveloperFooter != null)
+            {
+                lblDeveloperFooter.Text = "إعداد وتطوير المهندس أسامة السماوي";
+            }
+
+            UpdateRecordCount();
         }
 
-        // فحص الاتصال تلقائياً فور ظهور الشاشة للمستخدم
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
             AutoCheckDeviceConnection();
         }
 
-        #region الاتصال التلقائي وإدارة الشارة الذكية
+        #endregion
+
+        #region إدارة الاتصال التلقائي والشارة الذكية
 
         /// <summary>
-        /// فحص الاتصال بالجهاز تلقائياً عند فتح الشاشة وتلوين الشارة بالأخضر
+        /// فحص الاتصال بالجهاز بشكل ذكي: إذا كان متصلاً مسبقاً يظهر فوراً كمتصل دون إعادة فحص أو قطع اتصال
         /// </summary>
         public void AutoCheckDeviceConnection()
         {
-            lblConnectionStatus.Text = "جاري التحقق من الاتصال...";
-            lblConnectionStatus.ForeColor = Color.Orange;
-            pnlBadge.BackColor = Color.FromArgb(45, 35, 15);
+            if (lblConnectionStatus == null || pnlBadge == null) return;
+
+            // إذا كان الجهاز متصلاً بالفعل من الشاشة السابقة أو الرئيسية، نظهر حالته فوراً
+            if (ZkDeviceHelper.IsConnected)
+            {
+                UpdateStatusBadge(true);
+                return;
+            }
+
+            UpdateBadgeChecking();
             Application.DoEvents();
 
-            bool isConnected = zk.Connect_Net(DeviceIP, DevicePort);
-            UpdateStatusBadge(isConnected);
-
-            if (isConnected)
-            {
-                // فصل القناة المؤقتة ليبقى المنفذ متاحاً للعمليات
-                zk.Disconnect();
-            }
+            // فحص واتصال هادئ
+            string err;
+            bool connected = ZkDeviceHelper.Connect(DeviceIP, DevicePort, out err);
+            UpdateStatusBadge(connected);
         }
 
-        public void UpdateStatusBadge(bool isConnected)
-        {
-            if (isConnected)
-            {
-                pnlBadge.BackColor = Color.FromArgb(16, 44, 42);
-                lblConnectionStatus.ForeColor = Color.FromArgb(52, 211, 153);
-                lblConnectionStatus.Text = $"🟢 متصل: {DeviceIP}:{DevicePort}";
-            }
-            else
-            {
-                pnlBadge.BackColor = Color.FromArgb(50, 20, 20);
-                lblConnectionStatus.ForeColor = Color.FromArgb(248, 113, 113);
-                lblConnectionStatus.Text = $"🔴 غير متصل ({DeviceIP}:{DevicePort})";
-            }
-        }
-
-        protected bool ConnectDevice()
-        {
-            bool ok = zk.Connect_Net(DeviceIP, DevicePort);
-            UpdateStatusBadge(ok);
-            return ok;
-        }
-
-        protected void DisconnectDevice()
+        /// <summary>
+        /// فتح اتصال فعلي ومستمر مع جهاز البصمة لتنفيذ العمليات
+        /// </summary>
+        public bool ConnectDevice()
         {
             try
             {
-                zk.Disconnect();
+                if (ZkDeviceHelper.IsConnected)
+                {
+                    UpdateStatusBadge(true);
+                    return true;
+                }
+
+                Cursor.Current = Cursors.WaitCursor;
+                string err;
+                bool connected = ZkDeviceHelper.Connect(DeviceIP, DevicePort, out err);
+                UpdateStatusBadge(connected);
+
+                if (connected)
+                {
+                    OnDeviceConnected();
+                }
+
+                return connected;
+            }
+            catch (Exception ex)
+            {
+                UpdateStatusBadge(false);
+                ShowError($"حدث خطأ أثناء محاولة الاتصال بجهاز البصمة:\n{ex.Message}");
+                return false;
+            }
+            finally
+            {
+                Cursor.Current = Cursors.Default;
+            }
+        }
+
+        /// <summary>
+        /// قطع الاتصال بجهاز البصمة وإتاحة المنفذ لعمليات أخرى
+        /// </summary>
+        public void DisconnectDevice()
+        {
+            try
+            {
+                ZkDeviceHelper.Disconnect();
             }
             catch { }
+            finally
+            {
+                UpdateStatusBadge(false);
+                OnDeviceDisconnected();
+            }
+        }
+
+        /// <summary>
+        /// تحديث ألوان ونصوص الشارة الذكية
+        /// </summary>
+        public void UpdateStatusBadge(bool isConnected, string customText = null)
+        {
+            if (lblConnectionStatus == null || pnlBadge == null) return;
+
+            if (isConnected)
+            {
+                pnlBadge.BackColor = Color.FromArgb(6, 78, 59); // أخضر داكن أنيق
+                lblConnectionStatus.ForeColor = Color.FromArgb(52, 211, 153);
+                lblConnectionStatus.Text = customText ?? $"🟢 متصل: {DeviceIP}:{DevicePort}";
+            }
+            else
+            {
+                pnlBadge.BackColor = Color.FromArgb(69, 10, 10); // أحمر ناعم هادئ
+                lblConnectionStatus.ForeColor = Color.FromArgb(248, 113, 113);
+                lblConnectionStatus.Text = customText ?? $"🔴 غير متصل ({DeviceIP}:{DevicePort})";
+            }
+        }
+
+        private void UpdateBadgeChecking()
+        {
+            if (lblConnectionStatus == null || pnlBadge == null) return;
+            pnlBadge.BackColor = Color.FromArgb(69, 26, 3);
+            lblConnectionStatus.ForeColor = Color.FromArgb(251, 191, 36);
+            lblConnectionStatus.Text = "⏳ جاري التحقق من الاتصال...";
         }
 
         private void btnTestConnect_Click(object sender, EventArgs e)
         {
             Cursor.Current = Cursors.WaitCursor;
-            if (ConnectDevice())
+            string err;
+            if (ZkDeviceHelper.Connect(DeviceIP, DevicePort, out err))
             {
-                zk.Beep(1);
-                DisconnectDevice();
+                try { zk.Beep(1); } catch { }
                 UpdateStatusBadge(true);
-                MessageBox.Show($"تم الاتصال بجهاز البصمة بنجاح!\nالعنوان: {DeviceIP}:{DevicePort}", "تأكيد الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ShowSuccess($"تم الاتصال بجهاز البصمة بنجاح واستجاب الجهاز بنغمة تنبيه!\nالعنوان: {DeviceIP}:{DevicePort}", "نجاح الاتصال");
             }
             else
             {
                 int errorCode = 0;
                 zk.GetLastError(ref errorCode);
                 UpdateStatusBadge(false);
-                MessageBox.Show($"تعذر الاتصال بالجهاز ({DeviceIP}:{DevicePort})!\nرمز الخطأ: {errorCode}\nتأكد من توصيل الكابل ومطابقة الـ IP.", "فشل الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowError($"تعذر الاتصال بالجهاز ({DeviceIP}:{DevicePort})!\nرمز الخطأ: {errorCode}\nالسبب: {err}\nيرجى التأكد من تشغيل الجهاز وتوصيل كيبل الشبكة ومطابقة عنوان الـ IP.", "فشل الاتصال");
             }
             Cursor.Current = Cursors.Default;
         }
@@ -124,7 +268,7 @@ namespace DF_Manager
         {
             using (frmSettings frm = new frmSettings())
             {
-                frm.ShowDialog();
+                frm.ShowDialog(this);
             }
             AutoCheckDeviceConnection();
         }
@@ -136,102 +280,76 @@ namespace DF_Manager
 
         #endregion
 
-        #region التبديل بين الأيام ونطاق التاريخ
-
-        private void rdoFilter_CheckedChanged(object sender, EventArgs e)
-        {
-            bool byDays = rdoDays.Checked;
-            nudDays.Enabled = byDays;
-            dtpFrom.Enabled = !byDays;
-            dtpTo.Enabled = !byDays;
-        }
-
-        #endregion
-
-        #region محرك البحث بالأعمدة وتحديث شريط الحالة
-
-        public void PopulateSearchColumns()
-        {
-            if (cmbSearchColumn == null || dgvMain == null) return;
-
-            cmbSearchColumn.Items.Clear();
-            cmbSearchColumn.Items.Add("لا يوجد");
-
-            foreach (DataGridViewColumn col in dgvMain.Columns)
-            {
-                if (col.Visible && !string.IsNullOrWhiteSpace(col.HeaderText) && !(col is DataGridViewCheckBoxColumn))
-                {
-                    cmbSearchColumn.Items.Add(col.HeaderText);
-                }
-            }
-
-            cmbSearchColumn.SelectedIndex = 0;
-            txtSearch.Enabled = false;
-        }
-
-        private void cmbSearchColumn_SelectedIndexChanged(object sender, EventArgs e)
-        {
-            bool hasColumn = cmbSearchColumn.SelectedIndex > 0;
-            txtSearch.Enabled = hasColumn;
-
-            if (!hasColumn)
-            {
-                txtSearch.Clear();
-            }
-
-            ApplyFilterLogic();
-        }
+        #region محرك البحث والفرز والعداد
 
         private void txtSearch_TextChanged(object sender, EventArgs e)
         {
-            ApplyFilterLogic();
-        }
+            string keyword = txtSearch != null ? txtSearch.Text.Trim() : string.Empty;
 
-        private void ApplyFilterLogic()
-        {
-            string keyword = txtSearch.Text.Trim();
-            string selectedHeader = cmbSearchColumn.SelectedItem?.ToString() ?? "لا يوجد";
+            // إشعار الشاشة الفرعية بالكلمة المفتاحية
+            OnSearchChanged(keyword);
 
-            OnSearchFilterRequested(keyword, selectedHeader);
-
-            if (dgvMain.DataSource == null)
+            // تصفية تلقائية إذا كان الجدول معبأ يدوياً وبدون DataSource
+            if (dgvMain != null && dgvMain.DataSource == null && dgvMain.Rows.Count > 0)
             {
-                CurrencyManager cm = (CurrencyManager)BindingContext[dgvMain.Rows];
-                cm.SuspendBinding();
-
-                foreach (DataGridViewRow row in dgvMain.Rows)
+                try
                 {
-                    if (selectedHeader == "لا يوجد" || string.IsNullOrEmpty(keyword))
+                    CurrencyManager cm = (CurrencyManager)BindingContext[dgvMain.Rows];
+                    cm.SuspendBinding();
+
+                    foreach (DataGridViewRow row in dgvMain.Rows)
                     {
-                        row.Visible = true;
-                        continue;
+                        if (string.IsNullOrEmpty(keyword))
+                        {
+                            row.Visible = true;
+                            continue;
+                        }
+
+                        bool match = false;
+                        foreach (DataGridViewCell cell in row.Cells)
+                        {
+                            if (cell.Value != null && cell.Value.ToString().IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                match = true;
+                                break;
+                            }
+                        }
+                        row.Visible = match;
                     }
 
-                    var targetCol = dgvMain.Columns.Cast<DataGridViewColumn>().FirstOrDefault(c => c.HeaderText == selectedHeader);
-                    if (targetCol != null && row.Cells[targetCol.Index].Value != null)
-                    {
-                        row.Visible = row.Cells[targetCol.Index].Value.ToString().IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0;
-                    }
-                    else
-                    {
-                        row.Visible = false;
-                    }
+                    cm.ResumeBinding();
                 }
+                catch { }
 
-                cm.ResumeBinding();
                 UpdateRecordCount();
             }
         }
 
+        private void dtpDate_ValueChanged(object sender, EventArgs e)
+        {
+            OnApplyFilter();
+        }
+
+        private void dgvMain_SelectionChanged(object sender, EventArgs e)
+        {
+            UpdateRecordCount();
+        }
+
+        /// <summary>
+        /// تحديث عداد السجلات الإجمالية والمحددة المعروضة في شريط الحالة
+        /// </summary>
         public void UpdateRecordCount()
         {
+            if (dgvMain == null || lblRecordCount == null) return;
+
             int total = dgvMain.Rows.Count;
             int selected = 0;
 
             if (dgvMain.Columns.Contains("colSelect") || dgvMain.Columns.Contains("colCheck"))
             {
                 string checkColName = dgvMain.Columns.Contains("colSelect") ? "colSelect" : "colCheck";
-                selected = dgvMain.Rows.Cast<DataGridViewRow>().Count(r => Convert.ToBoolean(r.Cells[checkColName].Value) == true);
+                selected = dgvMain.Rows.Cast<DataGridViewRow>()
+                    .Count(r => r.Visible && Convert.ToBoolean(r.Cells[checkColName].Value) == true);
             }
             else
             {
@@ -241,24 +359,100 @@ namespace DF_Manager
             lblRecordCount.Text = $"📊 إجمالي السجلات: {total} | المحدد: {selected}";
         }
 
-        private void dgvMain_SelectionChanged(object sender, EventArgs e)
+        #endregion
+
+        #region إدارة أشرطة التقدم ورسائل الحالة والواجهة
+
+        /// <summary>
+        /// تعيين نص رسالة الحالة في شريط الحالة
+        /// </summary>
+        public void SetStatus(string message)
         {
-            UpdateRecordCount();
+            if (lblStatusMessage != null)
+            {
+                lblStatusMessage.Text = message ?? "جاهز";
+            }
+        }
+
+        /// <summary>
+        /// تفعيل أو تعطيل وضع الانشغال (تعطيل العناصر وإظهار شريط التحميل)
+        /// </summary>
+        public void SetBusy(bool isBusy, string statusMessage = null)
+        {
+            Cursor.Current = isBusy ? Cursors.WaitCursor : Cursors.Default;
+            if (progressBar != null)
+            {
+                progressBar.Visible = isBusy;
+                progressBar.Style = ProgressBarStyle.Marquee;
+            }
+
+            if (!string.IsNullOrEmpty(statusMessage))
+            {
+                SetStatus(statusMessage);
+            }
+            else if (!isBusy)
+            {
+                SetStatus("جاهز");
+            }
+
+            Application.DoEvents();
+        }
+
+        /// <summary>
+        /// إظهار تقدم العملية بقيمة محددة
+        /// </summary>
+        public void ShowProgress(int current, int max)
+        {
+            if (progressBar == null) return;
+
+            progressBar.Visible = true;
+            progressBar.Style = ProgressBarStyle.Continuous;
+            progressBar.Maximum = Math.Max(1, max);
+            progressBar.Value = Math.Min(Math.Max(0, current), progressBar.Maximum);
+            Application.DoEvents();
+        }
+
+        /// <summary>
+        /// إخفاء شريط التقدم
+        /// </summary>
+        public void HideProgress()
+        {
+            if (progressBar == null) return;
+            progressBar.Visible = false;
+            progressBar.Value = 0;
         }
 
         #endregion
 
-        #region الأزرار المشتركة والتصدير
+        #region مربعات الحوار والتنبيهات الموحدة
+
+        public void ShowSuccess(string message, string title = "نجاح العملية")
+        {
+            MessageBox.Show(this, message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        public void ShowWarning(string message, string title = "تنبيه")
+        {
+            MessageBox.Show(this, message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        public void ShowError(string message, string title = "خطأ")
+        {
+            MessageBox.Show(this, message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+
+        public bool Confirm(string question, string title = "تأكيد الإجراء")
+        {
+            return MessageBox.Show(this, question, title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+        }
+
+        #endregion
+
+        #region تصدير البيانات إلى Excel
 
         private void btnRefresh_Click(object sender, EventArgs e)
         {
             OnRefreshData();
-            PopulateSearchColumns();
-        }
-
-        private void btnDeleteSelected_Click(object sender, EventArgs e)
-        {
-            OnDeleteSelected();
         }
 
         private void btnExportExcel_Click(object sender, EventArgs e)
@@ -266,93 +460,50 @@ namespace DF_Manager
             ExportSelectedToExcel();
         }
 
-        protected virtual void OnRefreshData() { }
-        protected virtual void OnDeleteSelected() { }
-        protected virtual void OnSearchFilterRequested(string keyword, string targetColumn) { }
-
         protected virtual void ExportSelectedToExcel()
         {
-            if (dgvMain.Rows.Count == 0)
+            string error;
+            string exportTitle = string.IsNullOrWhiteSpace(this.Text) ? "بيانات_النظام" : this.Text;
+
+            Cursor.Current = Cursors.WaitCursor;
+            if (ExcelHelper.ExportGridToExcel(dgvMain, exportTitle, "البيانات", out error))
             {
-                MessageBox.Show("لا توجد بيانات داخل الجدول لتصديرها.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
+                ShowSuccess("تم تصدير ملف الإكسل بنجاح بأعلى دقة وتنسيق.");
             }
-
-            string checkColName = dgvMain.Columns.Contains("colSelect") ? "colSelect" : (dgvMain.Columns.Contains("colCheck") ? "colCheck" : null);
-
-            var rowsToExport = dgvMain.Rows.Cast<DataGridViewRow>()
-                .Where(r => r.Visible && (checkColName != null ? Convert.ToBoolean(r.Cells[checkColName].Value) == true : r.Selected))
-                .ToList();
-
-            if (rowsToExport.Count == 0)
+            else if (!string.IsNullOrEmpty(error))
             {
-                var askExportAll = MessageBox.Show("لم تقم بتحديد أي صف لتصديره عبر عمود (تحديد)!\nهل تريد تصدير كافة السجلات المعروضة في الجدول حالياً؟", "تصدير البيانات", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-                if (askExportAll == DialogResult.Yes)
-                {
-                    rowsToExport = dgvMain.Rows.Cast<DataGridViewRow>().Where(r => r.Visible).ToList();
-                }
-                else
-                {
-                    return;
-                }
+                ShowWarning(error, "خطأ في التصدير");
             }
+            Cursor.Current = Cursors.Default;
+        }
 
-            SaveFileDialog sfd = new SaveFileDialog
-            {
-                Filter = "ملف إكسل مقروء (*.xlsx)|*.xlsx",
-                FileName = $"كشف_المحددين_{DateTime.Now:yyyyMMdd_HHmm}.xlsx"
-            };
+        #endregion
 
-            if (sfd.ShowDialog() != DialogResult.OK) return;
+        #region دوال قابلة للتجاوز في الشاشات الفرعية (Virtual Hooks)
 
+        protected virtual void OnRefreshData() { }
+        protected virtual void OnApplyFilter() { }
+        protected virtual void OnSearchChanged(string keyword) { }
+        protected virtual void OnDeviceConnected() { }
+        protected virtual void OnDeviceDisconnected() { }
+
+        #endregion
+
+        #region مساعدة تقنية (Double Buffering)
+
+        /// <summary>
+        /// تفعيل التخزين المؤقت المزدوج لعناصر التحكم لمنع وميض وتداخل الرسم
+        /// </summary>
+        private static void EnableDoubleBuffering(Control control)
+        {
+            if (control == null) return;
             try
             {
-                using (var workbook = new XLWorkbook())
-                {
-                    var ws = workbook.Worksheets.Add("البيانات المحددة");
-                    ws.RightToLeft = true;
-
-                    int colIndex = 1;
-                    for (int i = 0; i < dgvMain.Columns.Count; i++)
-                    {
-                        if (dgvMain.Columns[i].Visible && !(dgvMain.Columns[i] is DataGridViewCheckBoxColumn))
-                        {
-                            var cell = ws.Cell(1, colIndex);
-                            cell.Value = dgvMain.Columns[i].HeaderText;
-                            cell.Style.Font.Bold = true;
-                            cell.Style.Fill.BackgroundColor = XLColor.FromArgb(30, 41, 59);
-                            cell.Style.Font.FontColor = XLColor.White;
-                            cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-                            colIndex++;
-                        }
-                    }
-
-                    for (int r = 0; r < rowsToExport.Count; r++)
-                    {
-                        colIndex = 1;
-                        for (int c = 0; c < dgvMain.Columns.Count; c++)
-                        {
-                            if (dgvMain.Columns[c].Visible && !(dgvMain.Columns[c] is DataGridViewCheckBoxColumn))
-                            {
-                                ws.Cell(r + 2, colIndex).Value = rowsToExport[r].Cells[c].Value?.ToString() ?? "";
-                                colIndex++;
-                            }
-                        }
-                    }
-
-                    ws.Columns().AdjustToContents();
-                    ws.RangeUsed().Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
-                    ws.RangeUsed().Style.Border.InsideBorder = XLBorderStyleValues.Thin;
-
-                    workbook.SaveAs(sfd.FileName);
-                }
-
-                MessageBox.Show($"تم تصدير ({rowsToExport.Count}) سجل بنجاح إلى ملف Excel!", "اكتمل التصدير", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                typeof(Control).InvokeMember("DoubleBuffered",
+                    BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.SetProperty,
+                    null, control, new object[] { true });
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"فشل تصدير الملف: {ex.Message}", "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            catch { }
         }
 
         #endregion

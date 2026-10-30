@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -94,6 +94,16 @@
     <Compile Include="Helpers\ConfigHelper.cs" />
     <Compile Include="Helpers\DbHelper.cs" />
     <Compile Include="Models\DeviceEmployeeModel.cs" />
+    <Compile Include="Models\ConsolidationFilterOptions.cs" />
+    <Compile Include="Models\ConsolidationScanResult.cs" />
+    <Compile Include="Services\ConsolidationService.cs" />
+    <Compile Include="Services\AttendanceService.cs" />
+    <Compile Include="Services\UserManagementService.cs" />
+    <Compile Include="Services\DeviceSettingsService.cs" />
+    <Compile Include="Models\RawLogRecord.cs" />
+    <Compile Include="Models\DailyAttendanceModel.cs" />
+    <Compile Include="Models\UserGridModel.cs" />
+    <Compile Include="Models\FingerItem.cs" />
     <Compile Include="Helpers\ExcelHelper.cs" />
     <Compile Include="Forms\frmAttendanceReports.cs">
       <SubType>Form</SubType>

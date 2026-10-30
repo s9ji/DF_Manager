@@ -1,11 +1,17 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
+using DF_Manager.Services;
 
 namespace DF_Manager
 {
+    /// <summary>
+    /// شاشة ضبط إعدادات الاتصال بجهاز البصمة وقاعدة بيانات SQL Server ومزامنة الوقت واللغة
+    /// </summary>
     public partial class frmSettings : Form
     {
+        private readonly DeviceSettingsService _settingsService = new DeviceSettingsService();
+
         public frmSettings()
         {
             InitializeComponent();
@@ -29,9 +35,8 @@ namespace DF_Manager
             UpdateDBFieldsState();
         }
 
-        // =========================================================================
-        // 1. فحص اتصال الشبكة (Ping) عبر ZkDeviceHelper
-        // =========================================================================
+        #region 1. فحص اتصال الشبكة (Ping) والاتصال بالجهاز
+
         private void btnPing_Click(object sender, EventArgs e)
         {
             string ip = txtIP.Text.Trim();
@@ -57,9 +62,6 @@ namespace DF_Manager
             }
         }
 
-        // =========================================================================
-        // 2. حفظ والاتصال بجهاز البصمة
-        // =========================================================================
         private void btnSaveAndConnect_Click(object sender, EventArgs e)
         {
             string ip = txtIP.Text.Trim();
@@ -78,7 +80,6 @@ namespace DF_Manager
                 return;
             }
 
-            // حفظ الـ IP والـ Port فوراً في App.config
             ConfigHelper.SaveDeviceSettings(ip, portStr);
 
             Cursor.Current = Cursors.WaitCursor;
@@ -110,9 +111,10 @@ namespace DF_Manager
             }
         }
 
-        // =========================================================================
-        // 3. تغيير عنوان IP داخل الجهاز (SetDeviceIP)
-        // =========================================================================
+        #endregion
+
+        #region 2. تغيير عنوان IP داخل جهاز البصمة
+
         private void btnApplyNewIP_Click(object sender, EventArgs e)
         {
             if (!ZkDeviceHelper.IsConnected)
@@ -148,10 +150,7 @@ namespace DF_Manager
 
             if (isUpdated)
             {
-                // حفظ الـ IP الجديد في App.config للنظام
                 ConfigHelper.SaveDeviceSettings(newIP, txtPort.Text.Trim());
-
-                // قطع الاتصال القديم
                 ZkDeviceHelper.Disconnect();
 
                 txtIP.Text = newIP;
@@ -168,9 +167,10 @@ namespace DF_Manager
             }
         }
 
-        // =========================================================================
-        // 4. تبويب التاريخ والوقت عبر ZkDeviceHelper
-        // =========================================================================
+        #endregion
+
+        #region 3. التاريخ والوقت واللغة
+
         private bool CheckDeviceConnection()
         {
             if (!ZkDeviceHelper.IsConnected)
@@ -231,9 +231,137 @@ namespace DF_Manager
             }
         }
 
-        // =========================================================================
-        // 5. تبويب قاعدة بيانات HR عبر DbHelper
-        // =========================================================================
+        private void btnGetLanguage_Click(object sender, EventArgs e)
+        {
+            string ip = txtIP.Text.Trim();
+            int port = int.TryParse(txtPort.Text.Trim(), out int p) ? p : 4370;
+
+            Cursor.Current = Cursors.WaitCursor;
+            string langCode, err;
+            bool ok = _settingsService.GetDeviceLanguage(ip, port, out langCode, out err);
+            Cursor.Current = Cursors.Default;
+
+            if (ok)
+            {
+                if (langCode == "66")
+                {
+                    cmbDeviceLanguage.SelectedIndex = 0; // اللغة العربية
+                    MessageBox.Show("لغة جهاز البصمة الحالية هي: اللغة العربية.", "لغة جهاز البصمة", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                else if (langCode == "69")
+                {
+                    cmbDeviceLanguage.SelectedIndex = 1; // English
+                    MessageBox.Show("لغة جهاز البصمة الحالية هي: اللغة الإنجليزية (English).", "لغة جهاز البصمة", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                else
+                {
+                    MessageBox.Show("تمت قراءة إعدادات لغة جهاز البصمة بنجاح.", "لغة جهاز البصمة", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+            else
+            {
+                MessageBox.Show("تعذر قراءة لغة جهاز البصمة:\n" + err, "خطأ في القراءة", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnApplyLanguage_Click(object sender, EventArgs e)
+        {
+            if (cmbDeviceLanguage.SelectedIndex < 0)
+            {
+                MessageBox.Show("يرجى اختيار اللغة المطلوبة من القائمة أولاً.", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string ip = txtIP.Text.Trim();
+            int port = int.TryParse(txtPort.Text.Trim(), out int p) ? p : 4370;
+
+            string langCode = cmbDeviceLanguage.SelectedIndex == 0 ? "66" : "69";
+            string langName = cmbDeviceLanguage.SelectedIndex == 0 ? "اللغة العربية" : "اللغة الإنجليزية (English)";
+
+            DialogResult confirm = MessageBox.Show(
+                $"هل أنت متأكد من رغبتك في تغيير لغة جهاز البصمة إلى ({langName})؟",
+                "تأكيد تغيير لغة جهاز البصمة", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+            if (confirm != DialogResult.Yes) return;
+
+            Cursor.Current = Cursors.WaitCursor;
+            string err;
+            bool ok = _settingsService.SetDeviceLanguage(ip, port, langCode, out err);
+            Cursor.Current = Cursors.Default;
+
+            if (ok)
+            {
+                DialogResult rebootConfirm = MessageBox.Show(
+                    $"تم حفظ اللغة الجديدة ({langName}) بنجاح.\n\nلتطبيق اللغة على شاشة جهاز البصمة والقوائم، يلزم إعادة تشغيل الجهاز.\n\nهل ترغب في إعادة تشغيل جهاز البصمة الآن؟",
+                    "اكتمال ضبط اللغة", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+
+                if (rebootConfirm == DialogResult.Yes)
+                {
+                    string rebootErr;
+                    _settingsService.RestartDevice(ip, port, out rebootErr);
+                }
+            }
+            else
+            {
+                MessageBox.Show("حدث خطأ أثناء تحديث لغة جهاز البصمة:\n" + err, "خطأ في العملية", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        #endregion
+
+        #region 4. فرمتة وتهيئة الجهاز بالكامل
+
+        private void btnFormatDevice_Click(object sender, EventArgs e)
+        {
+            DialogResult firstConfirm = MessageBox.Show(
+                "⚠️ تحذير شديد الخطورة:\n\n" +
+                "أنت على وشك تهيئة (فرمتة) جهاز البصمة بالكامل!\n\n" +
+                "سيترتب على هذا الإجراء حذف:\n" +
+                "• كافة المستخدمين والأسماء والصلاحيات.\n" +
+                "• جميع قوالب بصمات الأصابع المسجلة.\n" +
+                "• كامل سجلات الحضور والانصراف التاريخية.\n" +
+                "• كلمات المرور وأرقام كروت الـ RFID.\n\n" +
+                "هل أنت متأكد من المتابعة؟",
+                "تأكيد فرمتة جهاز البصمة", MessageBoxButtons.YesNo, MessageBoxIcon.Stop);
+
+            if (firstConfirm != DialogResult.Yes) return;
+
+            DialogResult secondConfirm = MessageBox.Show(
+                "🚨 تأكيد نهائي وأخير:\n\n" +
+                $"الجهاز المستهدف: [{txtIP.Text.Trim()}]\n" +
+                "لا يمكن التراجع عن هذه العملية أو استعادة البيانات بعد تنفيذها!\n\n" +
+                "هل تريد تصفير وفرمتة الماكينة الآن؟",
+                "تأكيد نهائي لا رجعة فيه", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+
+            if (secondConfirm != DialogResult.Yes) return;
+
+            string ip = txtIP.Text.Trim();
+            int port = int.TryParse(txtPort.Text.Trim(), out int p) ? p : 4370;
+
+            Cursor.Current = Cursors.WaitCursor;
+            string err;
+            bool ok = _settingsService.FormatDevice(ip, port, out err);
+            Cursor.Current = Cursors.Default;
+
+            if (ok)
+            {
+                MessageBox.Show(
+                    "تمت تهيئة وفرمتة جهاز البصمة بنجاح!\n\n" +
+                    "• تم مسح كافة المستخدمين والبصمات.\n" +
+                    "• تم تصفير سجلات الحركات التاريخية بالكامل.\n" +
+                    "• أصبح الجهاز فارغاً تماماً كما كان عند ضبط المصنع.",
+                    "نجاح التهيئة", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            else
+            {
+                MessageBox.Show("حدث خطأ أثناء فرمتة الجهاز:\n" + err, "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        #endregion
+
+        #region 5. قاعدة بيانات SQL Server
+
         private void rbAuth_CheckedChanged(object sender, EventArgs e)
         {
             UpdateDBFieldsState();
@@ -271,91 +399,7 @@ namespace DF_Manager
                 MessageBox.Show("فشل الاتصال بقاعدة البيانات:\n" + err, "خطأ اتصال", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-        private void btnFormatDevice_Click(object sender, EventArgs e)
-        {
-            // 1. التحذير الأول
-            DialogResult firstConfirm = MessageBox.Show(
-                "⚠️ تحذير شديد الخطورة:\n\n" +
-                "أنت على وشك تهيئة (فرمتة) جهاز البصمة بالكامل!\n\n" +
-                "سيترتب على هذا الإجراء حذف:\n" +
-                "• كافة المستخدمين والأسماء والصلاحيات.\n" +
-                "• جميع قوالب بصمات الأصابع المسجلة.\n" +
-                "• كامل سجلات الحضور والانصراف التاريخية.\n" +
-                "• كلمات المرور وأرقام كروت الـ RFID.\n\n" +
-                "هل أنت متأكد من المتابعة؟",
-                "تأكيد فرمتة جهاز البصمة", MessageBoxButtons.YesNo, MessageBoxIcon.Stop);
 
-            if (firstConfirm != DialogResult.Yes) return;
-
-            // 2. التحذير النهائي
-            DialogResult secondConfirm = MessageBox.Show(
-                "🚨 تأكيد نهائي وأخير:\n\n" +
-                $"الجهاز المستهدف: [{txtIP.Text.Trim()}]\n" +
-                "لا يمكن التراجع عن هذه العملية أو استعادة البيانات بعد تنفيذها!\n\n" +
-                "هل تريد تصفير وفرمتة الماكينة الآن؟",
-                "تأكيد نهائي لا رجعة فيه", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-
-            if (secondConfirm != DialogResult.Yes) return;
-
-            string ip = txtIP.Text.Trim();
-            int port = int.TryParse(txtPort.Text.Trim(), out int p) ? p : 4370;
-
-            Cursor.Current = Cursors.WaitCursor;
-
-            try
-            {
-                // فتح اتصال مؤقت مع الجهاز لتنفيذ التهيئة
-                bool isConnected = ZkDeviceHelper.zk.Connect_Net(ip, port);
-                if (!isConnected)
-                {
-                    MessageBox.Show("فشل الاتصال بجهاز البصمة!\nتأكد من عنوان الـ IP والاتصال بالشبكة أولاً.", "خطأ اتصال", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
-                }
-
-                ZkDeviceHelper.zk.EnableDevice(1, false);
-
-                // أ. مسح المستخدمين وقوالب البصمات والكروت وكلمات المرور
-                ZkDeviceHelper.zk.ClearData(1, 5);
-
-                // ب. مسح قوالب البصمات من الذاكرة الاحتياطية
-                ZkDeviceHelper.zk.ClearData(1, 1);
-
-                // ج. مسح كامل سجلات حركات الحضور والانصراف
-                ZkDeviceHelper.zk.ClearGLog(1);
-
-                // د. مسح سجلات النظام والإداريين
-                ZkDeviceHelper.zk.ClearSLog(1);
-
-                // هـ. إلغاء صلاحيات المشرفين وتصفير الأدمن
-                ZkDeviceHelper.zk.ClearKeeperData(1);
-
-                // و. تحديث ذاكرة الماكينة لتنعكس التغييرات فوراً على شاشتها
-                ZkDeviceHelper.zk.RefreshData(1);
-                ZkDeviceHelper.zk.Beep(1);
-
-                MessageBox.Show(
-                    "تمت تهيئة وفرمتة جهاز البصمة بنجاح!\n\n" +
-                    "• تم مسح كافة المستخدمين والبصمات.\n" +
-                    "• تم تصفير سجلات الحركات التاريخية بالكامل.\n" +
-                    "• أصبح الجهاز فارغاً تماماً كما كان عند ضبط المصنع.",
-                    "نجاح التهيئة", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("حدث خطأ أثناء فرمتة الجهاز:\n" + ex.Message, "خطأ", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                try
-                {
-                    ZkDeviceHelper.zk.EnableDevice(1, true);
-                    ZkDeviceHelper.zk.Disconnect();
-                }
-                catch { }
-
-                Cursor.Current = Cursors.Default;
-            }
-        }
         private void btnSaveDB_Click(object sender, EventArgs e)
         {
             string server = txtServer.Text.Trim();
@@ -370,145 +414,7 @@ namespace DF_Manager
             ConfigHelper.SaveDBSettings(server, db, rbWindowsAuth.Checked, txtDBUser.Text.Trim(), txtDBPassword.Text.Trim());
             MessageBox.Show("تم حفظ إعدادات قاعدة البيانات في ملف App.config بنجاح!", "تم الحفظ", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
-        // =========================================================================
-        // قراءة لغة جهاز البصمة الحالية
-        // =========================================================================
-        // =========================================================================
-        // تغيير وتطبيق لغة جهاز البصمة
-        // =========================================================================
-        // =========================================================================
-        // قراءة لغة جهاز البصمة الحالية
-        // =========================================================================
-        // =========================================================================
-        // قراءة لغة جهاز البصمة الحالية
-        // =========================================================================
-        // =========================================================================
-        // 1. قراءة لغة جهاز البصمة الحالية
-        // =========================================================================
-        private void btnGetLanguage_Click(object sender, EventArgs e)
-        {
-            string ip = txtIP.Text.Trim();
-            int port = int.TryParse(txtPort.Text.Trim(), out int p) ? p : 4370;
 
-            Cursor.Current = Cursors.WaitCursor;
-
-            try
-            {
-                if (!ZkDeviceHelper.zk.Connect_Net(ip, port))
-                {
-                    MessageBox.Show("تعذر الاتصال بجهاز البصمة.\nيرجى التأكد من تشغيل الجهاز وتوصيله بالشبكة بشكل صحيح.",
-                                    "تنبيه الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-
-                string langVal = "";
-                bool ok = ZkDeviceHelper.zk.GetSysOption(1, "Language", out langVal);
-                if (!ok || string.IsNullOrWhiteSpace(langVal))
-                {
-                    ZkDeviceHelper.zk.GetSysOption(1, "~Language", out langVal);
-                }
-
-                langVal = langVal?.Trim();
-
-                if (langVal == "66")
-                {
-                    cmbDeviceLanguage.SelectedIndex = 0; // اللغة العربية
-                    MessageBox.Show("لغة جهاز البصمة الحالية هي: اللغة العربية.",
-                                    "لغة جهاز البصمة", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-                else if (langVal == "69")
-                {
-                    cmbDeviceLanguage.SelectedIndex = 1; // English
-                    MessageBox.Show("لغة جهاز البصمة الحالية هي: اللغة الإنجليزية (English).",
-                                    "لغة جهاز البصمة", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-                else
-                {
-                    MessageBox.Show("تمت قراءة إعدادات لغة جهاز البصمة بنجاح.",
-                                    "لغة جهاز البصمة", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("تعذر قراءة لغة جهاز البصمة في الوقت الحالي:\n" + ex.Message,
-                                "خطأ في القراءة", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                try { ZkDeviceHelper.zk.Disconnect(); } catch { }
-                Cursor.Current = Cursors.Default;
-            }
-        }
-
-        // =========================================================================
-        // 2. تطبيق وتغيير لغة جهاز البصمة
-        // =========================================================================
-        private void btnApplyLanguage_Click(object sender, EventArgs e)
-        {
-            if (cmbDeviceLanguage.SelectedIndex < 0)
-            {
-                MessageBox.Show("يرجى اختيار اللغة المطلوبة من القائمة أولاً.",
-                                "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            string ip = txtIP.Text.Trim();
-            int port = int.TryParse(txtPort.Text.Trim(), out int p) ? p : 4370;
-
-            // 66 = العربية | 69 = English
-            string langCode = cmbDeviceLanguage.SelectedIndex == 0 ? "66" : "69";
-            string langName = cmbDeviceLanguage.SelectedIndex == 0 ? "اللغة العربية" : "اللغة الإنجليزية (English)";
-
-            DialogResult confirm = MessageBox.Show(
-                $"هل أنت متأكد من رغبتك في تغيير لغة جهاز البصمة إلى ({langName})؟",
-                "تأكيد تغيير لغة جهاز البصمة", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-
-            if (confirm != DialogResult.Yes) return;
-
-            Cursor.Current = Cursors.WaitCursor;
-
-            try
-            {
-                if (!ZkDeviceHelper.zk.Connect_Net(ip, port))
-                {
-                    MessageBox.Show("فشل الاتصال بجهاز البصمة.\nيرجى التأكد من سلامة كابل الشبكة وإعدادات الاتصال.",
-                                    "خطأ في الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
-                }
-
-                ZkDeviceHelper.zk.EnableDevice(1, false);
-
-                ZkDeviceHelper.zk.SetSysOption(1, "Language", langCode);
-                ZkDeviceHelper.zk.SetSysOption(1, "~Language", langCode);
-
-                ZkDeviceHelper.zk.RefreshData(1);
-                ZkDeviceHelper.zk.Beep(1);
-
-                DialogResult rebootConfirm = MessageBox.Show(
-                    $"تم حفظ اللغة الجديدة ({langName}) بنجاح.\n\nلتطبيق اللغة على شاشة جهاز البصمة والقوائم، يلزم إعادة تشغيل الجهاز.\n\nهل ترغب في إعادة تشغيل جهاز البصمة الآن؟",
-                    "اكتمال ضبط اللغة", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-
-                if (rebootConfirm == DialogResult.Yes)
-                {
-                    ZkDeviceHelper.zk.RestartDevice(1);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("حدث خطأ أثناء تحديث لغة جهاز البصمة:\n" + ex.Message,
-                                "خطأ في العملية", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                try
-                {
-                    ZkDeviceHelper.zk.EnableDevice(1, true);
-                    ZkDeviceHelper.zk.Disconnect();
-                }
-                catch { }
-
-                Cursor.Current = Cursors.Default;
-            }
-        }
+        #endregion
     }
 }

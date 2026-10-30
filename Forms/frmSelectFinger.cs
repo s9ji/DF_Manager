@@ -1,9 +1,13 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
+using DF_Manager.Models;
 
 namespace DF_Manager
 {
+    /// <summary>
+    /// نافذة تحديد إصبع البصمة المراد تعريفه وبدء التسجيل الحي على جهاز البصمة
+    /// </summary>
     public partial class frmSelectFinger : Form
     {
         public int SelectedFingerIndex { get; private set; } = 1; // سبابة اليد اليمنى افتراضياً
@@ -139,20 +143,6 @@ namespace DF_Manager
                 this.Close();
             };
             this.Controls.Add(btnCancel);
-        }
-
-        private class FingerItem
-        {
-            public int Index { get; set; }
-            public string Name { get; set; }
-
-            public FingerItem(int index, string name)
-            {
-                Index = index;
-                Name = name;
-            }
-
-            public override string ToString() => Name;
         }
     }
 }

@@ -1,98 +1,129 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text;
+using System.Linq;
+using System.Windows.Forms;
+using ClosedXML.Excel;
 
-namespace DF_Manager
+namespace DF_Manager.Helpers
 {
     public static class ExcelHelper
     {
-        public static void ExportEmployeesToExcel(List<DeviceEmployeeModel> employees, string filePath, string title)
+        /// <summary>
+        /// تصدير محتويات أي DataGridView إلى ملف Excel أصلي (.xlsx) منسق بالكامل
+        /// </summary>
+        public static bool ExportGridToExcel(DataGridView grid, string defaultFileName, string sheetName, out string errorMessage)
         {
-            StringBuilder sb = new StringBuilder();
+            errorMessage = string.Empty;
 
-            sb.AppendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
-            sb.AppendLine("<?mso-application progid=\"Excel.Sheet\"?>");
-            sb.AppendLine("<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\"");
-            sb.AppendLine(" xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\">");
-
-            // تنسيقات الخلايا والألوان (Styles)
-            sb.AppendLine(" <Styles>");
-            sb.AppendLine("  <Style ss:ID=\"HeaderStyle\">");
-            sb.AppendLine("   <Font ss:Bold=\"1\" ss:Color=\"#FFFFFF\" ss:Size=\"11\" ss:FontName=\"Segoe UI\"/>");
-            sb.AppendLine("   <Interior ss:Color=\"#2C3E50\" ss:Pattern=\"Solid\"/>");
-            sb.AppendLine("   <Alignment ss:Horizontal=\"Center\" ss:Vertical=\"Center\"/>");
-            sb.AppendLine("   <Borders><Border ss:Position=\"Bottom\" ss:LineStyle=\"Continuous\" ss:Weight=\"1\" ss:Color=\"#000000\"/></Borders>");
-            sb.AppendLine("  </Style>");
-
-            sb.AppendLine("  <Style ss:ID=\"ActiveStyle\">");
-            sb.AppendLine("   <Font ss:Color=\"#27AE60\" ss:Bold=\"1\" ss:FontName=\"Segoe UI\"/>");
-            sb.AppendLine("   <Alignment ss:Horizontal=\"Center\" ss:Vertical=\"Center\"/>");
-            sb.AppendLine("  </Style>");
-
-            sb.AppendLine("  <Style ss:ID=\"InactiveStyle\">");
-            sb.AppendLine("   <Font ss:Color=\"#C0392B\" ss:Bold=\"1\" ss:FontName=\"Segoe UI\"/>");
-            sb.AppendLine("   <Alignment ss:Horizontal=\"Center\" ss:Vertical=\"Center\"/>");
-            sb.AppendLine("  </Style>");
-
-            sb.AppendLine("  <Style ss:ID=\"TextStyle\">");
-            sb.AppendLine("   <Font ss:FontName=\"Segoe UI\" ss:Size=\"10\"/>");
-            sb.AppendLine("   <Alignment ss:Horizontal=\"Right\" ss:Vertical=\"Center\"/>");
-            sb.AppendLine("  </Style>");
-
-            sb.AppendLine("  <Style ss:ID=\"CenterStyle\">");
-            sb.AppendLine("   <Font ss:FontName=\"Segoe UI\" ss:Size=\"10\"/>");
-            sb.AppendLine("   <Alignment ss:Horizontal=\"Center\" ss:Vertical=\"Center\"/>");
-            sb.AppendLine("  </Style>");
-            sb.AppendLine(" </Styles>");
-
-            // ورقة العمل مع تفعيل اتجاه اليمين إلى اليسار (RTL)
-            sb.AppendLine(" <Worksheet ss:Name=\"تقرير الموظفين\" ss:RightToLeft=\"1\">");
-            sb.AppendLine("  <Table>");
-
-            // أحجام الأعمدة
-            sb.AppendLine("   <Column ss:Width=\"100\"/>"); // الرقم الوظيفي
-            sb.AppendLine("   <Column ss:Width=\"220\"/>"); // الاسم
-            sb.AppendLine("   <Column ss:Width=\"100\"/>"); // عدد البصمات
-            sb.AppendLine("   <Column ss:Width=\"110\"/>"); // حركات الفترة
-            sb.AppendLine("   <Column ss:Width=\"150\"/>"); // آخر حركة
-            sb.AppendLine("   <Column ss:Width=\"90\"/>");  // الحالة
-            sb.AppendLine("   <Column ss:Width=\"140\"/>"); // حالة قيد الموارد
-
-            // صف الترويسة (Header)
-            sb.AppendLine("   <Row ss:Height=\"28\">");
-            sb.AppendLine("    <Cell ss:StyleID=\"HeaderStyle\"><Data ss:Type=\"String\">الرقم الوظيفي</Data></Cell>");
-            sb.AppendLine("    <Cell ss:StyleID=\"HeaderStyle\"><Data ss:Type=\"String\">اسم الموظف (HR)</Data></Cell>");
-            sb.AppendLine("    <Cell ss:StyleID=\"HeaderStyle\"><Data ss:Type=\"String\">عدد البصمات</Data></Cell>");
-            sb.AppendLine("    <Cell ss:StyleID=\"HeaderStyle\"><Data ss:Type=\"String\">حركات الفترة</Data></Cell>");
-            sb.AppendLine("    <Cell ss:StyleID=\"HeaderStyle\"><Data ss:Type=\"String\">تاريخ آخر حركة</Data></Cell>");
-            sb.AppendLine("    <Cell ss:StyleID=\"HeaderStyle\"><Data ss:Type=\"String\">الحالة</Data></Cell>");
-            sb.AppendLine("    <Cell ss:StyleID=\"HeaderStyle\"><Data ss:Type=\"String\">نظام الموارد البشرية</Data></Cell>");
-            sb.AppendLine("   </Row>");
-
-            // صفوف البيانات
-            foreach (var emp in employees)
+            if (grid == null || grid.Rows.Count == 0)
             {
-                string statusStyle = emp.IsActive ? "ActiveStyle" : "InactiveStyle";
-                string lastPunchStr = emp.LastPunchTime.HasValue ? emp.LastPunchTime.Value.ToString("yyyy-MM-dd HH:mm") : "لا توجد حركات";
-                string hrStatus = emp.ExistsInHR ? "مسجل" : "غير موجود في SQL";
-
-                sb.AppendLine("   <Row ss:Height=\"20\">");
-                sb.AppendLine($"    <Cell ss:StyleID=\"CenterStyle\"><Data ss:Type=\"String\">{emp.EnrollNumber}</Data></Cell>");
-                sb.AppendLine($"    <Cell ss:StyleID=\"TextStyle\"><Data ss:Type=\"String\">{emp.EmployeeName}</Data></Cell>");
-                sb.AppendLine($"    <Cell ss:StyleID=\"CenterStyle\"><Data ss:Type=\"Number\">{emp.FingerprintCount}</Data></Cell>");
-                sb.AppendLine($"    <Cell ss:StyleID=\"CenterStyle\"><Data ss:Type=\"Number\">{emp.PunchCountInPeriod}</Data></Cell>");
-                sb.AppendLine($"    <Cell ss:StyleID=\"CenterStyle\"><Data ss:Type=\"String\">{lastPunchStr}</Data></Cell>");
-                sb.AppendLine($"    <Cell ss:StyleID=\"{statusStyle}\"><Data ss:Type=\"String\">{emp.StatusText}</Data></Cell>");
-                sb.AppendLine($"    <Cell ss:StyleID=\"CenterStyle\"><Data ss:Type=\"String\">{hrStatus}</Data></Cell>");
-                sb.AppendLine("   </Row>");
+                errorMessage = "لا توجد بيانات متاحة في الجدول لتصديرها.";
+                return false;
             }
 
-            sb.AppendLine("  </Table>");
-            sb.AppendLine(" </Worksheet>");
-            sb.AppendLine("</Workbook>");
+            // فحص وجود عمود تحديد (Check/Select) لتصدير المحدد فقط، أو تصدير المعروض كاملاً
+            string checkColName = grid.Columns.Contains("colSelect") ? "colSelect" : (grid.Columns.Contains("colCheck") ? "colCheck" : null);
 
-            File.WriteAllText(filePath, sb.ToString(), Encoding.UTF8);
+            var rowsToExport = grid.Rows.Cast<DataGridViewRow>()
+                .Where(r => r.Visible && (checkColName != null ? Convert.ToBoolean(r.Cells[checkColName].Value) == true : true))
+                .ToList();
+
+            if (checkColName != null && rowsToExport.Count == 0)
+            {
+                var ask = MessageBox.Show("لم تقم بتحديد أي سجل عبر مربع التحديد!\nهل تريد تصدير كافة السجلات المعروضة في الجدول حالياً؟",
+                                          "تصدير البيانات", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (ask == DialogResult.Yes)
+                {
+                    rowsToExport = grid.Rows.Cast<DataGridViewRow>().Where(r => r.Visible).ToList();
+                }
+                else
+                {
+                    return false;
+                }
+            }
+
+            using (SaveFileDialog sfd = new SaveFileDialog())
+            {
+                sfd.Filter = "ملف إكسل مقروء (*.xlsx)|*.xlsx";
+                sfd.FileName = $"{defaultFileName}_{DateTime.Now:yyyyMMdd_HHmm}.xlsx";
+
+                if (sfd.ShowDialog() != DialogResult.OK)
+                    return false;
+
+                try
+                {
+                    using (var workbook = new XLWorkbook())
+                    {
+                        var ws = workbook.Worksheets.Add(string.IsNullOrWhiteSpace(sheetName) ? "البيانات" : sheetName);
+                        ws.RightToLeft = true; // اتجاه عربي سليم
+
+                        // 1. عناوين الأعمدة
+                        int colIndex = 1;
+                        for (int i = 0; i < grid.Columns.Count; i++)
+                        {
+                            if (grid.Columns[i].Visible && !(grid.Columns[i] is DataGridViewCheckBoxColumn))
+                            {
+                                var cell = ws.Cell(1, colIndex);
+                                cell.Value = grid.Columns[i].HeaderText;
+                                cell.Style.Font.Bold = true;
+                                cell.Style.Font.FontName = "Tahoma";
+                                cell.Style.Font.FontSize = 10;
+                                cell.Style.Fill.BackgroundColor = XLColor.FromArgb(30, 41, 59); // كحلي احترافي
+                                cell.Style.Font.FontColor = XLColor.White;
+                                cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                                cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                                colIndex++;
+                            }
+                        }
+
+                        // 2. كتابة البيانات
+                        for (int r = 0; r < rowsToExport.Count; r++)
+                        {
+                            colIndex = 1;
+                            for (int c = 0; c < grid.Columns.Count; c++)
+                            {
+                                if (grid.Columns[c].Visible && !(grid.Columns[c] is DataGridViewCheckBoxColumn))
+                                {
+                                    var cell = ws.Cell(r + 2, colIndex);
+                                    string val = rowsToExport[r].Cells[c].Value?.ToString() ?? "";
+
+                                    // ضبط التنسيق كنص لحماية الأرقام الوظيفية والتواريخ
+                                    cell.Style.NumberFormat.Format = "@";
+                                    cell.Value = val;
+
+                                    cell.Style.Font.FontName = "Tahoma";
+                                    cell.Style.Font.FontSize = 9.5;
+                                    cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+                                    cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+
+                                    colIndex++;
+                                }
+                            }
+                        }
+
+                        // 3. ضبط الحدود وعرض الأعمدة
+                        ws.Columns().AdjustToContents();
+                        ws.Row(1).Height = 26;
+
+                        if (ws.RangeUsed() != null)
+                        {
+                            ws.RangeUsed().Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                            ws.RangeUsed().Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+                            ws.RangeUsed().Style.Border.OutsideBorderColor = XLColor.FromArgb(203, 213, 225);
+                            ws.RangeUsed().Style.Border.InsideBorderColor = XLColor.FromArgb(226, 232, 240);
+                        }
+
+                        workbook.SaveAs(sfd.FileName);
+                    }
+
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    errorMessage = ex.Message;
+                    return false;
+                }
+            }
         }
     }
 }

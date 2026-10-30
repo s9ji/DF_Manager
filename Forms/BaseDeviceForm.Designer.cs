@@ -1,4 +1,4 @@
-﻿namespace DF_Manager
+namespace DF_Manager
 {
     partial class BaseDeviceForm
     {
@@ -26,38 +26,34 @@
             this.pnlBadge = new System.Windows.Forms.Panel();
             this.lblConnectionStatus = new System.Windows.Forms.Label();
             this.lblFormTitle = new System.Windows.Forms.Label();
-            this.pnlControlsContainer = new System.Windows.Forms.Panel();
+            this.pnlToolbar = new System.Windows.Forms.Panel();
             this.flpActions = new System.Windows.Forms.FlowLayoutPanel();
             this.btnRefresh = new System.Windows.Forms.Button();
-            this.btnDeleteSelected = new System.Windows.Forms.Button();
             this.btnExportExcel = new System.Windows.Forms.Button();
             this.pnlSearch = new System.Windows.Forms.Panel();
             this.txtSearch = new System.Windows.Forms.TextBox();
-            this.cmbSearchColumn = new System.Windows.Forms.ComboBox();
             this.lblSearch = new System.Windows.Forms.Label();
-            this.flpFilters = new System.Windows.Forms.FlowLayoutPanel();
-            this.rdoDays = new System.Windows.Forms.RadioButton();
-            this.nudDays = new System.Windows.Forms.NumericUpDown();
-            this.lblDaysUnit = new System.Windows.Forms.Label();
-            this.lblFilterSeparator = new System.Windows.Forms.Label();
-            this.rdoDateRange = new System.Windows.Forms.RadioButton();
-            this.lblFrom = new System.Windows.Forms.Label();
-            this.dtpFrom = new System.Windows.Forms.DateTimePicker();
-            this.lblTo = new System.Windows.Forms.Label();
+            this.pnlDateFilter = new System.Windows.Forms.Panel();
             this.dtpTo = new System.Windows.Forms.DateTimePicker();
+            this.lblTo = new System.Windows.Forms.Label();
+            this.dtpFrom = new System.Windows.Forms.DateTimePicker();
+            this.lblFrom = new System.Windows.Forms.Label();
             this.dgvMain = new System.Windows.Forms.DataGridView();
             this.statusStrip = new System.Windows.Forms.StatusStrip();
             this.lblRecordCount = new System.Windows.Forms.ToolStripStatusLabel();
+            this.lblStatusMessage = new System.Windows.Forms.ToolStripStatusLabel();
             this.progressBar = new System.Windows.Forms.ToolStripProgressBar();
+            this.pnlFooter = new System.Windows.Forms.Panel();
+            this.lblDeveloperFooter = new System.Windows.Forms.Label();
             this.pnlHeader.SuspendLayout();
             this.pnlBadge.SuspendLayout();
-            this.pnlControlsContainer.SuspendLayout();
+            this.pnlToolbar.SuspendLayout();
             this.flpActions.SuspendLayout();
             this.pnlSearch.SuspendLayout();
-            this.flpFilters.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.nudDays)).BeginInit();
+            this.pnlDateFilter.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvMain)).BeginInit();
             this.statusStrip.SuspendLayout();
+            this.pnlFooter.SuspendLayout();
             this.SuspendLayout();
             // 
             // pnlHeader
@@ -87,7 +83,7 @@
             this.btnExit.Name = "btnExit";
             this.btnExit.Size = new System.Drawing.Size(85, 32);
             this.btnExit.TabIndex = 4;
-            this.btnExit.Text = "✕ خروج";
+            this.btnExit.Text = "خروج";
             this.btnExit.UseVisualStyleBackColor = false;
             this.btnExit.Click += new System.EventHandler(this.btnExit_Click);
             // 
@@ -101,9 +97,9 @@
             this.btnSettings.ForeColor = System.Drawing.Color.White;
             this.btnSettings.Location = new System.Drawing.Point(103, 12);
             this.btnSettings.Name = "btnSettings";
-            this.btnSettings.Size = new System.Drawing.Size(120, 32);
+            this.btnSettings.Size = new System.Drawing.Size(125, 32);
             this.btnSettings.TabIndex = 3;
-            this.btnSettings.Text = "⚙️ إعدادات الجهاز";
+            this.btnSettings.Text = "إعدادات الجهاز";
             this.btnSettings.UseVisualStyleBackColor = false;
             this.btnSettings.Click += new System.EventHandler(this.btnSettings_Click);
             // 
@@ -115,11 +111,11 @@
             this.btnTestConnect.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnTestConnect.Font = new System.Drawing.Font("Tahoma", 8.5F, System.Drawing.FontStyle.Bold);
             this.btnTestConnect.ForeColor = System.Drawing.Color.White;
-            this.btnTestConnect.Location = new System.Drawing.Point(229, 12);
+            this.btnTestConnect.Location = new System.Drawing.Point(234, 12);
             this.btnTestConnect.Name = "btnTestConnect";
-            this.btnTestConnect.Size = new System.Drawing.Size(110, 32);
+            this.btnTestConnect.Size = new System.Drawing.Size(115, 32);
             this.btnTestConnect.TabIndex = 2;
-            this.btnTestConnect.Text = "⚡ فحص الاتصال";
+            this.btnTestConnect.Text = "فحص الاتصال";
             this.btnTestConnect.UseVisualStyleBackColor = false;
             this.btnTestConnect.Click += new System.EventHandler(this.btnTestConnect_Click);
             // 
@@ -128,9 +124,9 @@
             this.pnlBadge.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
             this.pnlBadge.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.pnlBadge.Controls.Add(this.lblConnectionStatus);
-            this.pnlBadge.Location = new System.Drawing.Point(346, 13);
+            this.pnlBadge.Location = new System.Drawing.Point(355, 12);
             this.pnlBadge.Name = "pnlBadge";
-            this.pnlBadge.Size = new System.Drawing.Size(260, 30);
+            this.pnlBadge.Size = new System.Drawing.Size(250, 32);
             this.pnlBadge.TabIndex = 1;
             // 
             // lblConnectionStatus
@@ -140,9 +136,9 @@
             this.lblConnectionStatus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(52)))), ((int)(((byte)(211)))), ((int)(((byte)(153)))));
             this.lblConnectionStatus.Location = new System.Drawing.Point(0, 0);
             this.lblConnectionStatus.Name = "lblConnectionStatus";
-            this.lblConnectionStatus.Size = new System.Drawing.Size(258, 28);
+            this.lblConnectionStatus.Size = new System.Drawing.Size(248, 30);
             this.lblConnectionStatus.TabIndex = 0;
-            this.lblConnectionStatus.Text = "🔴 غير متصل";
+            this.lblConnectionStatus.Text = "غير متصل";
             this.lblConnectionStatus.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // lblFormTitle
@@ -157,32 +153,29 @@
             this.lblFormTitle.TabIndex = 0;
             this.lblFormTitle.Text = "نظام إدارة ومزامنة أجهزة البصمة المتقدم";
             // 
-            // pnlControlsContainer
+            // pnlToolbar
             // 
-            this.pnlControlsContainer.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
-            this.pnlControlsContainer.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.pnlControlsContainer.Controls.Add(this.flpActions);
-            this.pnlControlsContainer.Controls.Add(this.flpFilters);
-            this.pnlControlsContainer.Dock = System.Windows.Forms.DockStyle.Top;
-            this.pnlControlsContainer.Location = new System.Drawing.Point(0, 56);
-            this.pnlControlsContainer.Name = "pnlControlsContainer";
-            this.pnlControlsContainer.Size = new System.Drawing.Size(1200, 112);
-            this.pnlControlsContainer.TabIndex = 1;
+            this.pnlToolbar.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
+            this.pnlToolbar.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.pnlToolbar.Controls.Add(this.flpActions);
+            this.pnlToolbar.Controls.Add(this.pnlSearch);
+            this.pnlToolbar.Controls.Add(this.pnlDateFilter);
+            this.pnlToolbar.Dock = System.Windows.Forms.DockStyle.Top;
+            this.pnlToolbar.Location = new System.Drawing.Point(0, 56);
+            this.pnlToolbar.Name = "pnlToolbar";
+            this.pnlToolbar.Padding = new System.Windows.Forms.Padding(8, 6, 8, 6);
+            this.pnlToolbar.Size = new System.Drawing.Size(1200, 50);
+            this.pnlToolbar.TabIndex = 1;
             // 
             // flpActions
             // 
-            this.flpActions.AutoScroll = true;
-            this.flpActions.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
             this.flpActions.Controls.Add(this.btnRefresh);
-            this.flpActions.Controls.Add(this.btnDeleteSelected);
             this.flpActions.Controls.Add(this.btnExportExcel);
-            this.flpActions.Controls.Add(this.pnlSearch);
-            this.flpActions.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.flpActions.Location = new System.Drawing.Point(0, 46);
+            this.flpActions.Dock = System.Windows.Forms.DockStyle.Left;
+            this.flpActions.Location = new System.Drawing.Point(8, 6);
             this.flpActions.Name = "flpActions";
-            this.flpActions.Padding = new System.Windows.Forms.Padding(6);
-            this.flpActions.Size = new System.Drawing.Size(1198, 64);
-            this.flpActions.TabIndex = 1;
+            this.flpActions.Size = new System.Drawing.Size(310, 36);
+            this.flpActions.TabIndex = 2;
             this.flpActions.WrapContents = false;
             // 
             // btnRefresh
@@ -193,31 +186,14 @@
             this.btnRefresh.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRefresh.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnRefresh.ForeColor = System.Drawing.Color.White;
-            this.btnRefresh.Location = new System.Drawing.Point(1066, 9);
-            this.btnRefresh.Margin = new System.Windows.Forms.Padding(3, 3, 6, 3);
+            this.btnRefresh.Location = new System.Drawing.Point(193, 2);
+            this.btnRefresh.Margin = new System.Windows.Forms.Padding(2);
             this.btnRefresh.Name = "btnRefresh";
-            this.btnRefresh.Size = new System.Drawing.Size(117, 30);
+            this.btnRefresh.Size = new System.Drawing.Size(115, 32);
             this.btnRefresh.TabIndex = 0;
-            this.btnRefresh.Text = "🔄 فحص وتحديث";
+            this.btnRefresh.Text = "تحديث البيانات";
             this.btnRefresh.UseVisualStyleBackColor = false;
             this.btnRefresh.Click += new System.EventHandler(this.btnRefresh_Click);
-            // 
-            // btnDeleteSelected
-            // 
-            this.btnDeleteSelected.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(239)))), ((int)(((byte)(68)))), ((int)(((byte)(68)))));
-            this.btnDeleteSelected.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnDeleteSelected.FlatAppearance.BorderSize = 0;
-            this.btnDeleteSelected.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnDeleteSelected.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.btnDeleteSelected.ForeColor = System.Drawing.Color.White;
-            this.btnDeleteSelected.Location = new System.Drawing.Point(940, 9);
-            this.btnDeleteSelected.Margin = new System.Windows.Forms.Padding(3, 3, 6, 3);
-            this.btnDeleteSelected.Name = "btnDeleteSelected";
-            this.btnDeleteSelected.Size = new System.Drawing.Size(117, 30);
-            this.btnDeleteSelected.TabIndex = 1;
-            this.btnDeleteSelected.Text = "🗑️ حذف المحدد";
-            this.btnDeleteSelected.UseVisualStyleBackColor = false;
-            this.btnDeleteSelected.Click += new System.EventHandler(this.btnDeleteSelected_Click);
             // 
             // btnExportExcel
             // 
@@ -227,205 +203,98 @@
             this.btnExportExcel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnExportExcel.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnExportExcel.ForeColor = System.Drawing.Color.White;
-            this.btnExportExcel.Location = new System.Drawing.Point(751, 9);
-            this.btnExportExcel.Margin = new System.Windows.Forms.Padding(3, 3, 6, 3);
+            this.btnExportExcel.Location = new System.Drawing.Point(41, 2);
+            this.btnExportExcel.Margin = new System.Windows.Forms.Padding(2);
             this.btnExportExcel.Name = "btnExportExcel";
-            this.btnExportExcel.Size = new System.Drawing.Size(180, 30);
-            this.btnExportExcel.TabIndex = 2;
-            this.btnExportExcel.Text = "📊 تصدير المحدد إلى Excel";
+            this.btnExportExcel.Size = new System.Drawing.Size(148, 32);
+            this.btnExportExcel.TabIndex = 1;
+            this.btnExportExcel.Text = "تصدير إلى Excel";
             this.btnExportExcel.UseVisualStyleBackColor = false;
             this.btnExportExcel.Click += new System.EventHandler(this.btnExportExcel_Click);
             // 
             // pnlSearch
             // 
             this.pnlSearch.Controls.Add(this.txtSearch);
-            this.pnlSearch.Controls.Add(this.cmbSearchColumn);
             this.pnlSearch.Controls.Add(this.lblSearch);
-            this.pnlSearch.Location = new System.Drawing.Point(475, 9);
-            this.pnlSearch.Margin = new System.Windows.Forms.Padding(3, 3, 6, 3);
+            this.pnlSearch.Dock = System.Windows.Forms.DockStyle.Right;
+            this.pnlSearch.Location = new System.Drawing.Point(542, 6);
             this.pnlSearch.Name = "pnlSearch";
-            this.pnlSearch.Size = new System.Drawing.Size(267, 30);
-            this.pnlSearch.TabIndex = 3;
+            this.pnlSearch.Size = new System.Drawing.Size(290, 36);
+            this.pnlSearch.TabIndex = 1;
             // 
             // txtSearch
             // 
-            this.txtSearch.Dock = System.Windows.Forms.DockStyle.Right;
-            this.txtSearch.Enabled = false;
-            this.txtSearch.Font = new System.Drawing.Font("Tahoma", 9F);
-            this.txtSearch.Location = new System.Drawing.Point(3, 0);
+            this.txtSearch.Font = new System.Drawing.Font("Tahoma", 9.5F);
+            this.txtSearch.Location = new System.Drawing.Point(8, 6);
             this.txtSearch.Name = "txtSearch";
-            this.txtSearch.Size = new System.Drawing.Size(110, 44);
-            this.txtSearch.TabIndex = 2;
+            this.txtSearch.Size = new System.Drawing.Size(215, 46);
+            this.txtSearch.TabIndex = 1;
             this.txtSearch.TextChanged += new System.EventHandler(this.txtSearch_TextChanged);
-            // 
-            // cmbSearchColumn
-            // 
-            this.cmbSearchColumn.Dock = System.Windows.Forms.DockStyle.Right;
-            this.cmbSearchColumn.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cmbSearchColumn.Font = new System.Drawing.Font("Tahoma", 8.5F);
-            this.cmbSearchColumn.FormattingEnabled = true;
-            this.cmbSearchColumn.Location = new System.Drawing.Point(113, 0);
-            this.cmbSearchColumn.Name = "cmbSearchColumn";
-            this.cmbSearchColumn.Size = new System.Drawing.Size(100, 42);
-            this.cmbSearchColumn.TabIndex = 1;
-            this.cmbSearchColumn.SelectedIndexChanged += new System.EventHandler(this.cmbSearchColumn_SelectedIndexChanged);
             // 
             // lblSearch
             // 
-            this.lblSearch.Dock = System.Windows.Forms.DockStyle.Right;
+            this.lblSearch.AutoSize = true;
             this.lblSearch.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.lblSearch.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(65)))), ((int)(((byte)(85)))));
-            this.lblSearch.Location = new System.Drawing.Point(213, 0);
+            this.lblSearch.Location = new System.Drawing.Point(226, 9);
             this.lblSearch.Name = "lblSearch";
-            this.lblSearch.Size = new System.Drawing.Size(54, 30);
+            this.lblSearch.Size = new System.Drawing.Size(149, 36);
             this.lblSearch.TabIndex = 0;
-            this.lblSearch.Text = "🔍 بحث:";
-            this.lblSearch.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.lblSearch.Text = "بحث عام:";
             // 
-            // flpFilters
+            // pnlDateFilter
             // 
-            this.flpFilters.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(241)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
-            this.flpFilters.Controls.Add(this.rdoDays);
-            this.flpFilters.Controls.Add(this.nudDays);
-            this.flpFilters.Controls.Add(this.lblDaysUnit);
-            this.flpFilters.Controls.Add(this.lblFilterSeparator);
-            this.flpFilters.Controls.Add(this.rdoDateRange);
-            this.flpFilters.Controls.Add(this.lblFrom);
-            this.flpFilters.Controls.Add(this.dtpFrom);
-            this.flpFilters.Controls.Add(this.lblTo);
-            this.flpFilters.Controls.Add(this.dtpTo);
-            this.flpFilters.Dock = System.Windows.Forms.DockStyle.Top;
-            this.flpFilters.Location = new System.Drawing.Point(0, 0);
-            this.flpFilters.Name = "flpFilters";
-            this.flpFilters.Padding = new System.Windows.Forms.Padding(10, 8, 10, 6);
-            this.flpFilters.Size = new System.Drawing.Size(1198, 46);
-            this.flpFilters.TabIndex = 0;
-            this.flpFilters.WrapContents = false;
+            this.pnlDateFilter.Controls.Add(this.dtpTo);
+            this.pnlDateFilter.Controls.Add(this.lblTo);
+            this.pnlDateFilter.Controls.Add(this.dtpFrom);
+            this.pnlDateFilter.Controls.Add(this.lblFrom);
+            this.pnlDateFilter.Dock = System.Windows.Forms.DockStyle.Right;
+            this.pnlDateFilter.Location = new System.Drawing.Point(832, 6);
+            this.pnlDateFilter.Name = "pnlDateFilter";
+            this.pnlDateFilter.Size = new System.Drawing.Size(358, 36);
+            this.pnlDateFilter.TabIndex = 0;
             // 
-            // rdoDays
+            // dtpTo
             // 
-            this.rdoDays.AutoSize = true;
-            this.rdoDays.Checked = true;
-            this.rdoDays.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.rdoDays.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.rdoDays.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(41)))), ((int)(((byte)(59)))));
-            this.rdoDays.Location = new System.Drawing.Point(840, 11);
-            this.rdoDays.Margin = new System.Windows.Forms.Padding(3, 3, 6, 3);
-            this.rdoDays.Name = "rdoDays";
-            this.rdoDays.Size = new System.Drawing.Size(335, 40);
-            this.rdoDays.TabIndex = 0;
-            this.rdoDays.TabStop = true;
-            this.rdoDays.Text = "فلترة الخمول بالأيام:";
-            this.rdoDays.UseVisualStyleBackColor = true;
-            this.rdoDays.CheckedChanged += new System.EventHandler(this.rdoFilter_CheckedChanged);
-            // 
-            // nudDays
-            // 
-            this.nudDays.Font = new System.Drawing.Font("Tahoma", 9.5F, System.Drawing.FontStyle.Bold);
-            this.nudDays.Location = new System.Drawing.Point(763, 11);
-            this.nudDays.Maximum = new decimal(new int[] {
-            3650,
-            0,
-            0,
-            0});
-            this.nudDays.Minimum = new decimal(new int[] {
-            1,
-            0,
-            0,
-            0});
-            this.nudDays.Name = "nudDays";
-            this.nudDays.Size = new System.Drawing.Size(68, 46);
-            this.nudDays.TabIndex = 1;
-            this.nudDays.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
-            this.nudDays.Value = new decimal(new int[] {
-            300,
-            0,
-            0,
-            0});
-            // 
-            // lblDaysUnit
-            // 
-            this.lblDaysUnit.AutoSize = true;
-            this.lblDaysUnit.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.lblDaysUnit.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
-            this.lblDaysUnit.Location = new System.Drawing.Point(695, 14);
-            this.lblDaysUnit.Margin = new System.Windows.Forms.Padding(3, 6, 12, 0);
-            this.lblDaysUnit.Name = "lblDaysUnit";
-            this.lblDaysUnit.Size = new System.Drawing.Size(62, 36);
-            this.lblDaysUnit.TabIndex = 2;
-            this.lblDaysUnit.Text = "يوم";
-            // 
-            // lblFilterSeparator
-            // 
-            this.lblFilterSeparator.AutoSize = true;
-            this.lblFilterSeparator.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
-            this.lblFilterSeparator.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(203)))), ((int)(((byte)(213)))), ((int)(((byte)(225)))));
-            this.lblFilterSeparator.Location = new System.Drawing.Point(638, 12);
-            this.lblFilterSeparator.Margin = new System.Windows.Forms.Padding(3, 4, 15, 0);
-            this.lblFilterSeparator.Name = "lblFilterSeparator";
-            this.lblFilterSeparator.Size = new System.Drawing.Size(42, 41);
-            this.lblFilterSeparator.TabIndex = 3;
-            this.lblFilterSeparator.Text = "│";
-            // 
-            // rdoDateRange
-            // 
-            this.rdoDateRange.AutoSize = true;
-            this.rdoDateRange.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.rdoDateRange.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.rdoDateRange.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(41)))), ((int)(((byte)(59)))));
-            this.rdoDateRange.Location = new System.Drawing.Point(321, 11);
-            this.rdoDateRange.Margin = new System.Windows.Forms.Padding(3, 3, 10, 3);
-            this.rdoDateRange.Name = "rdoDateRange";
-            this.rdoDateRange.Size = new System.Drawing.Size(299, 40);
-            this.rdoDateRange.TabIndex = 4;
-            this.rdoDateRange.Text = "نطاق تاريخ محدد:";
-            this.rdoDateRange.UseVisualStyleBackColor = true;
-            this.rdoDateRange.CheckedChanged += new System.EventHandler(this.rdoFilter_CheckedChanged);
-            // 
-            // lblFrom
-            // 
-            this.lblFrom.AutoSize = true;
-            this.lblFrom.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.lblFrom.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
-            this.lblFrom.Location = new System.Drawing.Point(162, 14);
-            this.lblFrom.Margin = new System.Windows.Forms.Padding(3, 6, 3, 0);
-            this.lblFrom.Name = "lblFrom";
-            this.lblFrom.Size = new System.Drawing.Size(146, 36);
-            this.lblFrom.TabIndex = 5;
-            this.lblFrom.Text = "من تاريخ:";
-            // 
-            // dtpFrom
-            // 
-            this.dtpFrom.Enabled = false;
-            this.dtpFrom.Font = new System.Drawing.Font("Tahoma", 9F);
-            this.dtpFrom.Format = System.Windows.Forms.DateTimePickerFormat.Short;
-            this.dtpFrom.Location = new System.Drawing.Point(51, 11);
-            this.dtpFrom.Margin = new System.Windows.Forms.Padding(3, 3, 12, 3);
-            this.dtpFrom.Name = "dtpFrom";
-            this.dtpFrom.Size = new System.Drawing.Size(105, 44);
-            this.dtpFrom.TabIndex = 6;
+            this.dtpTo.Font = new System.Drawing.Font("Tahoma", 9F);
+            this.dtpTo.Format = System.Windows.Forms.DateTimePickerFormat.Short;
+            this.dtpTo.Location = new System.Drawing.Point(6, 6);
+            this.dtpTo.Name = "dtpTo";
+            this.dtpTo.Size = new System.Drawing.Size(115, 44);
+            this.dtpTo.TabIndex = 3;
+            this.dtpTo.ValueChanged += new System.EventHandler(this.dtpDate_ValueChanged);
             // 
             // lblTo
             // 
             this.lblTo.AutoSize = true;
             this.lblTo.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.lblTo.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
-            this.lblTo.Location = new System.Drawing.Point(-119, 14);
-            this.lblTo.Margin = new System.Windows.Forms.Padding(3, 6, 3, 0);
+            this.lblTo.Location = new System.Drawing.Point(125, 10);
             this.lblTo.Name = "lblTo";
-            this.lblTo.Size = new System.Drawing.Size(155, 36);
-            this.lblTo.TabIndex = 7;
-            this.lblTo.Text = "إلى تاريخ:";
+            this.lblTo.Size = new System.Drawing.Size(78, 36);
+            this.lblTo.TabIndex = 2;
+            this.lblTo.Text = "إلى:";
             // 
-            // dtpTo
+            // dtpFrom
             // 
-            this.dtpTo.Enabled = false;
-            this.dtpTo.Font = new System.Drawing.Font("Tahoma", 9F);
-            this.dtpTo.Format = System.Windows.Forms.DateTimePickerFormat.Short;
-            this.dtpTo.Location = new System.Drawing.Point(-230, 11);
-            this.dtpTo.Name = "dtpTo";
-            this.dtpTo.Size = new System.Drawing.Size(105, 44);
-            this.dtpTo.TabIndex = 8;
+            this.dtpFrom.Font = new System.Drawing.Font("Tahoma", 9F);
+            this.dtpFrom.Format = System.Windows.Forms.DateTimePickerFormat.Short;
+            this.dtpFrom.Location = new System.Drawing.Point(170, 6);
+            this.dtpFrom.Name = "dtpFrom";
+            this.dtpFrom.Size = new System.Drawing.Size(115, 44);
+            this.dtpFrom.TabIndex = 1;
+            this.dtpFrom.ValueChanged += new System.EventHandler(this.dtpDate_ValueChanged);
+            // 
+            // lblFrom
+            // 
+            this.lblFrom.AutoSize = true;
+            this.lblFrom.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            this.lblFrom.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
+            this.lblFrom.Location = new System.Drawing.Point(289, 10);
+            this.lblFrom.Name = "lblFrom";
+            this.lblFrom.Size = new System.Drawing.Size(157, 36);
+            this.lblFrom.TabIndex = 0;
+            this.lblFrom.Text = "الفترة من:";
             // 
             // dgvMain
             // 
@@ -434,7 +303,9 @@
             this.dgvMain.AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill;
             this.dgvMain.BackgroundColor = System.Drawing.Color.White;
             this.dgvMain.BorderStyle = System.Windows.Forms.BorderStyle.None;
-            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            this.dgvMain.CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal;
+            this.dgvMain.ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.Single;
+            dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
             dataGridViewCellStyle1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(41)))), ((int)(((byte)(59)))));
             dataGridViewCellStyle1.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             dataGridViewCellStyle1.ForeColor = System.Drawing.Color.White;
@@ -442,26 +313,26 @@
             dataGridViewCellStyle1.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
             dataGridViewCellStyle1.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
             this.dgvMain.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
-            this.dgvMain.ColumnHeadersHeight = 38;
+            this.dgvMain.ColumnHeadersHeight = 36;
             dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
             dataGridViewCellStyle2.BackColor = System.Drawing.SystemColors.Window;
             dataGridViewCellStyle2.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             dataGridViewCellStyle2.ForeColor = System.Drawing.SystemColors.ControlText;
-            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(186)))), ((int)(((byte)(230)))), ((int)(((byte)(253)))));
+            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(242)))), ((int)(((byte)(254)))));
             dataGridViewCellStyle2.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
             dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
             this.dgvMain.DefaultCellStyle = dataGridViewCellStyle2;
             this.dgvMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.dgvMain.EnableHeadersVisualStyles = false;
             this.dgvMain.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
-            this.dgvMain.Location = new System.Drawing.Point(0, 168);
+            this.dgvMain.Location = new System.Drawing.Point(0, 106);
             this.dgvMain.Name = "dgvMain";
             this.dgvMain.ReadOnly = true;
             this.dgvMain.RowHeadersVisible = false;
-            this.dgvMain.RowHeadersWidth = 102;
-            this.dgvMain.RowTemplate.Height = 34;
+            this.dgvMain.RowHeadersWidth = 50;
+            this.dgvMain.RowTemplate.Height = 32;
             this.dgvMain.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-            this.dgvMain.Size = new System.Drawing.Size(1200, 413);
+            this.dgvMain.Size = new System.Drawing.Size(1200, 437);
             this.dgvMain.TabIndex = 2;
             this.dgvMain.SelectionChanged += new System.EventHandler(this.dgvMain_SelectionChanged);
             // 
@@ -469,11 +340,12 @@
             // 
             this.statusStrip.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(241)))), ((int)(((byte)(245)))), ((int)(((byte)(249)))));
             this.statusStrip.Font = new System.Drawing.Font("Tahoma", 9F);
-            this.statusStrip.ImageScalingSize = new System.Drawing.Size(40, 40);
+            this.statusStrip.ImageScalingSize = new System.Drawing.Size(20, 20);
             this.statusStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.lblRecordCount,
+            this.lblStatusMessage,
             this.progressBar});
-            this.statusStrip.Location = new System.Drawing.Point(0, 581);
+            this.statusStrip.Location = new System.Drawing.Point(0, 543);
             this.statusStrip.Name = "statusStrip";
             this.statusStrip.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.statusStrip.Size = new System.Drawing.Size(1200, 49);
@@ -487,41 +359,75 @@
             this.lblRecordCount.Size = new System.Drawing.Size(512, 36);
             this.lblRecordCount.Text = "📊 إجمالي السجلات: 0 | المحدد: 0";
             // 
+            // lblStatusMessage
+            // 
+            this.lblStatusMessage.Font = new System.Drawing.Font("Tahoma", 8.5F);
+            this.lblStatusMessage.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
+            this.lblStatusMessage.Name = "lblStatusMessage";
+            this.lblStatusMessage.Size = new System.Drawing.Size(673, 36);
+            this.lblStatusMessage.Spring = true;
+            this.lblStatusMessage.Text = "جاهز";
+            this.lblStatusMessage.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
             // progressBar
             // 
             this.progressBar.Name = "progressBar";
-            this.progressBar.Size = new System.Drawing.Size(160, 33);
+            this.progressBar.Size = new System.Drawing.Size(100, 33);
             this.progressBar.Style = System.Windows.Forms.ProgressBarStyle.Continuous;
             this.progressBar.Visible = false;
+            // 
+            // pnlFooter
+            // 
+            this.pnlFooter.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(32)))), ((int)(((byte)(47)))));
+            this.pnlFooter.Controls.Add(this.lblDeveloperFooter);
+            this.pnlFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.pnlFooter.Location = new System.Drawing.Point(0, 592);
+            this.pnlFooter.Name = "pnlFooter";
+            this.pnlFooter.Size = new System.Drawing.Size(1200, 28);
+            this.pnlFooter.TabIndex = 4;
+            // 
+            // lblDeveloperFooter
+            // 
+            this.lblDeveloperFooter.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblDeveloperFooter.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            this.lblDeveloperFooter.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
+            this.lblDeveloperFooter.Location = new System.Drawing.Point(0, 0);
+            this.lblDeveloperFooter.Name = "lblDeveloperFooter";
+            this.lblDeveloperFooter.Size = new System.Drawing.Size(1200, 28);
+            this.lblDeveloperFooter.TabIndex = 0;
+            this.lblDeveloperFooter.Text = "إعداد وتطوير المهندس أسامة السماوي";
+            this.lblDeveloperFooter.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // BaseDeviceForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(17F, 36F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(1200, 630);
+            this.ClientSize = new System.Drawing.Size(1200, 620);
             this.Controls.Add(this.dgvMain);
-            this.Controls.Add(this.pnlControlsContainer);
-            this.Controls.Add(this.pnlHeader);
             this.Controls.Add(this.statusStrip);
+            this.Controls.Add(this.pnlFooter);
+            this.Controls.Add(this.pnlToolbar);
+            this.Controls.Add(this.pnlHeader);
             this.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.MinimumSize = new System.Drawing.Size(1000, 600);
             this.Name = "BaseDeviceForm";
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.RightToLeftLayout = true;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
-            this.Text = "النموذج الأساسي الموحد";
+            this.Text = "النموذج الأساسي";
             this.pnlHeader.ResumeLayout(false);
             this.pnlHeader.PerformLayout();
             this.pnlBadge.ResumeLayout(false);
-            this.pnlControlsContainer.ResumeLayout(false);
+            this.pnlToolbar.ResumeLayout(false);
             this.flpActions.ResumeLayout(false);
             this.pnlSearch.ResumeLayout(false);
             this.pnlSearch.PerformLayout();
-            this.flpFilters.ResumeLayout(false);
-            this.flpFilters.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.nudDays)).EndInit();
+            this.pnlDateFilter.ResumeLayout(false);
+            this.pnlDateFilter.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvMain)).EndInit();
             this.statusStrip.ResumeLayout(false);
             this.statusStrip.PerformLayout();
+            this.pnlFooter.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -536,28 +442,24 @@
         protected System.Windows.Forms.Button btnTestConnect;
         protected System.Windows.Forms.Button btnSettings;
         protected System.Windows.Forms.Button btnExit;
-        protected System.Windows.Forms.Panel pnlControlsContainer;
-        protected System.Windows.Forms.FlowLayoutPanel flpFilters;
-        protected System.Windows.Forms.RadioButton rdoDays;
-        protected System.Windows.Forms.NumericUpDown nudDays;
-        protected System.Windows.Forms.Label lblDaysUnit;
-        protected System.Windows.Forms.Label lblFilterSeparator;
-        protected System.Windows.Forms.RadioButton rdoDateRange;
+        protected System.Windows.Forms.Panel pnlToolbar;
+        protected System.Windows.Forms.Panel pnlDateFilter;
         protected System.Windows.Forms.Label lblFrom;
         protected System.Windows.Forms.DateTimePicker dtpFrom;
         protected System.Windows.Forms.Label lblTo;
         protected System.Windows.Forms.DateTimePicker dtpTo;
-        protected System.Windows.Forms.FlowLayoutPanel flpActions;
-        protected System.Windows.Forms.Button btnRefresh;
-        protected System.Windows.Forms.Button btnDeleteSelected;
-        protected System.Windows.Forms.Button btnExportExcel;
         protected System.Windows.Forms.Panel pnlSearch;
         protected System.Windows.Forms.Label lblSearch;
-        protected System.Windows.Forms.ComboBox cmbSearchColumn;
         protected System.Windows.Forms.TextBox txtSearch;
+        protected System.Windows.Forms.FlowLayoutPanel flpActions;
+        protected System.Windows.Forms.Button btnRefresh;
+        protected System.Windows.Forms.Button btnExportExcel;
         protected System.Windows.Forms.DataGridView dgvMain;
         protected System.Windows.Forms.StatusStrip statusStrip;
         protected System.Windows.Forms.ToolStripStatusLabel lblRecordCount;
+        protected System.Windows.Forms.ToolStripStatusLabel lblStatusMessage;
         protected System.Windows.Forms.ToolStripProgressBar progressBar;
+        protected System.Windows.Forms.Panel pnlFooter;
+        protected System.Windows.Forms.Label lblDeveloperFooter;
     }
 }
