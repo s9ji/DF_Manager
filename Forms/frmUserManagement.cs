@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -89,41 +89,40 @@ namespace DF_Manager
             dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPrivilege", HeaderText = "الصلاحية", DataPropertyName = "PrivilegeText", Width = 120, ReadOnly = true });
             dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colCard", HeaderText = "رقم البطاقة", DataPropertyName = "CardNumber", Width = 120, ReadOnly = true });
             dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colPassword", HeaderText = "كلمة المرور", DataPropertyName = "Password", Width = 100, ReadOnly = true });
-            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colEnabled", HeaderText = "حالة الحساب", Width = 100, ReadOnly = true });
+            dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colEnabled", HeaderText = "حالة الحساب", DataPropertyName = "EnabledText", Width = 100, ReadOnly = true });
+
+            dgvMain.DataError += (s, e) => { e.ThrowException = false; };
 
             dgvMain.CellFormatting += (s, e) =>
             {
-                if (e.RowIndex < 0 || e.RowIndex >= dgvMain.Rows.Count) return;
+                if (e.RowIndex < 0 || e.RowIndex >= dgvMain.Rows.Count || e.ColumnIndex < 0 || e.ColumnIndex >= dgvMain.Columns.Count) return;
                 var item = dgvMain.Rows[e.RowIndex].DataBoundItem as UserGridModel;
                 if (item == null) return;
 
-                if (dgvMain.Columns[e.ColumnIndex].Name == "colFpStatus")
+                string colName = dgvMain.Columns[e.ColumnIndex].Name;
+
+                if (colName == "colFpStatus")
                 {
                     if (item.FingerprintCount > 0)
                     {
                         e.CellStyle.ForeColor = Color.FromArgb(16, 185, 129);
-                        e.CellStyle.Font = new Font(dgvMain.Font, FontStyle.Bold);
                     }
                     else
                     {
                         e.CellStyle.ForeColor = Color.FromArgb(148, 163, 184);
                     }
                 }
-
-                if (dgvMain.Columns[e.ColumnIndex].Name == "colPrivilege")
+                else if (colName == "colPrivilege")
                 {
                     if (item.Privilege == 3)
                     {
                         e.CellStyle.ForeColor = Color.FromArgb(220, 38, 38);
-                        e.CellStyle.Font = new Font(dgvMain.Font, FontStyle.Bold);
                     }
                 }
-
-                if (dgvMain.Columns[e.ColumnIndex].Name == "colEnabled")
+                else if (colName == "colEnabled")
                 {
                     e.Value = item.IsEnabled ? "مفعل" : "معطل";
                     e.CellStyle.ForeColor = item.IsEnabled ? Color.FromArgb(22, 101, 52) : Color.FromArgb(185, 28, 28);
-                    e.CellStyle.Font = new Font(dgvMain.Font, FontStyle.Bold);
                     e.FormattingApplied = true;
                 }
             };

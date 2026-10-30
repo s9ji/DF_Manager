@@ -14,6 +14,7 @@ namespace DF_Manager.Models
         public string Password { get; set; }
         public string CardNumber { get; set; }
         public bool IsEnabled { get; set; }
+        public string EnabledText => IsEnabled ? "مفعل" : "معطل";
         public int FingerprintCount { get; set; }
         public string FingerprintStatus => FingerprintCount > 0 ? $"{FingerprintCount} بصمة" : "بدون بصمة";
     }

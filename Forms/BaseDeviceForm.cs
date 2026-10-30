@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Linq;
 using System.Net.NetworkInformation;
@@ -107,6 +107,10 @@ namespace DF_Manager
 
             // تفعيل خاصية منع وميض الجدول عند التمرير وإعادة التحجيم
             EnableDoubleBuffering(dgvMain);
+            if (dgvMain != null)
+            {
+                dgvMain.DataError += (s, ev) => { ev.ThrowException = false; };
+            }
 
             // ضبط حدود وألوان الجدول لتكون الخطوط واضحة وكل خلية منفصلة تماماً
             if (dgvMain != null)
