@@ -9,7 +9,7 @@ namespace DF_Manager
         public static zkemkeeper.CZKEM zk = new zkemkeeper.CZKEM();
         public static bool IsConnected { get; private set; } = false;
 
-        // 1. فحص اتصال الشبكة (Ping)
+        // 1. فحص اتصال الشبكة (Ping) hi
         public static bool PingDevice(string ip, out string resultMessage, out long roundtripMs)
         {
             roundtripMs = 0;
