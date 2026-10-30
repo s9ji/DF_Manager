@@ -46,6 +46,17 @@ namespace DF_Manager
             dtpToDate.Value = now;
 
             cmbReportType.SelectedIndex = 0;
+
+            // تعيين الأيقونات
+            this.Icon = DF_Manager.Helpers.IconHelper.GetAttendanceIcon();
+            btnProcess.Image = DF_Manager.Helpers.IconHelper.GetRefreshIcon();
+            btnProcess.ImageAlign = ContentAlignment.MiddleRight;
+            btnProcess.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+            btnExport.Image = DF_Manager.Helpers.IconHelper.GetExportExcelIcon();
+            btnExport.ImageAlign = ContentAlignment.MiddleRight;
+            btnExport.TextImageRelation = TextImageRelation.ImageBeforeText;
+
             SetupColumns();
         }
 

@@ -509,10 +509,121 @@ namespace DF_Manager.Services
                     if (emp.FingerprintTemplates == null) continue;
                     foreach (var fp in emp.FingerprintTemplates)
                     {
-                        sw.WriteLine($"{emp.EnrollNumber}|{fp.Key}|{fp.Value}");
+                        sw.WriteLine($"{emp.EnrollNumber}|{fp.Key}|{fp.Value}|{emp.NameOnDevice}|{emp.Privilege}|{emp.CardNumber}|{emp.Password}");
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// استيراد قوالب البصمات والمستخدمين من ملف حزمة DAT
+        /// </summary>
+        public List<DeviceEmployeeModel> ImportTemplatesFromDat(string filePath)
+        {
+            var list = new List<DeviceEmployeeModel>();
+            if (!File.Exists(filePath)) return list;
+
+            var empDict = new Dictionary<string, DeviceEmployeeModel>(StringComparer.OrdinalIgnoreCase);
+
+            string dbError;
+            Dictionary<string, string> hrLookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                var lookup = DbHelper.GetEmployeesLookup(out dbError);
+                if (lookup != null) hrLookup = lookup;
+            }
+            catch { }
+
+            using (StreamReader sr = new StreamReader(filePath))
+            {
+                string line;
+                while ((line = sr.ReadLine()) != null)
+                {
+                    if (string.IsNullOrWhiteSpace(line)) continue;
+                    var parts = line.Split('|');
+                    if (parts.Length < 3) continue;
+
+                    string enroll = parts[0].Trim();
+                    if (!int.TryParse(parts[1].Trim(), out int fingerIndex) || fingerIndex < 0 || fingerIndex > 9)
+                        continue;
+
+                    string template = parts[2].Trim();
+                    if (string.IsNullOrEmpty(template)) continue;
+
+                    DeviceEmployeeModel emp;
+                    if (!empDict.TryGetValue(enroll, out emp))
+                    {
+                        string nameOnDev = parts.Length > 3 ? parts[3].Trim() : "";
+                        int priv = parts.Length > 4 && int.TryParse(parts[4].Trim(), out int p) ? p : 0;
+                        string card = parts.Length > 5 ? parts[5].Trim() : "";
+                        string pwd = parts.Length > 6 ? parts[6].Trim() : "";
+
+                        string hrName = hrLookup.ContainsKey(enroll) ? hrLookup[enroll] : (string.IsNullOrEmpty(nameOnDev) ? $"موظف [{enroll}]" : nameOnDev);
+
+                        emp = new DeviceEmployeeModel
+                        {
+                            IsSelected = false,
+                            EnrollNumber = enroll,
+                            NameOnDevice = string.IsNullOrEmpty(nameOnDev) ? hrName : nameOnDev,
+                            EmployeeName = hrName,
+                            Privilege = priv,
+                            Password = pwd,
+                            CardNumber = card,
+                            IsEnabled = true,
+                            StatusText = "مستورد من DAT",
+                            ExistsInHR = hrLookup.ContainsKey(enroll),
+                            FingerprintTemplates = new Dictionary<int, string>()
+                        };
+                        empDict.Add(enroll, emp);
+                    }
+
+                    emp.FingerprintTemplates[fingerIndex] = template;
+                    emp.FingerprintCount = emp.FingerprintTemplates.Count;
+                }
+            }
+
+            return empDict.Values.ToList();
+        }
+
+        /// <summary>
+        /// حذف قوالب البصمات فقط من ذاكرة الجهاز مع الإبقاء على حسابات المستخدمين
+        /// </summary>
+        public int DeleteTemplatesOnlyFromDevice(CZKEMClass zk, List<DeviceEmployeeModel> employees, Action<int, int, string> progressCallback, out List<string> processedIds)
+        {
+            processedIds = new List<string>();
+            int count = 0;
+
+            try
+            {
+                zk.EnableDevice(1, false);
+
+                for (int i = 0; i < employees.Count; i++)
+                {
+                    var emp = employees[i];
+                    progressCallback?.Invoke(i + 1, employees.Count, emp.EnrollNumber);
+
+                    for (int finger = 0; finger < 10; finger++)
+                    {
+                        zk.SSR_DelUserTmpExt(1, emp.EnrollNumber, finger);
+                    }
+
+                    if (emp.FingerprintTemplates != null)
+                        emp.FingerprintTemplates.Clear();
+                    emp.FingerprintCount = 0;
+
+                    processedIds.Add(emp.EnrollNumber);
+                    count++;
+                }
+
+                zk.RefreshData(1);
+                try { zk.Beep(1); } catch { }
+            }
+            finally
+            {
+                try { zk.EnableDevice(1, true); } catch { }
+            }
+
+            return count;
         }
 
         #endregion

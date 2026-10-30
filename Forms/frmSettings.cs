@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 using DF_Manager.Services;
@@ -33,6 +33,28 @@ namespace DF_Manager
             txtDBPassword.Text = ConfigHelper.GetDBPassword();
 
             UpdateDBFieldsState();
+
+            // تعيين الأيقونات
+            try
+            {
+                this.Icon = DF_Manager.Helpers.IconHelper.GetSettingsIcon();
+                btnPing.Image = DF_Manager.Helpers.IconHelper.GetPingIcon();
+                btnPing.ImageAlign = ContentAlignment.MiddleRight;
+                btnPing.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+                btnSaveAndConnect.Image = DF_Manager.Helpers.IconHelper.GetConnectIcon();
+                btnSaveAndConnect.ImageAlign = ContentAlignment.MiddleRight;
+                btnSaveAndConnect.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+                btnDisconnect.Image = DF_Manager.Helpers.IconHelper.GetDisconnectIcon();
+                btnDisconnect.ImageAlign = ContentAlignment.MiddleRight;
+                btnDisconnect.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+                btnFormatDevice.Image = DF_Manager.Helpers.IconHelper.GetDeleteIcon();
+                btnFormatDevice.ImageAlign = ContentAlignment.MiddleRight;
+                btnFormatDevice.TextImageRelation = TextImageRelation.ImageBeforeText;
+            }
+            catch { }
         }
 
         #region 1. فحص اتصال الشبكة (Ping) والاتصال بالجهاز
@@ -365,6 +387,28 @@ namespace DF_Manager
         private void rbAuth_CheckedChanged(object sender, EventArgs e)
         {
             UpdateDBFieldsState();
+
+            // تعيين الأيقونات
+            try
+            {
+                this.Icon = DF_Manager.Helpers.IconHelper.GetSettingsIcon();
+                btnPing.Image = DF_Manager.Helpers.IconHelper.GetPingIcon();
+                btnPing.ImageAlign = ContentAlignment.MiddleRight;
+                btnPing.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+                btnSaveAndConnect.Image = DF_Manager.Helpers.IconHelper.GetConnectIcon();
+                btnSaveAndConnect.ImageAlign = ContentAlignment.MiddleRight;
+                btnSaveAndConnect.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+                btnDisconnect.Image = DF_Manager.Helpers.IconHelper.GetDisconnectIcon();
+                btnDisconnect.ImageAlign = ContentAlignment.MiddleRight;
+                btnDisconnect.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+                btnFormatDevice.Image = DF_Manager.Helpers.IconHelper.GetDeleteIcon();
+                btnFormatDevice.ImageAlign = ContentAlignment.MiddleRight;
+                btnFormatDevice.TextImageRelation = TextImageRelation.ImageBeforeText;
+            }
+            catch { }
         }
 
         private void UpdateDBFieldsState()

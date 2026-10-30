@@ -1,4 +1,4 @@
-﻿namespace DF_Manager
+namespace DF_Manager
 {
     partial class frmConsolidation
     {
@@ -17,6 +17,7 @@
 
         private void InitializeComponent()
         {
+            this.components = new System.ComponentModel.Container();
             this.pnlConsolidationBar = new System.Windows.Forms.Panel();
             this.pnlActionRow = new System.Windows.Forms.Panel();
             this.flpActionButtons = new System.Windows.Forms.FlowLayoutPanel();
@@ -25,7 +26,8 @@
             this.btnUploadToDevice = new System.Windows.Forms.Button();
             this.btnExportToExcel = new System.Windows.Forms.Button();
             this.btnImportExcel = new System.Windows.Forms.Button();
-            this.btnExportBackup = new System.Windows.Forms.Button();
+            this.btnExportDat = new System.Windows.Forms.Button();
+            this.btnImportDat = new System.Windows.Forms.Button();
             this.btnDeleteSelected = new System.Windows.Forms.Button();
             this.pnlFilterRow = new System.Windows.Forms.Panel();
             this.flpSearch = new System.Windows.Forms.FlowLayoutPanel();
@@ -41,6 +43,7 @@
             this.dtpFilterFrom = new System.Windows.Forms.DateTimePicker();
             this.lblDateSep = new System.Windows.Forms.Label();
             this.dtpFilterTo = new System.Windows.Forms.DateTimePicker();
+            this.toolTip = new System.Windows.Forms.ToolTip(this.components);
             this.pnlConsolidationBar.SuspendLayout();
             this.pnlActionRow.SuspendLayout();
             this.flpActionButtons.SuspendLayout();
@@ -79,7 +82,8 @@
             this.flpActionButtons.Controls.Add(this.btnUploadToDevice);
             this.flpActionButtons.Controls.Add(this.btnExportToExcel);
             this.flpActionButtons.Controls.Add(this.btnImportExcel);
-            this.flpActionButtons.Controls.Add(this.btnExportBackup);
+            this.flpActionButtons.Controls.Add(this.btnExportDat);
+            this.flpActionButtons.Controls.Add(this.btnImportDat);
             this.flpActionButtons.Controls.Add(this.btnDeleteSelected);
             this.flpActionButtons.Dock = System.Windows.Forms.DockStyle.Fill;
             this.flpActionButtons.Location = new System.Drawing.Point(0, 0);
@@ -88,7 +92,7 @@
             this.flpActionButtons.TabIndex = 0;
             this.flpActionButtons.WrapContents = false;
             // 
-            // btnRefresh
+            // btnFetchData
             // 
             this.btnFetchData.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(5)))), ((int)(((byte)(150)))), ((int)(((byte)(105)))));
             this.btnFetchData.Cursor = System.Windows.Forms.Cursors.Hand;
@@ -96,12 +100,16 @@
             this.btnFetchData.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnFetchData.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnFetchData.ForeColor = System.Drawing.Color.White;
-            this.btnFetchData.Location = new System.Drawing.Point(1065, 4);
+            this.btnFetchData.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnFetchData.Location = new System.Drawing.Point(1072, 4);
             this.btnFetchData.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
-            this.btnFetchData.Name = "btnRefresh";
-            this.btnFetchData.Size = new System.Drawing.Size(112, 34);
+            this.btnFetchData.Name = "btnFetchData";
+            this.btnFetchData.Size = new System.Drawing.Size(105, 34);
             this.btnFetchData.TabIndex = 0;
             this.btnFetchData.Text = "تحديث";
+            this.btnFetchData.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnFetchData.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.toolTip.SetToolTip(this.btnFetchData, "قراءة مستخدمي وبصمات الجهاز وفق الفلاتر المحددة");
             this.btnFetchData.UseVisualStyleBackColor = false;
             this.btnFetchData.Click += new System.EventHandler(this.btnFetchData_Click);
             // 
@@ -113,12 +121,16 @@
             this.btnSelectAll.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSelectAll.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnSelectAll.ForeColor = System.Drawing.Color.White;
-            this.btnSelectAll.Location = new System.Drawing.Point(955, 4);
+            this.btnSelectAll.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnSelectAll.Location = new System.Drawing.Point(959, 4);
             this.btnSelectAll.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnSelectAll.Name = "btnSelectAll";
-            this.btnSelectAll.Size = new System.Drawing.Size(104, 34);
+            this.btnSelectAll.Size = new System.Drawing.Size(107, 34);
             this.btnSelectAll.TabIndex = 1;
             this.btnSelectAll.Text = "تحديد الكل";
+            this.btnSelectAll.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnSelectAll.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.toolTip.SetToolTip(this.btnSelectAll, "تحديد أو إلغاء تحديد كافة السجلات المعروضة");
             this.btnSelectAll.UseVisualStyleBackColor = false;
             this.btnSelectAll.Click += new System.EventHandler(this.btnSelectAll_Click);
             // 
@@ -130,16 +142,20 @@
             this.btnUploadToDevice.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnUploadToDevice.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnUploadToDevice.ForeColor = System.Drawing.Color.White;
+            this.btnUploadToDevice.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
             this.btnUploadToDevice.Location = new System.Drawing.Point(825, 4);
             this.btnUploadToDevice.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnUploadToDevice.Name = "btnUploadToDevice";
-            this.btnUploadToDevice.Size = new System.Drawing.Size(124, 34);
+            this.btnUploadToDevice.Size = new System.Drawing.Size(128, 34);
             this.btnUploadToDevice.TabIndex = 2;
             this.btnUploadToDevice.Text = "إرسال للجهاز";
+            this.btnUploadToDevice.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnUploadToDevice.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.toolTip.SetToolTip(this.btnUploadToDevice, "إرسال قوالب البصمات للمحددين إلى ذاكرة جهاز البصمة مع كشف التعارضات");
             this.btnUploadToDevice.UseVisualStyleBackColor = false;
             this.btnUploadToDevice.Click += new System.EventHandler(this.btnUploadToDevice_Click);
             // 
-            // btnExportExcel
+            // btnExportToExcel
             // 
             this.btnExportToExcel.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(13)))), ((int)(((byte)(148)))), ((int)(((byte)(136)))));
             this.btnExportToExcel.Cursor = System.Windows.Forms.Cursors.Hand;
@@ -147,12 +163,16 @@
             this.btnExportToExcel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnExportToExcel.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnExportToExcel.ForeColor = System.Drawing.Color.White;
-            this.btnExportToExcel.Location = new System.Drawing.Point(701, 4);
+            this.btnExportToExcel.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnExportToExcel.Location = new System.Drawing.Point(697, 4);
             this.btnExportToExcel.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
-            this.btnExportToExcel.Name = "btnExportExcel";
-            this.btnExportToExcel.Size = new System.Drawing.Size(118, 34);
+            this.btnExportToExcel.Name = "btnExportToExcel";
+            this.btnExportToExcel.Size = new System.Drawing.Size(122, 34);
             this.btnExportToExcel.TabIndex = 3;
             this.btnExportToExcel.Text = "تصدير Excel";
+            this.btnExportToExcel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnExportToExcel.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.toolTip.SetToolTip(this.btnExportToExcel, "تصدير الموظفين المحددين وقوالب بصماتهم إلى ملف Excel");
             this.btnExportToExcel.UseVisualStyleBackColor = false;
             this.btnExportToExcel.Click += new System.EventHandler(this.btnExportToExcel_Click);
             // 
@@ -164,31 +184,60 @@
             this.btnImportExcel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnImportExcel.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnImportExcel.ForeColor = System.Drawing.Color.White;
-            this.btnImportExcel.Location = new System.Drawing.Point(577, 4);
+            this.btnImportExcel.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnImportExcel.Location = new System.Drawing.Point(569, 4);
             this.btnImportExcel.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnImportExcel.Name = "btnImportExcel";
-            this.btnImportExcel.Size = new System.Drawing.Size(118, 34);
+            this.btnImportExcel.Size = new System.Drawing.Size(122, 34);
             this.btnImportExcel.TabIndex = 4;
             this.btnImportExcel.Text = "استيراد Excel";
+            this.btnImportExcel.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnImportExcel.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.toolTip.SetToolTip(this.btnImportExcel, "استيراد بيانات وقوالب البصمات من ملف Excel مسبق التصدير");
             this.btnImportExcel.UseVisualStyleBackColor = false;
             this.btnImportExcel.Click += new System.EventHandler(this.btnImportExcel_Click);
             // 
-            // btnExportBackup
+            // btnExportDat
             // 
-            this.btnExportBackup.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(79)))), ((int)(((byte)(70)))), ((int)(((byte)(229)))));
-            this.btnExportBackup.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.btnExportBackup.FlatAppearance.BorderSize = 0;
-            this.btnExportBackup.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnExportBackup.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.btnExportBackup.ForeColor = System.Drawing.Color.White;
-            this.btnExportBackup.Location = new System.Drawing.Point(467, 4);
-            this.btnExportBackup.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
-            this.btnExportBackup.Name = "btnExportBackup";
-            this.btnExportBackup.Size = new System.Drawing.Size(104, 34);
-            this.btnExportBackup.TabIndex = 5;
-            this.btnExportBackup.Text = "حفظ DAT";
-            this.btnExportBackup.UseVisualStyleBackColor = false;
-            this.btnExportBackup.Click += new System.EventHandler(this.btnExportBackup_Click);
+            this.btnExportDat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(79)))), ((int)(((byte)(70)))), ((int)(((byte)(229)))));
+            this.btnExportDat.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnExportDat.FlatAppearance.BorderSize = 0;
+            this.btnExportDat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnExportDat.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            this.btnExportDat.ForeColor = System.Drawing.Color.White;
+            this.btnExportDat.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnExportDat.Location = new System.Drawing.Point(449, 4);
+            this.btnExportDat.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
+            this.btnExportDat.Name = "btnExportDat";
+            this.btnExportDat.Size = new System.Drawing.Size(114, 34);
+            this.btnExportDat.TabIndex = 5;
+            this.btnExportDat.Text = "تصدير DAT";
+            this.btnExportDat.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnExportDat.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.toolTip.SetToolTip(this.btnExportDat, "حفظ بصمات الجهاز للموظفين المحددين إلى ملف DAT");
+            this.btnExportDat.UseVisualStyleBackColor = false;
+            this.btnExportDat.Click += new System.EventHandler(this.btnExportDat_Click);
+            // 
+            // btnImportDat
+            // 
+            this.btnImportDat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(124)))), ((int)(((byte)(58)))), ((int)(((byte)(237)))));
+            this.btnImportDat.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnImportDat.FlatAppearance.BorderSize = 0;
+            this.btnImportDat.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnImportDat.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            this.btnImportDat.ForeColor = System.Drawing.Color.White;
+            this.btnImportDat.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnImportDat.Location = new System.Drawing.Point(329, 4);
+            this.btnImportDat.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
+            this.btnImportDat.Name = "btnImportDat";
+            this.btnImportDat.Size = new System.Drawing.Size(114, 34);
+            this.btnImportDat.TabIndex = 6;
+            this.btnImportDat.Text = "استيراد DAT";
+            this.btnImportDat.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnImportDat.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.toolTip.SetToolTip(this.btnImportDat, "استيراد بصمات الأصابع من ملف حزمة DAT إلى البرنامج");
+            this.btnImportDat.UseVisualStyleBackColor = false;
+            this.btnImportDat.Click += new System.EventHandler(this.btnImportDat_Click);
             // 
             // btnDeleteSelected
             // 
@@ -198,12 +247,16 @@
             this.btnDeleteSelected.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnDeleteSelected.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnDeleteSelected.ForeColor = System.Drawing.Color.White;
-            this.btnDeleteSelected.Location = new System.Drawing.Point(353, 4);
+            this.btnDeleteSelected.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnDeleteSelected.Location = new System.Drawing.Point(211, 4);
             this.btnDeleteSelected.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnDeleteSelected.Name = "btnDeleteSelected";
-            this.btnDeleteSelected.Size = new System.Drawing.Size(108, 34);
-            this.btnDeleteSelected.TabIndex = 6;
+            this.btnDeleteSelected.Size = new System.Drawing.Size(112, 34);
+            this.btnDeleteSelected.TabIndex = 7;
             this.btnDeleteSelected.Text = "حذف المحدد";
+            this.btnDeleteSelected.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnDeleteSelected.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.toolTip.SetToolTip(this.btnDeleteSelected, "حذف الموظفين المحددين مع بصماتهم نهائياً من جهاز البصمة");
             this.btnDeleteSelected.UseVisualStyleBackColor = false;
             this.btnDeleteSelected.Click += new System.EventHandler(this.btnDeleteSelected_Click);
             // 
@@ -452,7 +505,9 @@
         private System.Windows.Forms.Button btnUploadToDevice;
         private System.Windows.Forms.Button btnExportToExcel;
         private System.Windows.Forms.Button btnImportExcel;
-        private System.Windows.Forms.Button btnExportBackup;
+        private System.Windows.Forms.Button btnExportDat;
+        private System.Windows.Forms.Button btnImportDat;
         private System.Windows.Forms.Button btnDeleteSelected;
+        private System.Windows.Forms.ToolTip toolTip;
     }
 }

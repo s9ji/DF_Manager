@@ -42,6 +42,32 @@ namespace DF_Manager
             cmbPrivilege.SelectedIndex = 0;
             chkEnabled.Checked = true;
 
+            // تعيين الأيقونات
+            this.Icon = DF_Manager.Helpers.IconHelper.GetUserManagementIcon();
+            btnSaveUser.Image = DF_Manager.Helpers.IconHelper.GetAddIcon();
+            btnSaveUser.ImageAlign = ContentAlignment.MiddleRight;
+            btnSaveUser.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+            btnUpdateUser.Image = DF_Manager.Helpers.IconHelper.GetEditIcon();
+            btnUpdateUser.ImageAlign = ContentAlignment.MiddleRight;
+            btnUpdateUser.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+            btnClear.Image = DF_Manager.Helpers.IconHelper.GetClearIcon();
+            btnClear.ImageAlign = ContentAlignment.MiddleRight;
+            btnClear.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+            btnEnrollFinger.Image = DF_Manager.Helpers.IconHelper.GetEnrollFingerIcon();
+            btnEnrollFinger.ImageAlign = ContentAlignment.MiddleRight;
+            btnEnrollFinger.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+            btnDeleteUser.Image = DF_Manager.Helpers.IconHelper.GetDeleteIcon();
+            btnDeleteUser.ImageAlign = ContentAlignment.MiddleRight;
+            btnDeleteUser.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+            btnClearAdmin.Image = DF_Manager.Helpers.IconHelper.GetAdminUnlockIcon();
+            btnClearAdmin.ImageAlign = ContentAlignment.MiddleRight;
+            btnClearAdmin.TextImageRelation = TextImageRelation.ImageBeforeText;
+
             SetupGridColumns();
             OnRefreshData();
         }

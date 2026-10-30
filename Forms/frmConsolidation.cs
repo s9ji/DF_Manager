@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -51,6 +51,17 @@ namespace DF_Manager
 
             if (cmbSearchColumn.Items.Count > 0)
                 cmbSearchColumn.SelectedIndex = 0;
+
+            // تعيين الأيقونات الفخمة للشاشة وكافة الأزرار
+            this.Icon = DF_Manager.Helpers.IconHelper.GetConsolidationIcon();
+            btnFetchData.Image = DF_Manager.Helpers.IconHelper.GetRefreshIcon();
+            btnSelectAll.Image = DF_Manager.Helpers.IconHelper.GetSelectAllIcon();
+            btnUploadToDevice.Image = DF_Manager.Helpers.IconHelper.GetUploadIcon();
+            btnExportToExcel.Image = DF_Manager.Helpers.IconHelper.GetExportExcelIcon();
+            btnImportExcel.Image = DF_Manager.Helpers.IconHelper.GetImportExcelIcon();
+            btnExportDat.Image = DF_Manager.Helpers.IconHelper.GetExportDatIcon();
+            btnImportDat.Image = DF_Manager.Helpers.IconHelper.GetImportDatIcon();
+            btnDeleteSelected.Image = DF_Manager.Helpers.IconHelper.GetDeleteIcon();
 
             ConfigureDataGridView();
         }
@@ -508,9 +519,9 @@ namespace DF_Manager
         }
 
         /// <summary>
-        /// 6. تصدير قوالب البصمات كحزمة ملف نصي (.dat)
+        /// 6. تصدير وحفظ قوالب بصمات الجهاز كحزمة ملف نصي (.dat)
         /// </summary>
-        private void btnExportBackup_Click(object sender, EventArgs e)
+        private void btnExportDat_Click(object sender, EventArgs e)
         {
             var selectedWithTemplates = _currentEmployeesList.Where(x => x.IsSelected && x.FingerprintCount > 0).ToList();
             if (selectedWithTemplates.Count == 0)
@@ -529,12 +540,55 @@ namespace DF_Manager
                     try
                     {
                         _consolidationService.ExportTemplatesToDat(selectedWithTemplates, sfd.FileName);
-                        ShowSuccess($"تم حفظ قوالب بصمات ({selectedWithTemplates.Count}) موظف كملف .dat بنجاح.");
+                        ShowSuccess($"تم حفظ بصمات الجهاز لـ ({selectedWithTemplates.Count}) موظف إلى ملف DAT بنجاح.");
                     }
                     catch (Exception ex)
                     {
                         ShowError("خطأ أثناء حفظ الحزمة:\n" + ex.Message);
                     }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 7. استيراد قوالب البصمات من ملف حزمة (.dat)
+        /// </summary>
+        private void btnImportDat_Click(object sender, EventArgs e)
+        {
+            using (OpenFileDialog ofd = new OpenFileDialog())
+            {
+                ofd.Filter = "ملفات حزمة البصمات (*.dat)|*.dat";
+                ofd.Title = "اختر ملف DAT لاستيراد قوالب البصمات منه";
+
+                if (ofd.ShowDialog() != DialogResult.OK) return;
+
+                SetBusy(true, "⏳ جاري قراءة ملف DAT واستخراج قوالب البصمات...");
+
+                try
+                {
+                    var imported = _consolidationService.ImportTemplatesFromDat(ofd.FileName);
+
+                    if (imported.Count == 0)
+                    {
+                        ShowWarning("ملف DAT فارغ أو لا يحتوي على سجلات مطابقة.");
+                        return;
+                    }
+
+                    _currentEmployeesList = imported;
+                    _selectAllToggle = false;
+                    btnSelectAll.Text = "تحديد الكل";
+
+                    ApplyFilter();
+                    ShowSuccess($"تم استيراد بصمات ({_currentEmployeesList.Count}) موظف بنجاح من ملف DAT.");
+                }
+                catch (Exception ex)
+                {
+                    ShowError("فشل استيراد ملف DAT:\n" + ex.Message);
+                }
+                finally
+                {
+                    SetBusy(false);
+                    UpdateRecordCount();
                 }
             }
         }

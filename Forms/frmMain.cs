@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -12,6 +12,33 @@ namespace DF_Manager
         public frmMain()
         {
             InitializeComponent();
+
+            // تعيين الأيقونات الفخمة للنافذة والأزرار
+            this.Icon = DF_Manager.Helpers.IconHelper.GetMainAppIcon();
+            btnQuickConnect.Image = DF_Manager.Helpers.IconHelper.GetConnectIcon();
+            btnDisconnect.Image = DF_Manager.Helpers.IconHelper.GetDisconnectIcon();
+            btnGeneralSettings.Image = DF_Manager.Helpers.IconHelper.GetSettingsGearIcon();
+
+            // جعل كروت الواجهة قابلة للنقر بالكامل
+            pnlCardConsolidation.Cursor = Cursors.Hand;
+            pnlCardUsers.Cursor = Cursors.Hand;
+            pnlCardAttendance.Cursor = Cursors.Hand;
+
+            pnlCardConsolidation.Click += btnConsolidation_Click;
+            lblTitle1.Click += btnConsolidation_Click;
+            lblSubtitle1.Click += btnConsolidation_Click;
+            lblDesc1.Click += btnConsolidation_Click;
+
+            pnlCardUsers.Click += btnRestore_Click;
+            lblTitle2.Click += btnRestore_Click;
+            lblSubtitle2.Click += btnRestore_Click;
+            lblDesc2.Click += btnRestore_Click;
+
+            pnlCardAttendance.Click += btnAttendance_Click;
+            lblTitle3.Click += btnAttendance_Click;
+            lblSubtitle3.Click += btnAttendance_Click;
+            lblDesc3.Click += btnAttendance_Click;
+
             UpdateConnectionStatusUI();
         }
 
