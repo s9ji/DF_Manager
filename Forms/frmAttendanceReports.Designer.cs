@@ -1,4 +1,4 @@
-﻿namespace DF_Manager
+namespace DF_Manager
 {
     partial class frmAttendanceReports
     {
@@ -82,11 +82,14 @@
             this.btnExport.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnExport.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnExport.ForeColor = System.Drawing.Color.White;
+            this.btnExport.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
             this.btnExport.Location = new System.Drawing.Point(16, 61);
             this.btnExport.Name = "btnExport";
             this.btnExport.Size = new System.Drawing.Size(150, 34);
             this.btnExport.TabIndex = 12;
-            this.btnExport.Text = "📊 تصدير التقرير إلى Excel";
+            this.btnExport.Text = "تصدير إلى Excel";
+            this.btnExport.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnExport.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnExport.UseVisualStyleBackColor = false;
             this.btnExport.Click += new System.EventHandler(this.btnExport_Click);
             // 
@@ -98,11 +101,14 @@
             this.btnProcess.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnProcess.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnProcess.ForeColor = System.Drawing.Color.White;
+            this.btnProcess.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
             this.btnProcess.Location = new System.Drawing.Point(16, 23);
             this.btnProcess.Name = "btnProcess";
             this.btnProcess.Size = new System.Drawing.Size(150, 34);
             this.btnProcess.TabIndex = 11;
-            this.btnProcess.Text = "🔄 سحب ومعالجة السجلات";
+            this.btnProcess.Text = "سحب ومعالجة الحضور";
+            this.btnProcess.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnProcess.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnProcess.UseVisualStyleBackColor = false;
             this.btnProcess.Click += new System.EventHandler(this.btnProcess_Click);
             // 

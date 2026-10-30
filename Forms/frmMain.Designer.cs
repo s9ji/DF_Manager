@@ -1,4 +1,4 @@
-namespace DF_Manager
+﻿namespace DF_Manager
 {
     partial class frmMain
     {
@@ -208,7 +208,7 @@ namespace DF_Manager
             this.btnConsolidation.Name = "btnConsolidation";
             this.btnConsolidation.Size = new System.Drawing.Size(338, 44);
             this.btnConsolidation.TabIndex = 4;
-            this.btnConsolidation.Text = "دخول إدارة البصمات ⬅";
+            this.btnConsolidation.Text = "دخول إدارة البصمات";
             this.btnConsolidation.UseVisualStyleBackColor = false;
             this.btnConsolidation.Click += new System.EventHandler(this.btnConsolidation_Click);
             // 
@@ -289,7 +289,7 @@ namespace DF_Manager
             this.btnRestore.Name = "btnRestore";
             this.btnRestore.Size = new System.Drawing.Size(331, 44);
             this.btnRestore.TabIndex = 4;
-            this.btnRestore.Text = "دخول إدارة المستخدمين ⬅";
+            this.btnRestore.Text = "دخول إدارة المستخدمين";
             this.btnRestore.UseVisualStyleBackColor = false;
             this.btnRestore.Click += new System.EventHandler(this.btnRestore_Click);
             // 
@@ -369,7 +369,7 @@ namespace DF_Manager
             this.btnAttendance.Name = "btnAttendance";
             this.btnAttendance.Size = new System.Drawing.Size(332, 44);
             this.btnAttendance.TabIndex = 4;
-            this.btnAttendance.Text = "دخول سجلات الحضور ⬅";
+            this.btnAttendance.Text = "دخول سجلات الحضور";
             this.btnAttendance.UseVisualStyleBackColor = false;
             this.btnAttendance.Click += new System.EventHandler(this.btnAttendance_Click);
             // 

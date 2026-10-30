@@ -111,7 +111,7 @@
             this.btnFormatDevice.Name = "btnFormatDevice";
             this.btnFormatDevice.Size = new System.Drawing.Size(565, 42);
             this.btnFormatDevice.TabIndex = 2;
-            this.btnFormatDevice.Text = "🗑️ حذف أو إعادة ضبط الجهاز (فرمتة وتصفير كافة البيانات)";
+            this.btnFormatDevice.Text = "حذف أو إعادة ضبط الجهاز (فرمتة وتصفير كافة البيانات)";
             this.btnFormatDevice.UseVisualStyleBackColor = false;
             this.btnFormatDevice.Click += new System.EventHandler(this.btnFormatDevice_Click);
             // 
@@ -153,7 +153,7 @@
             this.btnApplyNewIP.Name = "btnApplyNewIP";
             this.btnApplyNewIP.Size = new System.Drawing.Size(505, 42);
             this.btnApplyNewIP.TabIndex = 3;
-            this.btnApplyNewIP.Text = "⚙️ تغيير الـ IP داخل جهاز البصمة وتحديث الإعدادات";
+            this.btnApplyNewIP.Text = "تغيير الـ IP داخل جهاز البصمة وتحديث الإعدادات";
             this.btnApplyNewIP.UseVisualStyleBackColor = false;
             this.btnApplyNewIP.Click += new System.EventHandler(this.btnApplyNewIP_Click);
             // 
@@ -206,7 +206,7 @@
             this.btnPing.Name = "btnPing";
             this.btnPing.Size = new System.Drawing.Size(120, 28);
             this.btnPing.TabIndex = 2;
-            this.btnPing.Text = "📶 فحص Ping";
+            this.btnPing.Text = "فحص Ping";
             this.btnPing.UseVisualStyleBackColor = false;
             this.btnPing.Click += new System.EventHandler(this.btnPing_Click);
             // 
@@ -277,7 +277,7 @@
             this.btnSaveAndConnect.Name = "btnSaveAndConnect";
             this.btnSaveAndConnect.Size = new System.Drawing.Size(370, 42);
             this.btnSaveAndConnect.TabIndex = 6;
-            this.btnSaveAndConnect.Text = "💾 حفظ الإعدادات والاتصال بالجهاز";
+            this.btnSaveAndConnect.Text = "حفظ الإعدادات والاتصال بالجهاز";
             this.btnSaveAndConnect.UseVisualStyleBackColor = false;
             this.btnSaveAndConnect.Click += new System.EventHandler(this.btnSaveAndConnect_Click);
             // 
@@ -336,7 +336,7 @@
             this.btnApplyLanguage.Name = "btnApplyLanguage";
             this.btnApplyLanguage.Size = new System.Drawing.Size(520, 42);
             this.btnApplyLanguage.TabIndex = 3;
-            this.btnApplyLanguage.Text = "🌐 تطبيق وتغيير لغة جهاز البصمة";
+            this.btnApplyLanguage.Text = "تطبيق وتغيير لغة جهاز البصمة";
             this.btnApplyLanguage.UseVisualStyleBackColor = false;
             this.btnApplyLanguage.Click += new System.EventHandler(this.btnApplyLanguage_Click);
             // 
@@ -352,7 +352,7 @@
             this.btnGetLanguage.Name = "btnGetLanguage";
             this.btnGetLanguage.Size = new System.Drawing.Size(180, 29);
             this.btnGetLanguage.TabIndex = 2;
-            this.btnGetLanguage.Text = "🔍 قراءة لغة الجهاز الحالية";
+            this.btnGetLanguage.Text = "قراءة لغة الجهاز الحالية";
             this.btnGetLanguage.UseVisualStyleBackColor = false;
             this.btnGetLanguage.Click += new System.EventHandler(this.btnGetLanguage_Click);
             // 
@@ -431,7 +431,7 @@
             this.btnSyncPCTime.Name = "btnSyncPCTime";
             this.btnSyncPCTime.Size = new System.Drawing.Size(550, 36);
             this.btnSyncPCTime.TabIndex = 2;
-            this.btnSyncPCTime.Text = "🔄 مزامنة وقت الجهاز مع وقت الكمبيوتر الحالي فوراً";
+            this.btnSyncPCTime.Text = "مزامنة وقت الجهاز مع وقت الكمبيوتر الحالي فوراً";
             this.btnSyncPCTime.UseVisualStyleBackColor = false;
             this.btnSyncPCTime.Click += new System.EventHandler(this.btnSyncPCTime_Click);
             // 
@@ -496,7 +496,7 @@
             this.btnSaveDB.Name = "btnSaveDB";
             this.btnSaveDB.Size = new System.Drawing.Size(160, 40);
             this.btnSaveDB.TabIndex = 11;
-            this.btnSaveDB.Text = "💾 حفظ الإعدادات";
+            this.btnSaveDB.Text = "حفظ الإعدادات";
             this.btnSaveDB.UseVisualStyleBackColor = false;
             this.btnSaveDB.Click += new System.EventHandler(this.btnSaveDB_Click);
             // 
@@ -512,7 +512,7 @@
             this.btnTestDB.Name = "btnTestDB";
             this.btnTestDB.Size = new System.Drawing.Size(140, 40);
             this.btnTestDB.TabIndex = 10;
-            this.btnTestDB.Text = "🔍 اختبار الاتصال";
+            this.btnTestDB.Text = "اختبار الاتصال";
             this.btnTestDB.UseVisualStyleBackColor = false;
             this.btnTestDB.Click += new System.EventHandler(this.btnTestDB_Click);
             // 

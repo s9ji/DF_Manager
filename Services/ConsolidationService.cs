@@ -41,46 +41,49 @@ namespace DF_Manager.Services
                 Dictionary<string, DateTime> lastPunchByEmp = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
                 Dictionary<string, int> punchCountByEmp = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-                // إذا لم يختر عرض كافة المستخدمين، نقرأ الحركات لحساب الخمول وآخر حركة
-                if (!options.ShowAllUsers)
+                // نقرأ الحركات التاريخية دائماً لتحديد آخر حركة وحالة نشاط كل موظف
+                statusCallback?.Invoke("⏳ جاري قراءة الحركات وسجلات الحضور لحساب النشاط وتاريخ آخر حركة...");
+
+                try
                 {
-                    statusCallback?.Invoke("⏳ جاري قراءة الحركات التاريخية لفرز المستخدمين غير النشطين...");
-
-                    zk.ReadGeneralLogData(1);
-                    string logEnrollNumber;
-                    int verifyMode, inOutMode, year, month, day, hour, minute, second, workcode = 0;
-
-                    while (zk.SSR_GetGeneralLogData(1, out logEnrollNumber, out verifyMode, out inOutMode,
-                                                    out year, out month, out day, out hour, out minute, out second, ref workcode))
+                    if (zk.ReadGeneralLogData(1))
                     {
-                        if (string.IsNullOrWhiteSpace(logEnrollNumber)) continue;
-                        logEnrollNumber = logEnrollNumber.Trim();
+                        string logEnrollNumber;
+                        int verifyMode, inOutMode, year, month, day, hour, minute, second, workcode = 0;
 
-                        DateTime punchDate;
-                        try
+                        while (zk.SSR_GetGeneralLogData(1, out logEnrollNumber, out verifyMode, out inOutMode,
+                                                        out year, out month, out day, out hour, out minute, out second, ref workcode))
                         {
-                            punchDate = new DateTime(year, month, day, hour, minute, second);
-                        }
-                        catch
-                        {
-                            continue;
-                        }
+                            if (string.IsNullOrWhiteSpace(logEnrollNumber)) continue;
+                            logEnrollNumber = logEnrollNumber.Trim();
 
-                        DateTime previousPunch;
-                        if (lastPunchByEmp.TryGetValue(logEnrollNumber, out previousPunch))
-                        {
-                            if (punchDate > previousPunch)
-                                lastPunchByEmp[logEnrollNumber] = punchDate;
+                            DateTime punchDate;
+                            try
+                            {
+                                punchDate = new DateTime(year, month, day, hour, minute, second);
+                            }
+                            catch
+                            {
+                                continue;
+                            }
 
-                            punchCountByEmp[logEnrollNumber]++;
-                        }
-                        else
-                        {
-                            lastPunchByEmp.Add(logEnrollNumber, punchDate);
-                            punchCountByEmp.Add(logEnrollNumber, 1);
+                            DateTime previousPunch;
+                            if (lastPunchByEmp.TryGetValue(logEnrollNumber, out previousPunch))
+                            {
+                                if (punchDate > previousPunch)
+                                    lastPunchByEmp[logEnrollNumber] = punchDate;
+
+                                punchCountByEmp[logEnrollNumber]++;
+                            }
+                            else
+                            {
+                                lastPunchByEmp.Add(logEnrollNumber, punchDate);
+                                punchCountByEmp.Add(logEnrollNumber, 1);
+                            }
                         }
                     }
                 }
+                catch { }
 
                 statusCallback?.Invoke("⏳ جاري سحب بيانات المستخدمين وقوالب البصمات من ذاكرة الجهاز...");
 
@@ -115,7 +118,17 @@ namespace DF_Manager.Services
                     if (options.ShowAllUsers)
                     {
                         isCandidate = true;
-                        statusDisplay = "حساب مسجل";
+                        if (lastPunch == null)
+                        {
+                            statusDisplay = "لم يبصم إطلاقاً";
+                        }
+                        else
+                        {
+                            int daysInactive = (today - lastPunch.Value.Date).Days;
+                            if (daysInactive == 0) statusDisplay = "بصم اليوم";
+                            else if (daysInactive == 1) statusDisplay = "بصم أمس";
+                            else statusDisplay = $"منذ {daysInactive} يوم";
+                        }
                     }
                     else if (options.FilterByDays)
                     {
@@ -171,14 +184,49 @@ namespace DF_Manager.Services
                     {
                         string tmpData = "";
                         int tmpLength = 0;
+                        int flag = 0;
+                        bool gotTmp = false;
 
-                        if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength))
+                        // 1. دعم خوارزمية Biokey 10.0 الحديثة عبر GetUserTmpExStr
+                        try
                         {
-                            if (!string.IsNullOrEmpty(tmpData))
+                            if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
                             {
-                                fpCount++;
-                                userTemplates[finger] = tmpData;
+                                gotTmp = true;
                             }
+                        }
+                        catch { }
+
+                        // 2. دعم خوارزمية Biokey 9.0 عبر SSR_GetUserTmpStr
+                        if (!gotTmp)
+                        {
+                            try
+                            {
+                                if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                {
+                                    gotTmp = true;
+                                }
+                            }
+                            catch { }
+                        }
+
+                        // 3. دعم الأجهزة القديمة عبر GetUserTmpStr
+                        if (!gotTmp && int.TryParse(enrollNum, out int intEnroll))
+                        {
+                            try
+                            {
+                                if (zk.GetUserTmpStr(1, intEnroll, finger, ref tmpData, ref tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                {
+                                    gotTmp = true;
+                                }
+                            }
+                            catch { }
+                        }
+
+                        if (gotTmp && !string.IsNullOrEmpty(tmpData))
+                        {
+                            fpCount++;
+                            userTemplates[finger] = tmpData;
                         }
                     }
 
@@ -288,7 +336,45 @@ namespace DF_Manager.Services
                     int userFpUploaded = 0;
                     foreach (var fp in emp.FingerprintTemplates)
                     {
-                        if (zk.SSR_SetUserTmpStr(1, emp.EnrollNumber, fp.Key, fp.Value))
+                        bool uploaded = false;
+
+                        // 1. تجربة الرفع بخوارزمية Biokey 10
+                        try
+                        {
+                            if (zk.SetUserTmpExStr(1, emp.EnrollNumber, fp.Key, 1, fp.Value))
+                            {
+                                uploaded = true;
+                            }
+                        }
+                        catch { }
+
+                        // 2. تجربة الرفع بخوارزمية Biokey 9 القياسية
+                        if (!uploaded)
+                        {
+                            try
+                            {
+                                if (zk.SSR_SetUserTmpStr(1, emp.EnrollNumber, fp.Key, fp.Value))
+                                {
+                                    uploaded = true;
+                                }
+                            }
+                            catch { }
+                        }
+
+                        // 3. تجربة الرفع للأجهزة القديمة
+                        if (!uploaded && int.TryParse(emp.EnrollNumber, out int intEnroll))
+                        {
+                            try
+                            {
+                                if (zk.SetUserTmpStr(1, intEnroll, fp.Key, fp.Value))
+                                {
+                                    uploaded = true;
+                                }
+                            }
+                            catch { }
+                        }
+
+                        if (uploaded)
                         {
                             userFpUploaded++;
                             result.TotalTemplatesUploaded++;

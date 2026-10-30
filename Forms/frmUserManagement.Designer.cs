@@ -1,4 +1,4 @@
-﻿namespace DF_Manager
+namespace DF_Manager
 {
     partial class frmUserManagement
     {
@@ -212,11 +212,14 @@
             this.btnSaveUser.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSaveUser.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnSaveUser.ForeColor = System.Drawing.Color.White;
-            this.btnSaveUser.Location = new System.Drawing.Point(355, 18);
+            this.btnSaveUser.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnSaveUser.Location = new System.Drawing.Point(312, 18);
             this.btnSaveUser.Name = "btnSaveUser";
-            this.btnSaveUser.Size = new System.Drawing.Size(100, 34);
+            this.btnSaveUser.Size = new System.Drawing.Size(140, 36);
             this.btnSaveUser.TabIndex = 11;
-            this.btnSaveUser.Text = "➕ إضافة جديد";
+            this.btnSaveUser.Text = "إضافة جديد";
+            this.btnSaveUser.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnSaveUser.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnSaveUser.UseVisualStyleBackColor = false;
             this.btnSaveUser.Click += new System.EventHandler(this.btnSaveUser_Click);
             // 
@@ -228,11 +231,14 @@
             this.btnUpdateUser.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnUpdateUser.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnUpdateUser.ForeColor = System.Drawing.Color.White;
-            this.btnUpdateUser.Location = new System.Drawing.Point(215, 18);
+            this.btnUpdateUser.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnUpdateUser.Location = new System.Drawing.Point(162, 18);
             this.btnUpdateUser.Name = "btnUpdateUser";
-            this.btnUpdateUser.Size = new System.Drawing.Size(100, 34);
+            this.btnUpdateUser.Size = new System.Drawing.Size(140, 36);
             this.btnUpdateUser.TabIndex = 12;
-            this.btnUpdateUser.Text = "✏️ تعديل البيانات";
+            this.btnUpdateUser.Text = "تعديل البيانات";
+            this.btnUpdateUser.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnUpdateUser.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnUpdateUser.UseVisualStyleBackColor = false;
             this.btnUpdateUser.Click += new System.EventHandler(this.btnUpdateUser_Click);
             // 
@@ -244,11 +250,14 @@
             this.btnClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnClear.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnClear.ForeColor = System.Drawing.Color.White;
-            this.btnClear.Location = new System.Drawing.Point(18, 18);
+            this.btnClear.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnClear.Location = new System.Drawing.Point(12, 18);
             this.btnClear.Name = "btnClear";
-            this.btnClear.Size = new System.Drawing.Size(90, 34);
+            this.btnClear.Size = new System.Drawing.Size(140, 36);
             this.btnClear.TabIndex = 13;
-            this.btnClear.Text = "🔄 تفريغ الحقول";
+            this.btnClear.Text = "تفريغ الحقول";
+            this.btnClear.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnClear.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnClear.UseVisualStyleBackColor = false;
             this.btnClear.Click += new System.EventHandler(this.btnClear_Click);
             // 
@@ -260,11 +269,14 @@
             this.btnEnrollFinger.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnEnrollFinger.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnEnrollFinger.ForeColor = System.Drawing.Color.White;
-            this.btnEnrollFinger.Location = new System.Drawing.Point(355, 58);
+            this.btnEnrollFinger.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnEnrollFinger.Location = new System.Drawing.Point(312, 60);
             this.btnEnrollFinger.Name = "btnEnrollFinger";
-            this.btnEnrollFinger.Size = new System.Drawing.Size(120, 34);
+            this.btnEnrollFinger.Size = new System.Drawing.Size(140, 36);
             this.btnEnrollFinger.TabIndex = 14;
-            this.btnEnrollFinger.Text = "👆 تسجيل البصمة";
+            this.btnEnrollFinger.Text = "تسجيل البصمة";
+            this.btnEnrollFinger.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnEnrollFinger.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnEnrollFinger.UseVisualStyleBackColor = false;
             this.btnEnrollFinger.Click += new System.EventHandler(this.btnEnrollFinger_Click);
             // 
@@ -276,11 +288,14 @@
             this.btnDeleteUser.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnDeleteUser.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnDeleteUser.ForeColor = System.Drawing.Color.White;
-            this.btnDeleteUser.Location = new System.Drawing.Point(215, 58);
+            this.btnDeleteUser.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnDeleteUser.Location = new System.Drawing.Point(162, 60);
             this.btnDeleteUser.Name = "btnDeleteUser";
-            this.btnDeleteUser.Size = new System.Drawing.Size(90, 34);
+            this.btnDeleteUser.Size = new System.Drawing.Size(140, 36);
             this.btnDeleteUser.TabIndex = 15;
-            this.btnDeleteUser.Text = "🗑️ حذف المستخدم";
+            this.btnDeleteUser.Text = "حذف المستخدم";
+            this.btnDeleteUser.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnDeleteUser.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnDeleteUser.UseVisualStyleBackColor = false;
             this.btnDeleteUser.Click += new System.EventHandler(this.btnDeleteUser_Click);
             // 
@@ -292,11 +307,14 @@
             this.btnClearAdmin.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnClearAdmin.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnClearAdmin.ForeColor = System.Drawing.Color.White;
-            this.btnClearAdmin.Location = new System.Drawing.Point(18, 58);
+            this.btnClearAdmin.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnClearAdmin.Location = new System.Drawing.Point(12, 60);
             this.btnClearAdmin.Name = "btnClearAdmin";
-            this.btnClearAdmin.Size = new System.Drawing.Size(110, 34);
+            this.btnClearAdmin.Size = new System.Drawing.Size(140, 36);
             this.btnClearAdmin.TabIndex = 16;
-            this.btnClearAdmin.Text = "🔓 إلغاء صلاحية المشرف";
+            this.btnClearAdmin.Text = "إلغاء المشرف";
+            this.btnClearAdmin.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnClearAdmin.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnClearAdmin.UseVisualStyleBackColor = false;
             this.btnClearAdmin.Click += new System.EventHandler(this.btnClearAdmin_Click);
             // 

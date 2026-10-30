@@ -218,19 +218,22 @@ namespace DF_Manager
                 return;
             }
 
-            // تلوين إجمالي عدد البصمات
+            // تلوين وإيضاح إجمالي عدد البصمات المسجلة
             if (colName == "colFpCount" && e.Value is int count)
             {
                 if (count > 0)
                 {
+                    e.Value = count == 1 ? "بصمة واحدة (1)" : (count == 2 ? "بصمتان (2)" : $"{count} بصمات");
                     e.CellStyle.ForeColor = Color.FromArgb(16, 185, 129);
                     e.CellStyle.Font = _gridBoldFont;
                 }
                 else
                 {
+                    e.Value = "لا توجد بصمات";
                     e.CellStyle.ForeColor = Color.FromArgb(148, 163, 184);
                 }
                 e.CellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+                e.FormattingApplied = true;
                 return;
             }
 
@@ -519,7 +522,7 @@ namespace DF_Manager
         }
 
         /// <summary>
-        /// 6. تصدير وحفظ قوالب بصمات الجهاز كحزمة ملف نصي (.dat)
+        /// 6. تصدير وحفظ بيانات قوالب بصمات الجهاز كحزمة ملف نصي (.dat)
         /// </summary>
         private void btnExportDat_Click(object sender, EventArgs e)
         {
@@ -532,7 +535,8 @@ namespace DF_Manager
 
             using (SaveFileDialog sfd = new SaveFileDialog())
             {
-                sfd.Filter = "ملف حزمة البصمات (*.dat)|*.dat";
+                sfd.Filter = "ملف بيانات البصمة (*.dat)|*.dat";
+                sfd.Title = "تصدير وحفظ بيانات قوالب بصمات الجهاز في ملف DAT";
                 sfd.FileName = $"Templates_Backup_{DateTime.Now:yyyyMMdd}.dat";
 
                 if (sfd.ShowDialog() == DialogResult.OK)
@@ -540,7 +544,7 @@ namespace DF_Manager
                     try
                     {
                         _consolidationService.ExportTemplatesToDat(selectedWithTemplates, sfd.FileName);
-                        ShowSuccess($"تم حفظ بصمات الجهاز لـ ({selectedWithTemplates.Count}) موظف إلى ملف DAT بنجاح.");
+                        ShowSuccess($"تم حفظ وتصدير بيانات قوالب بصمات ({selectedWithTemplates.Count}) موظف إلى ملف DAT بنجاح.");
                     }
                     catch (Exception ex)
                     {
@@ -551,18 +555,18 @@ namespace DF_Manager
         }
 
         /// <summary>
-        /// 7. استيراد قوالب البصمات من ملف حزمة (.dat)
+        /// 7. استيراد بيانات قوالب البصمات من ملف حزمة (.dat)
         /// </summary>
         private void btnImportDat_Click(object sender, EventArgs e)
         {
             using (OpenFileDialog ofd = new OpenFileDialog())
             {
-                ofd.Filter = "ملفات حزمة البصمات (*.dat)|*.dat";
-                ofd.Title = "اختر ملف DAT لاستيراد قوالب البصمات منه";
+                ofd.Filter = "ملفات بيانات البصمة (*.dat)|*.dat";
+                ofd.Title = "اختر ملف DAT لاستيراد بيانات قوالب بصمات الأصابع منه";
 
                 if (ofd.ShowDialog() != DialogResult.OK) return;
 
-                SetBusy(true, "⏳ جاري قراءة ملف DAT واستخراج قوالب البصمات...");
+                SetBusy(true, "⏳ جاري قراءة ملف DAT واستخراج بيانات قوالب البصمات...");
 
                 try
                 {
@@ -579,7 +583,7 @@ namespace DF_Manager
                     btnSelectAll.Text = "تحديد الكل";
 
                     ApplyFilter();
-                    ShowSuccess($"تم استيراد بصمات ({_currentEmployeesList.Count}) موظف بنجاح من ملف DAT.");
+                    ShowSuccess($"تم استيراد بيانات قوالب بصمات ({_currentEmployeesList.Count}) موظف بنجاح من ملف DAT.");
                 }
                 catch (Exception ex)
                 {
@@ -666,6 +670,16 @@ namespace DF_Manager
                     case "رقم البطاقة":
                         query = query.Where(x => x.CardNumber != null && x.CardNumber.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
                         break;
+                    case "عدد البصمات":
+                        if (int.TryParse(keyword, out int targetCount))
+                            query = query.Where(x => x.FingerprintCount == targetCount);
+                        else if (keyword.Contains("لا") || keyword.Contains("بدون"))
+                            query = query.Where(x => x.FingerprintCount == 0);
+                        else if (keyword.Contains("يوجد") || keyword.Contains("مسجل"))
+                            query = query.Where(x => x.FingerprintCount > 0);
+                        else
+                            query = query.Where(x => x.FingerprintCount.ToString().Contains(keyword));
+                        break;
                     case "مدة عدم النشاط":
                         query = query.Where(x => x.StatusText != null && x.StatusText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0);
                         break;
@@ -676,6 +690,7 @@ namespace DF_Manager
                             (x.EmployeeName != null && x.EmployeeName.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0) ||
                             (x.PrivilegeText != null && x.PrivilegeText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0) ||
                             (x.CardNumber != null && x.CardNumber.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                            (x.FingerprintCount.ToString().Contains(keyword)) ||
                             (x.StatusText != null && x.StatusText.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
                         );
                         break;

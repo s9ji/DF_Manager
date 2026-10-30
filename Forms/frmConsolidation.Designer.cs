@@ -197,6 +197,7 @@ namespace DF_Manager
             this.btnImportExcel.UseVisualStyleBackColor = false;
             this.btnImportExcel.Click += new System.EventHandler(this.btnImportExcel_Click);
             // 
+            // 
             // btnExportDat
             // 
             this.btnExportDat.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(79)))), ((int)(((byte)(70)))), ((int)(((byte)(229)))));
@@ -206,15 +207,15 @@ namespace DF_Manager
             this.btnExportDat.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnExportDat.ForeColor = System.Drawing.Color.White;
             this.btnExportDat.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.btnExportDat.Location = new System.Drawing.Point(449, 4);
+            this.btnExportDat.Location = new System.Drawing.Point(404, 4);
             this.btnExportDat.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnExportDat.Name = "btnExportDat";
-            this.btnExportDat.Size = new System.Drawing.Size(114, 34);
+            this.btnExportDat.Size = new System.Drawing.Size(185, 34);
             this.btnExportDat.TabIndex = 5;
-            this.btnExportDat.Text = "تصدير DAT";
+            this.btnExportDat.Text = "تصدير بيانات البصمة (DAT)";
             this.btnExportDat.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnExportDat.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
-            this.toolTip.SetToolTip(this.btnExportDat, "حفظ بصمات الجهاز للموظفين المحددين إلى ملف DAT");
+            this.toolTip.SetToolTip(this.btnExportDat, "حفظ وتصدير بيانات قوالب بصمات الأصابع للموظفين المحددين في ملف DAT احتياطي");
             this.btnExportDat.UseVisualStyleBackColor = false;
             this.btnExportDat.Click += new System.EventHandler(this.btnExportDat_Click);
             // 
@@ -227,15 +228,15 @@ namespace DF_Manager
             this.btnImportDat.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnImportDat.ForeColor = System.Drawing.Color.White;
             this.btnImportDat.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.btnImportDat.Location = new System.Drawing.Point(329, 4);
+            this.btnImportDat.Location = new System.Drawing.Point(213, 4);
             this.btnImportDat.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnImportDat.Name = "btnImportDat";
-            this.btnImportDat.Size = new System.Drawing.Size(114, 34);
+            this.btnImportDat.Size = new System.Drawing.Size(185, 34);
             this.btnImportDat.TabIndex = 6;
-            this.btnImportDat.Text = "استيراد DAT";
+            this.btnImportDat.Text = "استيراد بيانات البصمة (DAT)";
             this.btnImportDat.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnImportDat.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
-            this.toolTip.SetToolTip(this.btnImportDat, "استيراد بصمات الأصابع من ملف حزمة DAT إلى البرنامج");
+            this.toolTip.SetToolTip(this.btnImportDat, "استيراد بيانات قوالب بصمات الأصابع من ملف DAT احتياطي إلى البرنامج");
             this.btnImportDat.UseVisualStyleBackColor = false;
             this.btnImportDat.Click += new System.EventHandler(this.btnImportDat_Click);
             // 
@@ -248,12 +249,12 @@ namespace DF_Manager
             this.btnDeleteSelected.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.btnDeleteSelected.ForeColor = System.Drawing.Color.White;
             this.btnDeleteSelected.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.btnDeleteSelected.Location = new System.Drawing.Point(211, 4);
+            this.btnDeleteSelected.Location = new System.Drawing.Point(95, 4);
             this.btnDeleteSelected.Margin = new System.Windows.Forms.Padding(3, 4, 3, 4);
             this.btnDeleteSelected.Name = "btnDeleteSelected";
             this.btnDeleteSelected.Size = new System.Drawing.Size(112, 34);
             this.btnDeleteSelected.TabIndex = 7;
-            this.btnDeleteSelected.Text = "حذف المحدد";
+            this.btnDeleteSelected.Text = "حذف من الجهاز";
             this.btnDeleteSelected.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnDeleteSelected.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.toolTip.SetToolTip(this.btnDeleteSelected, "حذف الموظفين المحددين مع بصماتهم نهائياً من جهاز البصمة");
@@ -306,6 +307,7 @@ namespace DF_Manager
             "الاسم في HR",
             "الصلاحية",
             "رقم البطاقة",
+            "عدد البصمات",
             "مدة عدم النشاط"});
             this.cmbSearchColumn.Location = new System.Drawing.Point(211, 8);
             this.cmbSearchColumn.Margin = new System.Windows.Forms.Padding(3, 8, 3, 0);

@@ -41,12 +41,45 @@ namespace DF_Manager.Services
                     {
                         string tmpData = "";
                         int tmpLength = 0;
-                        if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength))
+                        int flag = 0;
+                        bool gotTmp = false;
+
+                        try
                         {
-                            if (!string.IsNullOrEmpty(tmpData))
+                            if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
                             {
-                                fpCount++;
+                                gotTmp = true;
                             }
+                        }
+                        catch { }
+
+                        if (!gotTmp)
+                        {
+                            try
+                            {
+                                if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                {
+                                    gotTmp = true;
+                                }
+                            }
+                            catch { }
+                        }
+
+                        if (!gotTmp && int.TryParse(enrollNum, out int intEnroll))
+                        {
+                            try
+                            {
+                                if (zk.GetUserTmpStr(1, intEnroll, finger, ref tmpData, ref tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                {
+                                    gotTmp = true;
+                                }
+                            }
+                            catch { }
+                        }
+
+                        if (gotTmp && !string.IsNullOrEmpty(tmpData))
+                        {
+                            fpCount++;
                         }
                     }
 
