@@ -47,31 +47,33 @@ namespace DF_LicenseGenerator
             this.pnlHeader.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlHeader.Location = new System.Drawing.Point(0, 0);
             this.pnlHeader.Name = "pnlHeader";
-            this.pnlHeader.Padding = new System.Windows.Forms.Padding(20, 16, 20, 16);
-            this.pnlHeader.Size = new System.Drawing.Size(600, 75);
+            this.pnlHeader.Padding = new System.Windows.Forms.Padding(24, 14, 24, 12);
+            this.pnlHeader.Size = new System.Drawing.Size(680, 85);
             this.pnlHeader.TabIndex = 0;
             // 
             // lblSub
             // 
-            this.lblSub.AutoSize = true;
+            this.lblSub.Dock = System.Windows.Forms.DockStyle.Top;
             this.lblSub.Font = new System.Drawing.Font("Tahoma", 8.5F);
             this.lblSub.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(148)))), ((int)(((byte)(163)))), ((int)(((byte)(184)))));
-            this.lblSub.Location = new System.Drawing.Point(120, 44);
+            this.lblSub.Location = new System.Drawing.Point(24, 46);
             this.lblSub.Name = "lblSub";
-            this.lblSub.Size = new System.Drawing.Size(460, 14);
+            this.lblSub.Size = new System.Drawing.Size(632, 24);
             this.lblSub.TabIndex = 1;
-            this.lblSub.Text = "أداة المطور الحصرية لتوليد وتوقيع تراخيص نظام أجهزة البصمة بالتشفير الرقمي RSA 2048";
+            this.lblSub.Text = "أداة توليد وتوقيع تراخيص النظام المشفرة رقمياً بتقنية RSA 2048-bit وربط العتاد";
+            this.lblSub.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // lblTitle
             // 
-            this.lblTitle.AutoSize = true;
-            this.lblTitle.Font = new System.Drawing.Font("Tahoma", 12F, System.Drawing.FontStyle.Bold);
+            this.lblTitle.Dock = System.Windows.Forms.DockStyle.Top;
+            this.lblTitle.Font = new System.Drawing.Font("Tahoma", 12.5F, System.Drawing.FontStyle.Bold);
             this.lblTitle.ForeColor = System.Drawing.Color.White;
-            this.lblTitle.Location = new System.Drawing.Point(340, 16);
+            this.lblTitle.Location = new System.Drawing.Point(24, 14);
             this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(240, 19);
+            this.lblTitle.Size = new System.Drawing.Size(632, 32);
             this.lblTitle.TabIndex = 0;
-            this.lblTitle.Text = "مولد تراخيص نظام إدارة البصمة";
+            this.lblTitle.Text = "مولد تراخيص نظام إدارة البصمة (خاص بالمطور)";
+            this.lblTitle.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // pnlBody
             // 
@@ -87,10 +89,10 @@ namespace DF_LicenseGenerator
             this.pnlBody.Controls.Add(this.txtMachineId);
             this.pnlBody.Controls.Add(this.lblMachineId);
             this.pnlBody.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pnlBody.Location = new System.Drawing.Point(0, 75);
+            this.pnlBody.Location = new System.Drawing.Point(0, 85);
             this.pnlBody.Name = "pnlBody";
             this.pnlBody.Padding = new System.Windows.Forms.Padding(24, 16, 24, 16);
-            this.pnlBody.Size = new System.Drawing.Size(600, 485);
+            this.pnlBody.Size = new System.Drawing.Size(680, 480);
             this.pnlBody.TabIndex = 1;
             // 
             // btnSaveFile
@@ -99,13 +101,17 @@ namespace DF_LicenseGenerator
             this.btnSaveFile.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnSaveFile.FlatAppearance.BorderSize = 0;
             this.btnSaveFile.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSaveFile.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            this.btnSaveFile.Font = new System.Drawing.Font("Tahoma", 9.5F, System.Drawing.FontStyle.Bold);
             this.btnSaveFile.ForeColor = System.Drawing.Color.White;
-            this.btnSaveFile.Location = new System.Drawing.Point(24, 432);
+            this.btnSaveFile.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnSaveFile.Location = new System.Drawing.Point(24, 415);
             this.btnSaveFile.Name = "btnSaveFile";
-            this.btnSaveFile.Size = new System.Drawing.Size(200, 36);
+            this.btnSaveFile.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
+            this.btnSaveFile.Size = new System.Drawing.Size(311, 40);
             this.btnSaveFile.TabIndex = 9;
-            this.btnSaveFile.Text = "حفظ كملف (license.lic)";
+            this.btnSaveFile.Text = "حفظ كملف ترخيص (license.lic)";
+            this.btnSaveFile.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnSaveFile.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnSaveFile.UseVisualStyleBackColor = false;
             this.btnSaveFile.Click += new System.EventHandler(this.btnSaveFile_Click);
             // 
@@ -115,38 +121,42 @@ namespace DF_LicenseGenerator
             this.btnCopyKey.Cursor = System.Windows.Forms.Cursors.Hand;
             this.btnCopyKey.FlatAppearance.BorderSize = 0;
             this.btnCopyKey.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnCopyKey.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            this.btnCopyKey.Font = new System.Drawing.Font("Tahoma", 9.5F, System.Drawing.FontStyle.Bold);
             this.btnCopyKey.ForeColor = System.Drawing.Color.White;
-            this.btnCopyKey.Location = new System.Drawing.Point(230, 432);
+            this.btnCopyKey.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnCopyKey.Location = new System.Drawing.Point(345, 415);
             this.btnCopyKey.Name = "btnCopyKey";
-            this.btnCopyKey.Size = new System.Drawing.Size(180, 36);
+            this.btnCopyKey.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
+            this.btnCopyKey.Size = new System.Drawing.Size(311, 40);
             this.btnCopyKey.TabIndex = 8;
-            this.btnCopyKey.Text = "نسخ كود الترخيص";
+            this.btnCopyKey.Text = "نسخ كود الترخيص للحافظة";
+            this.btnCopyKey.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnCopyKey.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnCopyKey.UseVisualStyleBackColor = false;
             this.btnCopyKey.Click += new System.EventHandler(this.btnCopyKey_Click);
             // 
             // txtGeneratedKey
             // 
             this.txtGeneratedKey.BackColor = System.Drawing.Color.White;
-            this.txtGeneratedKey.Font = new System.Drawing.Font("Consolas", 9F);
-            this.txtGeneratedKey.Location = new System.Drawing.Point(24, 320);
+            this.txtGeneratedKey.Font = new System.Drawing.Font("Consolas", 9.5F);
+            this.txtGeneratedKey.Location = new System.Drawing.Point(24, 288);
             this.txtGeneratedKey.Multiline = true;
             this.txtGeneratedKey.Name = "txtGeneratedKey";
             this.txtGeneratedKey.ReadOnly = true;
             this.txtGeneratedKey.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.txtGeneratedKey.Size = new System.Drawing.Size(552, 100);
+            this.txtGeneratedKey.Size = new System.Drawing.Size(632, 115);
             this.txtGeneratedKey.TabIndex = 7;
             // 
             // lblOutput
             // 
-            this.lblOutput.AutoSize = true;
             this.lblOutput.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.lblOutput.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(65)))), ((int)(((byte)(85)))));
-            this.lblOutput.Location = new System.Drawing.Point(445, 300);
+            this.lblOutput.Location = new System.Drawing.Point(24, 262);
             this.lblOutput.Name = "lblOutput";
-            this.lblOutput.Size = new System.Drawing.Size(134, 14);
+            this.lblOutput.Size = new System.Drawing.Size(632, 22);
             this.lblOutput.TabIndex = 6;
-            this.lblOutput.Text = "كود الترخيص الناتج:";
+            this.lblOutput.Text = "كود الترخيص الرقمي الناتج (جاهز للنسخ والإرسال للعميل):";
+            this.lblOutput.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // btnGenerate
             // 
@@ -156,11 +166,15 @@ namespace DF_LicenseGenerator
             this.btnGenerate.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnGenerate.Font = new System.Drawing.Font("Tahoma", 10.5F, System.Drawing.FontStyle.Bold);
             this.btnGenerate.ForeColor = System.Drawing.Color.White;
-            this.btnGenerate.Location = new System.Drawing.Point(24, 245);
+            this.btnGenerate.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
+            this.btnGenerate.Location = new System.Drawing.Point(24, 206);
             this.btnGenerate.Name = "btnGenerate";
-            this.btnGenerate.Size = new System.Drawing.Size(552, 42);
+            this.btnGenerate.Padding = new System.Windows.Forms.Padding(12, 0, 12, 0);
+            this.btnGenerate.Size = new System.Drawing.Size(632, 44);
             this.btnGenerate.TabIndex = 5;
-            this.btnGenerate.Text = "توليد كود وتوقيع الترخيص الرقمي";
+            this.btnGenerate.Text = "توليد وتوقيع كود الترخيص الرقمي";
+            this.btnGenerate.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnGenerate.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnGenerate.UseVisualStyleBackColor = false;
             this.btnGenerate.Click += new System.EventHandler(this.btnGenerate_Click);
             // 
@@ -173,18 +187,18 @@ namespace DF_LicenseGenerator
             this.grpOptions.Controls.Add(this.rdoPerpetual);
             this.grpOptions.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.grpOptions.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(41)))), ((int)(((byte)(59)))));
-            this.grpOptions.Location = new System.Drawing.Point(24, 128);
+            this.grpOptions.Location = new System.Drawing.Point(24, 96);
             this.grpOptions.Name = "grpOptions";
             this.grpOptions.Padding = new System.Windows.Forms.Padding(16, 12, 16, 12);
-            this.grpOptions.Size = new System.Drawing.Size(552, 100);
+            this.grpOptions.Size = new System.Drawing.Size(632, 96);
             this.grpOptions.TabIndex = 4;
             this.grpOptions.TabStop = false;
-            this.grpOptions.Text = "نوع وصلاحية الترخيص";
+            this.grpOptions.Text = " نوع وصلاحية الترخيص ";
             // 
             // nudDays
             // 
-            this.nudDays.Font = new System.Drawing.Font("Tahoma", 9.5F);
-            this.nudDays.Location = new System.Drawing.Point(260, 60);
+            this.nudDays.Font = new System.Drawing.Font("Tahoma", 9.5F, System.Drawing.FontStyle.Bold);
+            this.nudDays.Location = new System.Drawing.Point(255, 60);
             this.nudDays.Maximum = new decimal(new int[] {
             365,
             0,
@@ -196,7 +210,7 @@ namespace DF_LicenseGenerator
             0,
             0});
             this.nudDays.Name = "nudDays";
-            this.nudDays.Size = new System.Drawing.Size(70, 23);
+            this.nudDays.Size = new System.Drawing.Size(80, 23);
             this.nudDays.TabIndex = 3;
             this.nudDays.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             this.nudDays.Value = new decimal(new int[] {
@@ -207,35 +221,33 @@ namespace DF_LicenseGenerator
             // 
             // lblDays
             // 
-            this.lblDays.AutoSize = true;
             this.lblDays.Font = new System.Drawing.Font("Tahoma", 9F);
-            this.lblDays.Location = new System.Drawing.Point(335, 63);
+            this.lblDays.Location = new System.Drawing.Point(340, 62);
             this.lblDays.Name = "lblDays";
-            this.lblDays.Size = new System.Drawing.Size(67, 14);
+            this.lblDays.Size = new System.Drawing.Size(95, 20);
             this.lblDays.TabIndex = 2;
-            this.lblDays.Text = "عدد الأيام:";
+            this.lblDays.Text = "المدة بالأيام:";
+            this.lblDays.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // rdoTrial
             // 
-            this.rdoTrial.AutoSize = true;
             this.rdoTrial.Checked = true;
             this.rdoTrial.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.rdoTrial.Location = new System.Drawing.Point(408, 62);
+            this.rdoTrial.Location = new System.Drawing.Point(440, 58);
             this.rdoTrial.Name = "rdoTrial";
-            this.rdoTrial.Size = new System.Drawing.Size(126, 18);
+            this.rdoTrial.Size = new System.Drawing.Size(170, 24);
             this.rdoTrial.TabIndex = 1;
             this.rdoTrial.TabStop = true;
-            this.rdoTrial.Text = "نسخة تجريبية مؤقتة";
+            this.rdoTrial.Text = "نسخة تجريبية مؤقتة:";
             this.rdoTrial.UseVisualStyleBackColor = true;
             this.rdoTrial.CheckedChanged += new System.EventHandler(this.rdoTrial_CheckedChanged);
             // 
             // rdoPerpetual
             // 
-            this.rdoPerpetual.AutoSize = true;
             this.rdoPerpetual.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.rdoPerpetual.Location = new System.Drawing.Point(365, 28);
+            this.rdoPerpetual.Location = new System.Drawing.Point(390, 26);
             this.rdoPerpetual.Name = "rdoPerpetual";
-            this.rdoPerpetual.Size = new System.Drawing.Size(169, 18);
+            this.rdoPerpetual.Size = new System.Drawing.Size(220, 24);
             this.rdoPerpetual.TabIndex = 0;
             this.rdoPerpetual.Text = "نسخة مرخصة دائماً مدى الحياة";
             this.rdoPerpetual.UseVisualStyleBackColor = true;
@@ -244,53 +256,54 @@ namespace DF_LicenseGenerator
             // txtCustomerName
             // 
             this.txtCustomerName.Font = new System.Drawing.Font("Tahoma", 9.5F);
-            this.txtCustomerName.Location = new System.Drawing.Point(24, 88);
+            this.txtCustomerName.Location = new System.Drawing.Point(24, 54);
             this.txtCustomerName.Name = "txtCustomerName";
-            this.txtCustomerName.Size = new System.Drawing.Size(420, 23);
+            this.txtCustomerName.Size = new System.Drawing.Size(450, 23);
             this.txtCustomerName.TabIndex = 3;
             // 
             // lblCustomer
             // 
-            this.lblCustomer.AutoSize = true;
             this.lblCustomer.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.lblCustomer.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(65)))), ((int)(((byte)(85)))));
-            this.lblCustomer.Location = new System.Drawing.Point(450, 92);
+            this.lblCustomer.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(41)))), ((int)(((byte)(59)))));
+            this.lblCustomer.Location = new System.Drawing.Point(480, 56);
             this.lblCustomer.Name = "lblCustomer";
-            this.lblCustomer.Size = new System.Drawing.Size(129, 14);
+            this.lblCustomer.Size = new System.Drawing.Size(176, 22);
             this.lblCustomer.TabIndex = 2;
-            this.lblCustomer.Text = "اسم المنشأة/العميل:";
+            this.lblCustomer.Text = "اسم المنشأة / العميل:";
+            this.lblCustomer.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // txtMachineId
             // 
-            this.txtMachineId.Font = new System.Drawing.Font("Consolas", 11F, System.Drawing.FontStyle.Bold);
-            this.txtMachineId.Location = new System.Drawing.Point(24, 46);
+            this.txtMachineId.Font = new System.Drawing.Font("Consolas", 11.5F, System.Drawing.FontStyle.Bold);
+            this.txtMachineId.Location = new System.Drawing.Point(24, 16);
             this.txtMachineId.Name = "txtMachineId";
-            this.txtMachineId.Size = new System.Drawing.Size(420, 25);
+            this.txtMachineId.Size = new System.Drawing.Size(450, 25);
             this.txtMachineId.TabIndex = 1;
             this.txtMachineId.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             // 
             // lblMachineId
             // 
-            this.lblMachineId.AutoSize = true;
             this.lblMachineId.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
-            this.lblMachineId.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(65)))), ((int)(((byte)(85)))));
-            this.lblMachineId.Location = new System.Drawing.Point(450, 50);
+            this.lblMachineId.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(41)))), ((int)(((byte)(59)))));
+            this.lblMachineId.Location = new System.Drawing.Point(480, 18);
             this.lblMachineId.Name = "lblMachineId";
-            this.lblMachineId.Size = new System.Drawing.Size(130, 14);
+            this.lblMachineId.Size = new System.Drawing.Size(176, 22);
             this.lblMachineId.TabIndex = 0;
             this.lblMachineId.Text = "كود الجهاز (Machine ID):";
+            this.lblMachineId.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // frmKeyGen
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 14F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
-            this.ClientSize = new System.Drawing.Size(600, 560);
+            this.ClientSize = new System.Drawing.Size(680, 565);
             this.Controls.Add(this.pnlBody);
             this.Controls.Add(this.pnlHeader);
             this.Font = new System.Drawing.Font("Tahoma", 9F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
+            this.MinimumSize = new System.Drawing.Size(680, 565);
             this.Name = "frmKeyGen";
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.RightToLeftLayout = true;
@@ -298,11 +311,9 @@ namespace DF_LicenseGenerator
             this.Text = "مولد تراخيص نظام إدارة البصمة - خاص بالمطور";
             this.Load += new System.EventHandler(this.frmKeyGen_Load);
             this.pnlHeader.ResumeLayout(false);
-            this.pnlHeader.PerformLayout();
             this.pnlBody.ResumeLayout(false);
             this.pnlBody.PerformLayout();
             this.grpOptions.ResumeLayout(false);
-            this.grpOptions.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.nudDays)).EndInit();
             this.ResumeLayout(false);
 

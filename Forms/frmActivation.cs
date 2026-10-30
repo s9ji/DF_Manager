@@ -22,11 +22,11 @@ namespace DF_Manager.Forms
         {
             this.Icon = IconHelper.GetMainAppIcon();
 
-            // تعيين أيقونات الأزرار العصرية
-            btnCopyMachineId.Image = IconHelper.GetSelectAllIcon();
-            btnBrowseFile.Image = IconHelper.GetImportDatIcon();
-            btnActivate.Image = IconHelper.GetConnectIcon();
-            btnExit.Image = IconHelper.GetExitIcon();
+            // تعيين أيقونات الأزرار العصرية وضبط المحاذاة لمنع أي تداخل نهائياً
+            SetupButton(btnCopyMachineId, IconHelper.GetSelectAllIcon());
+            SetupButton(btnBrowseFile, IconHelper.GetImportDatIcon());
+            SetupButton(btnActivate, IconHelper.GetConnectIcon());
+            SetupButton(btnExit, IconHelper.GetExitIcon());
 
             // عرض كود الجهاز الفريد
             string machineId = HardwareHelper.GetMachineId();
@@ -39,6 +39,15 @@ namespace DF_Manager.Forms
                 lblStatus.Text = check.Message;
                 lblStatus.ForeColor = Color.FromArgb(220, 38, 38); // Red
             }
+        }
+
+        private void SetupButton(Button btn, Bitmap img)
+        {
+            if (btn == null) return;
+            btn.Image = img;
+            btn.ImageAlign = ContentAlignment.MiddleRight;
+            btn.TextAlign = ContentAlignment.MiddleCenter;
+            btn.TextImageRelation = TextImageRelation.ImageBeforeText;
         }
 
         private void btnCopyMachineId_Click(object sender, EventArgs e)

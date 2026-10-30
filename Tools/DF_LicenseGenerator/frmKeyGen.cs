@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -21,6 +22,67 @@ namespace DF_LicenseGenerator
         private void frmKeyGen_Load(object sender, EventArgs e)
         {
             txtCustomerName.Text = "شركة تجريبية";
+
+            // تعيين أيقونات عصرية بدون تداخل
+            SetupButton(btnGenerate, CreateIcon(18, g =>
+            {
+                // رمز المفتاح / الدرع
+                using (Pen pen = new Pen(Color.White, 2f))
+                {
+                    pen.StartCap = LineCap.Round;
+                    pen.EndCap = LineCap.Round;
+                    g.DrawEllipse(pen, 2, 2, 7, 7);
+                    g.DrawLine(pen, 9, 6, 16, 13);
+                    g.DrawLine(pen, 13, 10, 15, 8);
+                    g.DrawLine(pen, 15, 12, 17, 10);
+                }
+            }));
+
+            SetupButton(btnCopyKey, CreateIcon(18, g =>
+            {
+                // رمز النسخ / الحافظة
+                using (Pen pen = new Pen(Color.White, 1.8f))
+                {
+                    g.DrawRectangle(pen, 2, 5, 10, 11);
+                    g.DrawLine(pen, 5, 2, 15, 2);
+                    g.DrawLine(pen, 15, 2, 15, 12);
+                }
+            }));
+
+            SetupButton(btnSaveFile, CreateIcon(18, g =>
+            {
+                // رمز الحفظ / القرص
+                using (Pen pen = new Pen(Color.White, 1.8f))
+                {
+                    g.DrawRectangle(pen, 2, 2, 13, 13);
+                    g.DrawLine(pen, 5, 2, 5, 7);
+                    g.DrawLine(pen, 11, 2, 11, 7);
+                    g.DrawLine(pen, 5, 7, 11, 7);
+                }
+            }));
+        }
+
+        private void SetupButton(Button btn, Bitmap img)
+        {
+            if (btn == null) return;
+            btn.Image = img;
+            btn.ImageAlign = ContentAlignment.MiddleRight;
+            btn.TextAlign = ContentAlignment.MiddleCenter;
+            btn.TextImageRelation = TextImageRelation.ImageBeforeText;
+        }
+
+        private Bitmap CreateIcon(int size, Action<Graphics> drawAction)
+        {
+            Bitmap bmp = new Bitmap(size, size);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                g.Clear(Color.Transparent);
+                drawAction(g);
+            }
+            return bmp;
         }
 
         private void rdoTrial_CheckedChanged(object sender, EventArgs e)
