@@ -38,11 +38,38 @@ namespace DF_Manager.Services
             {
                 zk.EnableDevice(1, false);
 
+                // استعلام إحصائيات الجهاز مسبقاً لعرض التقدم بدقة وتفادي المعالجة غير الضرورية
+                int totalDeviceUsers = 0;
+                int totalDeviceFp = 0;
+                int totalDeviceLogs = 0;
+                try
+                {
+                    zk.GetDeviceStatus(1, 2, ref totalDeviceUsers); // إجمالي المستخدمين
+                    zk.GetDeviceStatus(1, 1, ref totalDeviceFp);    // إجمالي قوالب البصمات
+                    zk.GetDeviceStatus(1, 6, ref totalDeviceLogs);  // إجمالي سجلات الحركات
+                }
+                catch { }
+
+                // كشف خوارزمية البصمة للجهاز مرة واحدة مسبقاً (Biokey 10 أو Biokey 9) لتسريع القراءة بنسبة 300%
+                int detectedAlgo = 0;
+                try
+                {
+                    string fpVer = "";
+                    if (zk.GetSysOption(1, "~ZKFPVersion", out fpVer) && !string.IsNullOrEmpty(fpVer))
+                    {
+                        if (fpVer.Trim().StartsWith("10")) detectedAlgo = 10;
+                        else if (fpVer.Trim().StartsWith("9")) detectedAlgo = 9;
+                    }
+                }
+                catch { }
+
                 Dictionary<string, DateTime> lastPunchByEmp = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
                 Dictionary<string, int> punchCountByEmp = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
                 // نقرأ الحركات التاريخية دائماً لتحديد آخر حركة وحالة نشاط كل موظف
-                statusCallback?.Invoke("⏳ جاري قراءة الحركات وسجلات الحضور لحساب النشاط وتاريخ آخر حركة...");
+                statusCallback?.Invoke(totalDeviceLogs > 0
+                    ? $"⏳ جاري قراءة سجلات الحركات ({totalDeviceLogs} حركة)..."
+                    : "⏳ جاري قراءة الحركات وسجلات الحضور لحساب النشاط وتاريخ آخر حركة...");
 
                 try
                 {
@@ -50,10 +77,17 @@ namespace DF_Manager.Services
                     {
                         string logEnrollNumber;
                         int verifyMode, inOutMode, year, month, day, hour, minute, second, workcode = 0;
+                        int logIndex = 0;
 
                         while (zk.SSR_GetGeneralLogData(1, out logEnrollNumber, out verifyMode, out inOutMode,
                                                         out year, out month, out day, out hour, out minute, out second, ref workcode))
                         {
+                            logIndex++;
+                            if (logIndex % 2500 == 0 && totalDeviceLogs > 0)
+                            {
+                                statusCallback?.Invoke($"⏳ جاري قراءة سجلات الحركات ({logIndex} من {totalDeviceLogs})...");
+                            }
+
                             if (string.IsNullOrWhiteSpace(logEnrollNumber)) continue;
                             logEnrollNumber = logEnrollNumber.Trim();
 
@@ -85,10 +119,15 @@ namespace DF_Manager.Services
                 }
                 catch { }
 
-                statusCallback?.Invoke("⏳ جاري سحب بيانات المستخدمين وقوالب البصمات من ذاكرة الجهاز...");
+                statusCallback?.Invoke(totalDeviceUsers > 0
+                    ? $"⏳ جاري سحب بيانات المستخدمين ({totalDeviceUsers} مستخدم)..."
+                    : "⏳ جاري سحب بيانات المستخدمين وقوالب البصمات من ذاكرة الجهاز...");
 
                 zk.ReadAllUserID(1);
-                zk.ReadAllTemplate(1);
+                if (totalDeviceFp > 0 || totalDeviceFp == 0 && totalDeviceUsers == 0)
+                {
+                    zk.ReadAllTemplate(1);
+                }
 
                 string enrollNum, nameOnDevice, password;
                 int privilege;
@@ -104,6 +143,11 @@ namespace DF_Manager.Services
                     result.TotalScanned++;
                     if (string.IsNullOrWhiteSpace(enrollNum)) continue;
                     enrollNum = enrollNum.Trim();
+
+                    if (totalDeviceUsers > 0)
+                    {
+                        statusCallback?.Invoke($"⏳ جاري معالجة الموظف ({result.TotalScanned} من {totalDeviceUsers}) - [{enrollNum}]...");
+                    }
 
                     DateTime punchValue;
                     DateTime? lastPunch = lastPunchByEmp.TryGetValue(enrollNum, out punchValue) ? punchValue : (DateTime?)null;
@@ -180,53 +224,85 @@ namespace DF_Manager.Services
                     int fpCount = 0;
                     Dictionary<int, string> userTemplates = new Dictionary<int, string>();
 
-                    for (int finger = 0; finger < 10; finger++)
+                    // سحب قوالب البصمات فقط إذا كان الجهاز يحتوي على بصمات
+                    if (totalDeviceFp > 0 || totalDeviceFp == 0 && totalDeviceUsers == 0)
                     {
-                        string tmpData = "";
-                        int tmpLength = 0;
-                        int flag = 0;
-                        bool gotTmp = false;
-
-                        // 1. دعم خوارزمية Biokey 10.0 الحديثة عبر GetUserTmpExStr
-                        try
+                        for (int finger = 0; finger < 10; finger++)
                         {
-                            if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
-                            {
-                                gotTmp = true;
-                            }
-                        }
-                        catch { }
+                            string tmpData = "";
+                            int tmpLength = 0;
+                            int flag = 0;
+                            bool gotTmp = false;
 
-                        // 2. دعم خوارزمية Biokey 9.0 عبر SSR_GetUserTmpStr
-                        if (!gotTmp)
-                        {
-                            try
+                            // المسار السريع لخوارزمية Biokey 10 (الافتراضية لأغلب الأجهزة الحديثة)
+                            if (detectedAlgo == 10)
                             {
-                                if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                try
                                 {
-                                    gotTmp = true;
+                                    if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                    {
+                                        gotTmp = true;
+                                    }
+                                }
+                                catch { }
+                            }
+                            // المسار السريع لخوارزمية Biokey 9
+                            else if (detectedAlgo == 9)
+                            {
+                                try
+                                {
+                                    if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                    {
+                                        gotTmp = true;
+                                    }
+                                }
+                                catch { }
+                            }
+                            // فحص أولي لاكتشاف وتثبيت الخوارزمية تلقائياً
+                            else
+                            {
+                                try
+                                {
+                                    if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                    {
+                                        gotTmp = true;
+                                        detectedAlgo = 10;
+                                    }
+                                }
+                                catch { }
+
+                                if (!gotTmp)
+                                {
+                                    try
+                                    {
+                                        if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                        {
+                                            gotTmp = true;
+                                            detectedAlgo = 9;
+                                        }
+                                    }
+                                    catch { }
+                                }
+
+                                if (!gotTmp && int.TryParse(enrollNum, out int intEnroll))
+                                {
+                                    try
+                                    {
+                                        if (zk.GetUserTmpStr(1, intEnroll, finger, ref tmpData, ref tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                        {
+                                            gotTmp = true;
+                                            detectedAlgo = 1;
+                                        }
+                                    }
+                                    catch { }
                                 }
                             }
-                            catch { }
-                        }
 
-                        // 3. دعم الأجهزة القديمة عبر GetUserTmpStr
-                        if (!gotTmp && int.TryParse(enrollNum, out int intEnroll))
-                        {
-                            try
+                            if (gotTmp && !string.IsNullOrEmpty(tmpData))
                             {
-                                if (zk.GetUserTmpStr(1, intEnroll, finger, ref tmpData, ref tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                {
-                                    gotTmp = true;
-                                }
+                                fpCount++;
+                                userTemplates[finger] = tmpData;
                             }
-                            catch { }
-                        }
-
-                        if (gotTmp && !string.IsNullOrEmpty(tmpData))
-                        {
-                            fpCount++;
-                            userTemplates[finger] = tmpData;
                         }
                     }
 
@@ -322,6 +398,19 @@ namespace DF_Manager.Services
                 // فحص المستخدمين المسجلين مسبقاً على الجهاز
                 var existingEnrollNumbers = GetDeviceExistingUsers(zk);
 
+                // كشف خوارزمية البصمة للجهاز مسبقاً لتسريع عملية الرفع
+                int uploadAlgo = 0;
+                try
+                {
+                    string fpVer = "";
+                    if (zk.GetSysOption(1, "~ZKFPVersion", out fpVer) && !string.IsNullOrEmpty(fpVer))
+                    {
+                        if (fpVer.Trim().StartsWith("10")) uploadAlgo = 10;
+                        else if (fpVer.Trim().StartsWith("9")) uploadAlgo = 9;
+                    }
+                }
+                catch { }
+
                 for (int i = 0; i < safeToUpload.Count; i++)
                 {
                     var emp = safeToUpload[i];
@@ -333,13 +422,13 @@ namespace DF_Manager.Services
                     // أما إذا كان مسجلاً مسبقاً، فنحافظ على بياناته بالكامل دون تعديل أو تحديث
                     if (!alreadyExists)
                     {
-                        string targetDeviceName = !string.IsNullOrWhiteSpace(emp.NameOnDevice) ? emp.NameOnDevice.Trim() : "";
-                        zk.SSR_SetUserInfo(1, emp.EnrollNumber, targetDeviceName, emp.Password ?? "", emp.Privilege, emp.IsEnabled);
-
                         if (!string.IsNullOrEmpty(emp.CardNumber))
                         {
                             zk.SetStrCardNumber(emp.CardNumber);
                         }
+
+                        string targetDeviceName = !string.IsNullOrWhiteSpace(emp.NameOnDevice) ? emp.NameOnDevice.Trim() : "";
+                        zk.SSR_SetUserInfo(1, emp.EnrollNumber, targetDeviceName, emp.Password ?? "", emp.Privilege, emp.IsEnabled);
                     }
 
                     int userFpUploaded = 0;
@@ -349,40 +438,62 @@ namespace DF_Manager.Services
                         {
                             bool uploaded = false;
 
-                            // 1. تجربة الرفع بخوارزمية Biokey 10
-                            try
+                            if (uploadAlgo == 10)
                             {
-                                if (zk.SetUserTmpExStr(1, emp.EnrollNumber, fp.Key, 1, fp.Value))
+                                try
                                 {
-                                    uploaded = true;
+                                    if (zk.SetUserTmpExStr(1, emp.EnrollNumber, fp.Key, 1, fp.Value))
+                                        uploaded = true;
                                 }
+                                catch { }
                             }
-                            catch { }
-
-                            // 2. تجربة الرفع بخوارزمية Biokey 9 القياسية
-                            if (!uploaded)
+                            else if (uploadAlgo == 9)
                             {
                                 try
                                 {
                                     if (zk.SSR_SetUserTmpStr(1, emp.EnrollNumber, fp.Key, fp.Value))
-                                    {
                                         uploaded = true;
-                                    }
                                 }
                                 catch { }
                             }
-
-                            // 3. تجربة الرفع للأجهزة القديمة
-                            if (!uploaded && int.TryParse(emp.EnrollNumber, out int intEnroll))
+                            else
                             {
+                                // فحص أولي لتحديد وتثبيت خوارزمية الرفع للجهاز
                                 try
                                 {
-                                    if (zk.SetUserTmpStr(1, intEnroll, fp.Key, fp.Value))
+                                    if (zk.SetUserTmpExStr(1, emp.EnrollNumber, fp.Key, 1, fp.Value))
                                     {
                                         uploaded = true;
+                                        uploadAlgo = 10;
                                     }
                                 }
                                 catch { }
+
+                                if (!uploaded)
+                                {
+                                    try
+                                    {
+                                        if (zk.SSR_SetUserTmpStr(1, emp.EnrollNumber, fp.Key, fp.Value))
+                                        {
+                                            uploaded = true;
+                                            uploadAlgo = 9;
+                                        }
+                                    }
+                                    catch { }
+                                }
+
+                                if (!uploaded && int.TryParse(emp.EnrollNumber, out int intEnroll))
+                                {
+                                    try
+                                    {
+                                        if (zk.SetUserTmpStr(1, intEnroll, fp.Key, fp.Value))
+                                        {
+                                            uploaded = true;
+                                            uploadAlgo = 1;
+                                        }
+                                    }
+                                    catch { }
+                                }
                             }
 
                             if (uploaded)

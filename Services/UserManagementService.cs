@@ -21,8 +21,30 @@ namespace DF_Manager.Services
             {
                 zk.EnableDevice(1, false);
 
+                int totalFpCount = 0;
+                try
+                {
+                    zk.GetDeviceStatus(1, 1, ref totalFpCount); // عدد البصمات في الجهاز
+                }
+                catch { }
+
+                int detectedAlgo = 0;
+                try
+                {
+                    string fpVer = "";
+                    if (zk.GetSysOption(1, "~ZKFPVersion", out fpVer) && !string.IsNullOrEmpty(fpVer))
+                    {
+                        if (fpVer.Trim().StartsWith("10")) detectedAlgo = 10;
+                        else if (fpVer.Trim().StartsWith("9")) detectedAlgo = 9;
+                    }
+                }
+                catch { }
+
                 zk.ReadAllUserID(1);
-                zk.ReadAllTemplate(1);
+                if (totalFpCount > 0)
+                {
+                    zk.ReadAllTemplate(1);
+                }
 
                 string enrollNum, name, password;
                 int privilege;
@@ -37,49 +59,76 @@ namespace DF_Manager.Services
                     zk.GetStrCardNumber(out card);
 
                     int fpCount = 0;
-                    for (int finger = 0; finger < 10; finger++)
+                    if (totalFpCount > 0)
                     {
-                        string tmpData = "";
-                        int tmpLength = 0;
-                        int flag = 0;
-                        bool gotTmp = false;
-
-                        try
+                        for (int finger = 0; finger < 10; finger++)
                         {
-                            if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
-                            {
-                                gotTmp = true;
-                            }
-                        }
-                        catch { }
+                            string tmpData = "";
+                            int tmpLength = 0;
+                            int flag = 0;
+                            bool gotTmp = false;
 
-                        if (!gotTmp)
-                        {
-                            try
+                            if (detectedAlgo == 10)
                             {
-                                if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                try
                                 {
-                                    gotTmp = true;
+                                    if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                        gotTmp = true;
+                                }
+                                catch { }
+                            }
+                            else if (detectedAlgo == 9)
+                            {
+                                try
+                                {
+                                    if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                        gotTmp = true;
+                                }
+                                catch { }
+                            }
+                            else
+                            {
+                                try
+                                {
+                                    if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                    {
+                                        gotTmp = true;
+                                        detectedAlgo = 10;
+                                    }
+                                }
+                                catch { }
+
+                                if (!gotTmp)
+                                {
+                                    try
+                                    {
+                                        if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                        {
+                                            gotTmp = true;
+                                            detectedAlgo = 9;
+                                        }
+                                    }
+                                    catch { }
+                                }
+
+                                if (!gotTmp && int.TryParse(enrollNum, out int intEnroll))
+                                {
+                                    try
+                                    {
+                                        if (zk.GetUserTmpStr(1, intEnroll, finger, ref tmpData, ref tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                        {
+                                            gotTmp = true;
+                                            detectedAlgo = 1;
+                                        }
+                                    }
+                                    catch { }
                                 }
                             }
-                            catch { }
-                        }
 
-                        if (!gotTmp && int.TryParse(enrollNum, out int intEnroll))
-                        {
-                            try
+                            if (gotTmp && !string.IsNullOrEmpty(tmpData))
                             {
-                                if (zk.GetUserTmpStr(1, intEnroll, finger, ref tmpData, ref tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                {
-                                    gotTmp = true;
-                                }
+                                fpCount++;
                             }
-                            catch { }
-                        }
-
-                        if (gotTmp && !string.IsNullOrEmpty(tmpData))
-                        {
-                            fpCount++;
                         }
                     }
 
