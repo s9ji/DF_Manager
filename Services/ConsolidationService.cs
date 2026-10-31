@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.ExceptionServices;
+using System.Security;
 using ClosedXML.Excel;
 using DF_Manager.Models;
 using zkemkeeper;
@@ -13,11 +15,22 @@ namespace DF_Manager.Services
     /// </summary>
     public class ConsolidationService
     {
+        private class RawUserInfo
+        {
+            public string EnrollNum { get; set; }
+            public string Name { get; set; }
+            public string Password { get; set; }
+            public int Privilege { get; set; }
+            public bool Enabled { get; set; }
+        }
+
         #region 1. قراءة وفحص الجهاز وفرز الخاملين
 
         /// <summary>
         /// فحص وقراءة مستخدمي الجهاز وتطبيق شروط خمول البصمات ومطابقة الأسماء مع قاعدة بيانات HR
         /// </summary>
+        [HandleProcessCorruptedStateExceptions]
+        [SecurityCritical]
         public ConsolidationScanResult ScanDeviceEmployees(CZKEMClass zk, ConsolidationFilterOptions options, Action<string> statusCallback = null)
         {
             var result = new ConsolidationScanResult();
@@ -63,97 +76,144 @@ namespace DF_Manager.Services
                 }
                 catch { }
 
-                Dictionary<string, DateTime> lastPunchByEmp = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
-                Dictionary<string, int> punchCountByEmp = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-                // نقرأ الحركات التاريخية دائماً لتحديد آخر حركة وحالة نشاط كل موظف
-                statusCallback?.Invoke(totalDeviceLogs > 0
-                    ? $"⏳ جاري قراءة سجلات الحركات ({totalDeviceLogs} حركة)..."
-                    : "⏳ جاري قراءة الحركات وسجلات الحضور لحساب النشاط وتاريخ آخر حركة...");
-
-                try
-                {
-                    if (zk.ReadGeneralLogData(1))
-                    {
-                        string logEnrollNumber;
-                        int verifyMode, inOutMode, year, month, day, hour, minute, second, workcode = 0;
-                        int logIndex = 0;
-
-                        while (zk.SSR_GetGeneralLogData(1, out logEnrollNumber, out verifyMode, out inOutMode,
-                                                        out year, out month, out day, out hour, out minute, out second, ref workcode))
-                        {
-                            logIndex++;
-                            if (logIndex % 2500 == 0 && totalDeviceLogs > 0)
-                            {
-                                statusCallback?.Invoke($"⏳ جاري قراءة سجلات الحركات ({logIndex} من {totalDeviceLogs})...");
-                            }
-
-                            if (string.IsNullOrWhiteSpace(logEnrollNumber)) continue;
-                            logEnrollNumber = logEnrollNumber.Trim();
-
-                            DateTime punchDate;
-                            try
-                            {
-                                punchDate = new DateTime(year, month, day, hour, minute, second);
-                            }
-                            catch
-                            {
-                                continue;
-                            }
-
-                            DateTime previousPunch;
-                            if (lastPunchByEmp.TryGetValue(logEnrollNumber, out previousPunch))
-                            {
-                                if (punchDate > previousPunch)
-                                    lastPunchByEmp[logEnrollNumber] = punchDate;
-
-                                punchCountByEmp[logEnrollNumber]++;
-                            }
-                            else
-                            {
-                                lastPunchByEmp.Add(logEnrollNumber, punchDate);
-                                punchCountByEmp.Add(logEnrollNumber, 1);
-                            }
-                        }
-                    }
-                }
-                catch { }
-
+                // الخطوة 1: قراءة بيانات المستخدمين وقوالب البصمات أولاً من ذاكرة الجهاز
                 statusCallback?.Invoke(totalDeviceUsers > 0
                     ? $"⏳ جاري سحب بيانات المستخدمين ({totalDeviceUsers} مستخدم)..."
                     : "⏳ جاري سحب بيانات المستخدمين وقوالب البصمات من ذاكرة الجهاز...");
 
                 zk.ReadAllUserID(1);
-                if (totalDeviceFp > 0 || totalDeviceFp == 0 && totalDeviceUsers == 0)
+                if (totalDeviceFp > 0 || (totalDeviceFp == 0 && totalDeviceUsers == 0))
                 {
                     zk.ReadAllTemplate(1);
                 }
+
+                var rawUsers = new List<RawUserInfo>();
+                var seenEnrolls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 string enrollNum, nameOnDevice, password;
                 int privilege;
                 bool enabled;
 
+                // 1.1 قراءة المستخدمين بالدالة الحديثة (SSR)
+                while (zk.SSR_GetAllUserInfo(1, out enrollNum, out nameOnDevice, out password, out privilege, out enabled))
+                {
+                    if (string.IsNullOrWhiteSpace(enrollNum)) continue;
+                    string cEnroll = enrollNum.Trim();
+                    if (seenEnrolls.Add(cEnroll))
+                    {
+                        rawUsers.Add(new RawUserInfo
+                        {
+                            EnrollNum = cEnroll,
+                            Name = nameOnDevice?.Trim().Trim('\0', ' ') ?? "",
+                            Password = password,
+                            Privilege = privilege,
+                            Enabled = enabled
+                        });
+                    }
+                }
+
+                // 1.2 فحص تكميلي بالدالة التقليدية (Legacy) لضمان جلب 100% من المستخدمين دون استثناء
+                if (totalDeviceUsers == 0 || rawUsers.Count < totalDeviceUsers)
+                {
+                    int dwEnrollNumber = 0;
+                    string sName = "", sPassword = "";
+                    int iPrivilege = 0;
+                    bool bEnabled = false;
+
+                    while (zk.GetAllUserInfo(1, ref dwEnrollNumber, ref sName, ref sPassword, ref iPrivilege, ref bEnabled))
+                    {
+                        string cEnroll = dwEnrollNumber.ToString();
+                        if (seenEnrolls.Add(cEnroll))
+                        {
+                            rawUsers.Add(new RawUserInfo
+                            {
+                                EnrollNum = cEnroll,
+                                Name = sName?.Trim().Trim('\0', ' ') ?? "",
+                                Password = sPassword,
+                                Privilege = iPrivilege,
+                                Enabled = bEnabled
+                            });
+                        }
+                    }
+                }
+
+                // الخطوة 2: قراءة الحركات وسجلات الحضور لتحديد آخر حركة وحالة النشاط (فقط إذا كانت الحركات > 0)
+                Dictionary<string, DateTime> lastPunchByEmp = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+                Dictionary<string, int> punchCountByEmp = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+                if (totalDeviceLogs > 0)
+                {
+                    statusCallback?.Invoke($"⏳ جاري قراءة سجلات الحركات ({totalDeviceLogs} حركة)...");
+                    try
+                    {
+                        if (zk.ReadGeneralLogData(1))
+                        {
+                            string logEnrollNumber;
+                            int verifyMode, inOutMode, year, month, day, hour, minute, second, workcode = 0;
+                            int logIndex = 0;
+
+                            while (zk.SSR_GetGeneralLogData(1, out logEnrollNumber, out verifyMode, out inOutMode,
+                                                            out year, out month, out day, out hour, out minute, out second, ref workcode))
+                            {
+                                logIndex++;
+                                if (logIndex % 2500 == 0)
+                                {
+                                    statusCallback?.Invoke($"⏳ جاري قراءة سجلات الحركات ({logIndex} من {totalDeviceLogs})...");
+                                }
+
+                                if (string.IsNullOrWhiteSpace(logEnrollNumber)) continue;
+                                logEnrollNumber = logEnrollNumber.Trim();
+
+                                DateTime punchDate;
+                                try
+                                {
+                                    punchDate = new DateTime(year, month, day, hour, minute, second);
+                                }
+                                catch { continue; }
+
+                                DateTime previousPunch;
+                                if (lastPunchByEmp.TryGetValue(logEnrollNumber, out previousPunch))
+                                {
+                                    if (punchDate > previousPunch)
+                                        lastPunchByEmp[logEnrollNumber] = punchDate;
+
+                                    punchCountByEmp[logEnrollNumber]++;
+                                }
+                                else
+                                {
+                                    lastPunchByEmp.Add(logEnrollNumber, punchDate);
+                                    punchCountByEmp.Add(logEnrollNumber, 1);
+                                }
+                            }
+                        }
+                    }
+                    catch { }
+                }
+
+                // الخطوة 3: معالجة قوالب البصمات وتطبيق شروط الفرز
                 DateTime today = DateTime.Now.Date;
                 DateTime cutoffDate = today.AddDays(-options.InactiveDays);
                 DateTime rangeStart = options.DateFrom.Date;
                 DateTime rangeEnd = options.DateTo.Date;
 
-                while (zk.SSR_GetAllUserInfo(1, out enrollNum, out nameOnDevice, out password, out privilege, out enabled))
+                int userIndex = 0;
+                foreach (var user in rawUsers)
                 {
+                    userIndex++;
                     result.TotalScanned++;
-                    if (string.IsNullOrWhiteSpace(enrollNum)) continue;
-                    enrollNum = enrollNum.Trim();
 
-                    if (totalDeviceUsers > 0)
+                    if (rawUsers.Count > 0)
                     {
-                        statusCallback?.Invoke($"⏳ جاري معالجة الموظف ({result.TotalScanned} من {totalDeviceUsers}) - [{enrollNum}]...");
+                        statusCallback?.Invoke($"⏳ جاري معالجة الموظف ({userIndex} من {rawUsers.Count}) - [{user.EnrollNum}]...");
                     }
 
                     DateTime punchValue;
-                    DateTime? lastPunch = lastPunchByEmp.TryGetValue(enrollNum, out punchValue) ? punchValue : (DateTime?)null;
+                    DateTime? lastPunch = lastPunchByEmp.TryGetValue(user.EnrollNum, out punchValue) 
+                        ? punchValue 
+                        : (DateTime?)null;
 
-                    int punchCount;
-                    if (!punchCountByEmp.TryGetValue(enrollNum, out punchCount)) punchCount = 0;
+                    int punchCount = 0;
+                    punchCountByEmp.TryGetValue(user.EnrollNum, out punchCount);
 
                     bool isCandidate = false;
                     string statusDisplay = "";
@@ -209,13 +269,13 @@ namespace DF_Manager.Services
                     if (!isCandidate) continue;
 
                     string cardNumber = "";
-                    zk.GetStrCardNumber(out cardNumber);
+                    try { zk.GetStrCardNumber(out cardNumber); } catch { }
 
                     string officialName = "غير مسجل بنظام الموارد البشرية";
                     bool existsInHr = false;
 
-                    string hrName;
-                    if (hrLookup.TryGetValue(enrollNum, out hrName))
+                    string hrName = AttendanceService.FindNameInLookup(hrLookup, user.EnrollNum);
+                    if (!string.IsNullOrEmpty(hrName))
                     {
                         officialName = hrName;
                         existsInHr = true;
@@ -224,8 +284,8 @@ namespace DF_Manager.Services
                     int fpCount = 0;
                     Dictionary<int, string> userTemplates = new Dictionary<int, string>();
 
-                    // سحب قوالب البصمات فقط إذا كان الجهاز يحتوي على بصمات
-                    if (totalDeviceFp > 0 || totalDeviceFp == 0 && totalDeviceUsers == 0)
+                    // سحب قوالب البصمات للموظف فقط إذا كان الجهاز يحتوي على بصمات
+                    if (totalDeviceFp > 0 || (totalDeviceFp == 0 && totalDeviceUsers == 0))
                     {
                         for (int finger = 0; finger < 10; finger++)
                         {
@@ -234,12 +294,12 @@ namespace DF_Manager.Services
                             int flag = 0;
                             bool gotTmp = false;
 
-                            // المسار السريع لخوارزمية Biokey 10 (الافتراضية لأغلب الأجهزة الحديثة)
+                            // المسار السريع لخوارزمية Biokey 10
                             if (detectedAlgo == 10)
                             {
                                 try
                                 {
-                                    if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                    if (zk.GetUserTmpExStr(1, user.EnrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
                                     {
                                         gotTmp = true;
                                     }
@@ -251,7 +311,7 @@ namespace DF_Manager.Services
                             {
                                 try
                                 {
-                                    if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                    if (zk.SSR_GetUserTmpStr(1, user.EnrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
                                     {
                                         gotTmp = true;
                                     }
@@ -263,7 +323,7 @@ namespace DF_Manager.Services
                             {
                                 try
                                 {
-                                    if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                    if (zk.GetUserTmpExStr(1, user.EnrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
                                     {
                                         gotTmp = true;
                                         detectedAlgo = 10;
@@ -275,7 +335,7 @@ namespace DF_Manager.Services
                                 {
                                     try
                                     {
-                                        if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                        if (zk.SSR_GetUserTmpStr(1, user.EnrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
                                         {
                                             gotTmp = true;
                                             detectedAlgo = 9;
@@ -284,7 +344,7 @@ namespace DF_Manager.Services
                                     catch { }
                                 }
 
-                                if (!gotTmp && int.TryParse(enrollNum, out int intEnroll))
+                                if (!gotTmp && int.TryParse(user.EnrollNum, out int intEnroll))
                                 {
                                     try
                                     {
@@ -309,12 +369,12 @@ namespace DF_Manager.Services
                     result.Employees.Add(new DeviceEmployeeModel
                     {
                         IsSelected = false,
-                        EnrollNumber = enrollNum,
-                        NameOnDevice = nameOnDevice?.Trim() ?? "",
+                        EnrollNumber = user.EnrollNum,
+                        NameOnDevice = user.Name,
                         EmployeeName = officialName,
-                        Privilege = privilege,
-                        Password = password,
-                        IsEnabled = enabled,
+                        Privilege = user.Privilege,
+                        Password = user.Password,
+                        IsEnabled = user.Enabled,
                         CardNumber = cardNumber,
                         ExistsInHR = existsInHr,
                         FingerprintCount = fpCount,

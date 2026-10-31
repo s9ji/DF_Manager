@@ -301,9 +301,9 @@ namespace DF_Manager
             var options = new ConsolidationFilterOptions
             {
                 ShowAllUsers = chkShowAllUsers.Checked,
-                FilterByDays = rdoDays.Checked,
+                FilterByDays = !chkShowAllUsers.Checked && rdoDays.Checked,
                 InactiveDays = (int)nudDays.Value,
-                FilterByDateRange = rdoDateRange.Checked,
+                FilterByDateRange = !chkShowAllUsers.Checked && rdoDateRange.Checked,
                 DateFrom = dtpFilterFrom.Value.Date,
                 DateTo = dtpFilterTo.Value.Date
             };
