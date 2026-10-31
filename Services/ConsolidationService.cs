@@ -15,15 +15,6 @@ namespace DF_Manager.Services
     /// </summary>
     public class ConsolidationService
     {
-        private class RawUserInfo
-        {
-            public string EnrollNum { get; set; }
-            public string Name { get; set; }
-            public string Password { get; set; }
-            public int Privilege { get; set; }
-            public bool Enabled { get; set; }
-        }
-
         #region 1. قراءة وفحص الجهاز وفرز الخاملين
 
         /// <summary>
@@ -76,10 +67,10 @@ namespace DF_Manager.Services
                 }
                 catch { }
 
-                // الخطوة 1: قراءة بيانات المستخدمين وقوالب البصمات أولاً من ذاكرة الجهاز
+                // الخطوة 1: قراءة بيانات المستخدمين وقوالب البصمات فوراً إلى الذاكرة المحلية (أداء فائق السرعة)
                 statusCallback?.Invoke(totalDeviceUsers > 0
-                    ? $"⏳ جاري سحب بيانات المستخدمين ({totalDeviceUsers} مستخدم)..."
-                    : "⏳ جاري سحب بيانات المستخدمين وقوالب البصمات من ذاكرة الجهاز...");
+                    ? $"⏳ جاري سحب بيانات وقوالب المستخدمين ({totalDeviceUsers} مستخدم)..."
+                    : "⏳ جاري سحب بيانات وقوالب المستخدمين من ذاكرة الجهاز...");
 
                 zk.ReadAllUserID(1);
                 if (totalDeviceFp > 0 || (totalDeviceFp == 0 && totalDeviceUsers == 0))
@@ -87,33 +78,119 @@ namespace DF_Manager.Services
                     zk.ReadAllTemplate(1);
                 }
 
-                var rawUsers = new List<RawUserInfo>();
-                var seenEnrolls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
                 string enrollNum, nameOnDevice, password;
                 int privilege;
                 bool enabled;
+                var scannedEmployees = new List<DeviceEmployeeModel>();
+                var seenEnrolls = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-                // 1.1 قراءة المستخدمين بالدالة الحديثة (SSR)
+                // 1.1 سحب المستخدمين وقوالب البصمات مباشرة أثناء وجودها في ذاكرة الـ RAM
                 while (zk.SSR_GetAllUserInfo(1, out enrollNum, out nameOnDevice, out password, out privilege, out enabled))
                 {
                     if (string.IsNullOrWhiteSpace(enrollNum)) continue;
                     string cEnroll = enrollNum.Trim();
-                    if (seenEnrolls.Add(cEnroll))
+                    if (!seenEnrolls.Add(cEnroll)) continue;
+
+                    result.TotalScanned++;
+
+                    string cardNumber = "";
+                    zk.GetStrCardNumber(out cardNumber);
+
+                    string officialName = "غير مسجل بنظام الموارد البشرية";
+                    bool existsInHr = false;
+                    string hrName = AttendanceService.FindNameInLookup(hrLookup, cEnroll);
+                    if (!string.IsNullOrEmpty(hrName))
                     {
-                        rawUsers.Add(new RawUserInfo
-                        {
-                            EnrollNum = cEnroll,
-                            Name = nameOnDevice?.Trim().Trim('\0', ' ') ?? "",
-                            Password = password,
-                            Privilege = privilege,
-                            Enabled = enabled
-                        });
+                        officialName = hrName;
+                        existsInHr = true;
                     }
+
+                    int fpCount = 0;
+                    Dictionary<int, string> userTemplates = new Dictionary<int, string>();
+
+                    if (totalDeviceFp > 0 || (totalDeviceFp == 0 && totalDeviceUsers == 0))
+                    {
+                        for (int finger = 0; finger < 10; finger++)
+                        {
+                            string tmpData = "";
+                            int tmpLength = 0;
+                            int flag = 0;
+                            bool gotTmp = false;
+
+                            if (detectedAlgo == 10)
+                            {
+                                try
+                                {
+                                    if (zk.GetUserTmpExStr(1, cEnroll, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                        gotTmp = true;
+                                }
+                                catch { }
+                            }
+                            else if (detectedAlgo == 9)
+                            {
+                                try
+                                {
+                                    if (zk.SSR_GetUserTmpStr(1, cEnroll, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                        gotTmp = true;
+                                }
+                                catch { }
+                            }
+                            else
+                            {
+                                try
+                                {
+                                    if (zk.GetUserTmpExStr(1, cEnroll, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                    {
+                                        gotTmp = true;
+                                        detectedAlgo = 10;
+                                    }
+                                }
+                                catch { }
+
+                                if (!gotTmp)
+                                {
+                                    try
+                                    {
+                                        if (zk.SSR_GetUserTmpStr(1, cEnroll, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                        {
+                                            gotTmp = true;
+                                            detectedAlgo = 9;
+                                        }
+                                    }
+                                    catch { }
+                                }
+                            }
+
+                            if (gotTmp && !string.IsNullOrEmpty(tmpData))
+                            {
+                                fpCount++;
+                                userTemplates[finger] = tmpData;
+                            }
+                        }
+                    }
+
+                    scannedEmployees.Add(new DeviceEmployeeModel
+                    {
+                        IsSelected = false,
+                        EnrollNumber = cEnroll,
+                        NameOnDevice = nameOnDevice?.Trim().Trim('\0', ' ') ?? "",
+                        EmployeeName = officialName,
+                        Privilege = privilege,
+                        Password = password,
+                        IsEnabled = enabled,
+                        CardNumber = cardNumber,
+                        ExistsInHR = existsInHr,
+                        FingerprintCount = fpCount,
+                        PunchCountInPeriod = 0,
+                        LastPunchTime = null,
+                        IsActive = false,
+                        StatusText = "لم يبصم إطلاقاً",
+                        FingerprintTemplates = userTemplates
+                    });
                 }
 
-                // 1.2 فحص تكميلي بالدالة التقليدية (Legacy) لضمان جلب 100% من المستخدمين دون استثناء
-                if (totalDeviceUsers == 0 || rawUsers.Count < totalDeviceUsers)
+                // 1.2 فحص تكميلي للأجهزة القديمة إذا كان هناك مستخدمون لم تلتقطهم الدالة الحديثة
+                if (totalDeviceUsers > 0 && scannedEmployees.Count < totalDeviceUsers)
                 {
                     int dwEnrollNumber = 0;
                     string sName = "", sPassword = "";
@@ -123,21 +200,61 @@ namespace DF_Manager.Services
                     while (zk.GetAllUserInfo(1, ref dwEnrollNumber, ref sName, ref sPassword, ref iPrivilege, ref bEnabled))
                     {
                         string cEnroll = dwEnrollNumber.ToString();
-                        if (seenEnrolls.Add(cEnroll))
+                        if (!seenEnrolls.Add(cEnroll)) continue;
+
+                        result.TotalScanned++;
+                        string officialName = "غير مسجل بنظام الموارد البشرية";
+                        bool existsInHr = false;
+                        string hrName = AttendanceService.FindNameInLookup(hrLookup, cEnroll);
+                        if (!string.IsNullOrEmpty(hrName))
                         {
-                            rawUsers.Add(new RawUserInfo
-                            {
-                                EnrollNum = cEnroll,
-                                Name = sName?.Trim().Trim('\0', ' ') ?? "",
-                                Password = sPassword,
-                                Privilege = iPrivilege,
-                                Enabled = bEnabled
-                            });
+                            officialName = hrName;
+                            existsInHr = true;
                         }
+
+                        int fpCount = 0;
+                        Dictionary<int, string> userTemplates = new Dictionary<int, string>();
+
+                        if (totalDeviceFp > 0)
+                        {
+                            for (int finger = 0; finger < 10; finger++)
+                            {
+                                string tmpData = "";
+                                int tmpLength = 0;
+                                try
+                                {
+                                    if (zk.GetUserTmpStr(1, dwEnrollNumber, finger, ref tmpData, ref tmpLength) && !string.IsNullOrEmpty(tmpData))
+                                    {
+                                        fpCount++;
+                                        userTemplates[finger] = tmpData;
+                                    }
+                                }
+                                catch { }
+                            }
+                        }
+
+                        scannedEmployees.Add(new DeviceEmployeeModel
+                        {
+                            IsSelected = false,
+                            EnrollNumber = cEnroll,
+                            NameOnDevice = sName?.Trim().Trim('\0', ' ') ?? "",
+                            EmployeeName = officialName,
+                            Privilege = iPrivilege,
+                            Password = sPassword,
+                            IsEnabled = bEnabled,
+                            CardNumber = "",
+                            ExistsInHR = existsInHr,
+                            FingerprintCount = fpCount,
+                            PunchCountInPeriod = 0,
+                            LastPunchTime = null,
+                            IsActive = false,
+                            StatusText = "لم يبصم إطلاقاً",
+                            FingerprintTemplates = userTemplates
+                        });
                     }
                 }
 
-                // الخطوة 2: قراءة الحركات وسجلات الحضور لتحديد آخر حركة وحالة النشاط (فقط إذا كانت الحركات > 0)
+                // الخطوة 2: قراءة سجلات الحركات لتحديد آخر حركة وحالة النشاط (فقط إذا كانت الحركات > 0)
                 Dictionary<string, DateTime> lastPunchByEmp = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
                 Dictionary<string, int> punchCountByEmp = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
@@ -156,7 +273,7 @@ namespace DF_Manager.Services
                                                             out year, out month, out day, out hour, out minute, out second, ref workcode))
                             {
                                 logIndex++;
-                                if (logIndex % 2500 == 0)
+                                if (logIndex % 2500 == 0 && totalDeviceLogs > 0)
                                 {
                                     statusCallback?.Invoke($"⏳ جاري قراءة سجلات الحركات ({logIndex} من {totalDeviceLogs})...");
                                 }
@@ -190,200 +307,57 @@ namespace DF_Manager.Services
                     catch { }
                 }
 
-                // الخطوة 3: معالجة قوالب البصمات وتطبيق شروط الفرز
+                // الخطوة 3: مطابقة الحركات وتطبيق الفلترة في الذاكرة (سريعة جداً)
                 DateTime today = DateTime.Now.Date;
                 DateTime cutoffDate = today.AddDays(-options.InactiveDays);
                 DateTime rangeStart = options.DateFrom.Date;
                 DateTime rangeEnd = options.DateTo.Date;
 
-                int userIndex = 0;
-                foreach (var user in rawUsers)
+                foreach (var emp in scannedEmployees)
                 {
-                    userIndex++;
-                    result.TotalScanned++;
-
-                    if (rawUsers.Count > 0)
+                    DateTime punchValue;
+                    if (lastPunchByEmp.TryGetValue(emp.EnrollNumber, out punchValue))
                     {
-                        statusCallback?.Invoke($"⏳ جاري معالجة الموظف ({userIndex} من {rawUsers.Count}) - [{user.EnrollNum}]...");
+                        emp.LastPunchTime = punchValue;
+                        emp.PunchCountInPeriod = punchCountByEmp.TryGetValue(emp.EnrollNumber, out int pc) ? pc : 0;
+                        emp.IsActive = (today - punchValue.Date).Days < 30;
+
+                        int daysInactive = (today - punchValue.Date).Days;
+                        if (daysInactive == 0) emp.StatusText = "بصم اليوم";
+                        else if (daysInactive == 1) emp.StatusText = "بصم أمس";
+                        else emp.StatusText = $"منذ {daysInactive} يوم";
+                    }
+                    else
+                    {
+                        emp.LastPunchTime = null;
+                        emp.PunchCountInPeriod = 0;
+                        emp.IsActive = false;
+                        emp.StatusText = "لم يبصم إطلاقاً";
                     }
 
-                    DateTime punchValue;
-                    DateTime? lastPunch = lastPunchByEmp.TryGetValue(user.EnrollNum, out punchValue) 
-                        ? punchValue 
-                        : (DateTime?)null;
-
-                    int punchCount = 0;
-                    punchCountByEmp.TryGetValue(user.EnrollNum, out punchCount);
-
-                    bool isCandidate = false;
-                    string statusDisplay = "";
-
-                    // تطبيق منطق الفرز
+                    // تطبيق معايير الفلترة
                     if (options.ShowAllUsers)
                     {
-                        isCandidate = true;
-                        if (lastPunch == null)
-                        {
-                            statusDisplay = "لم يبصم إطلاقاً";
-                        }
-                        else
-                        {
-                            int daysInactive = (today - lastPunch.Value.Date).Days;
-                            if (daysInactive == 0) statusDisplay = "بصم اليوم";
-                            else if (daysInactive == 1) statusDisplay = "بصم أمس";
-                            else statusDisplay = $"منذ {daysInactive} يوم";
-                        }
+                        result.Employees.Add(emp);
                     }
                     else if (options.FilterByDays)
                     {
-                        if (lastPunch == null)
+                        if (emp.LastPunchTime == null || emp.LastPunchTime.Value.Date <= cutoffDate)
                         {
-                            isCandidate = true;
-                            statusDisplay = "لم يبصم إطلاقاً";
-                        }
-                        else if (lastPunch.Value.Date <= cutoffDate)
-                        {
-                            isCandidate = true;
-                            int daysInactive = (today - lastPunch.Value.Date).Days;
-                            statusDisplay = $"غير نشط منذ {daysInactive} يوم";
+                            result.Employees.Add(emp);
                         }
                         else
                         {
                             result.ActiveExcludedCount++;
-                            continue;
                         }
                     }
                     else // options.FilterByDateRange
                     {
-                        if (lastPunch != null && lastPunch.Value.Date >= rangeStart && lastPunch.Value.Date <= rangeEnd)
+                        if (emp.LastPunchTime != null && emp.LastPunchTime.Value.Date >= rangeStart && emp.LastPunchTime.Value.Date <= rangeEnd)
                         {
-                            isCandidate = true;
-                            statusDisplay = $"آخر حركة: {lastPunch.Value:yyyy/MM/dd}";
-                        }
-                        else
-                        {
-                            continue;
+                            result.Employees.Add(emp);
                         }
                     }
-
-                    if (!isCandidate) continue;
-
-                    string cardNumber = "";
-                    try { zk.GetStrCardNumber(out cardNumber); } catch { }
-
-                    string officialName = "غير مسجل بنظام الموارد البشرية";
-                    bool existsInHr = false;
-
-                    string hrName = AttendanceService.FindNameInLookup(hrLookup, user.EnrollNum);
-                    if (!string.IsNullOrEmpty(hrName))
-                    {
-                        officialName = hrName;
-                        existsInHr = true;
-                    }
-
-                    int fpCount = 0;
-                    Dictionary<int, string> userTemplates = new Dictionary<int, string>();
-
-                    // سحب قوالب البصمات للموظف فقط إذا كان الجهاز يحتوي على بصمات
-                    if (totalDeviceFp > 0 || (totalDeviceFp == 0 && totalDeviceUsers == 0))
-                    {
-                        for (int finger = 0; finger < 10; finger++)
-                        {
-                            string tmpData = "";
-                            int tmpLength = 0;
-                            int flag = 0;
-                            bool gotTmp = false;
-
-                            // المسار السريع لخوارزمية Biokey 10
-                            if (detectedAlgo == 10)
-                            {
-                                try
-                                {
-                                    if (zk.GetUserTmpExStr(1, user.EnrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                    {
-                                        gotTmp = true;
-                                    }
-                                }
-                                catch { }
-                            }
-                            // المسار السريع لخوارزمية Biokey 9
-                            else if (detectedAlgo == 9)
-                            {
-                                try
-                                {
-                                    if (zk.SSR_GetUserTmpStr(1, user.EnrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                    {
-                                        gotTmp = true;
-                                    }
-                                }
-                                catch { }
-                            }
-                            // فحص أولي لاكتشاف وتثبيت الخوارزمية تلقائياً
-                            else
-                            {
-                                try
-                                {
-                                    if (zk.GetUserTmpExStr(1, user.EnrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                    {
-                                        gotTmp = true;
-                                        detectedAlgo = 10;
-                                    }
-                                }
-                                catch { }
-
-                                if (!gotTmp)
-                                {
-                                    try
-                                    {
-                                        if (zk.SSR_GetUserTmpStr(1, user.EnrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                        {
-                                            gotTmp = true;
-                                            detectedAlgo = 9;
-                                        }
-                                    }
-                                    catch { }
-                                }
-
-                                if (!gotTmp && int.TryParse(user.EnrollNum, out int intEnroll))
-                                {
-                                    try
-                                    {
-                                        if (zk.GetUserTmpStr(1, intEnroll, finger, ref tmpData, ref tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                        {
-                                            gotTmp = true;
-                                            detectedAlgo = 1;
-                                        }
-                                    }
-                                    catch { }
-                                }
-                            }
-
-                            if (gotTmp && !string.IsNullOrEmpty(tmpData))
-                            {
-                                fpCount++;
-                                userTemplates[finger] = tmpData;
-                            }
-                        }
-                    }
-
-                    result.Employees.Add(new DeviceEmployeeModel
-                    {
-                        IsSelected = false,
-                        EnrollNumber = user.EnrollNum,
-                        NameOnDevice = user.Name,
-                        EmployeeName = officialName,
-                        Privilege = user.Privilege,
-                        Password = user.Password,
-                        IsEnabled = user.Enabled,
-                        CardNumber = cardNumber,
-                        ExistsInHR = existsInHr,
-                        FingerprintCount = fpCount,
-                        PunchCountInPeriod = punchCount,
-                        LastPunchTime = lastPunch,
-                        IsActive = (lastPunch != null && (today - lastPunch.Value.Date).Days < 30),
-                        StatusText = statusDisplay,
-                        FingerprintTemplates = userTemplates
-                    });
                 }
             }
             catch (Exception ex)
