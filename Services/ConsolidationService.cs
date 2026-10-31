@@ -419,7 +419,7 @@ namespace DF_Manager.Services
         }
 
         /// <summary>
-        /// نقل بيانات المستخدمين وقوالب بصماتهم إلى الجهاز
+        /// نقل بيانات المستخدمين وقوالب بصماتهم إلى الجهاز بأقصى سرعة وموثوقية
         /// </summary>
         public UploadTemplatesResult UploadEmployeesToDevice(CZKEMClass zk, List<DeviceEmployeeModel> safeToUpload, Action<int, int, string> progressCallback)
         {
@@ -429,105 +429,105 @@ namespace DF_Manager.Services
             {
                 zk.EnableDevice(1, false);
 
-                // فحص المستخدمين المسجلين مسبقاً على الجهاز
-                var existingEnrollNumbers = GetDeviceExistingUsers(zk);
-
-                // كشف خوارزمية البصمة للجهاز مسبقاً لتسريع عملية الرفع
-                int uploadAlgo = 0;
-                try
-                {
-                    string fpVer = "";
-                    if (zk.GetSysOption(1, "~ZKFPVersion", out fpVer) && !string.IsNullOrEmpty(fpVer))
-                    {
-                        if (fpVer.Trim().StartsWith("10")) uploadAlgo = 10;
-                        else if (fpVer.Trim().StartsWith("9")) uploadAlgo = 9;
-                    }
-                }
-                catch { }
+                int fastMethod = 0; // 0 = unknown, 1 = SSR_SetUserTmpStr, 2 = SetUserTmpExStr, 3 = SetUserTmpStr
 
                 for (int i = 0; i < safeToUpload.Count; i++)
                 {
                     var emp = safeToUpload[i];
-                    progressCallback?.Invoke(i + 1, safeToUpload.Count, emp.EnrollNumber);
+                    string enroll = emp.EnrollNumber?.Trim() ?? "";
+                    if (string.IsNullOrEmpty(enroll)) continue;
 
-                    bool alreadyExists = existingEnrollNumbers.Contains(emp.EnrollNumber.Trim());
+                    progressCallback?.Invoke(i + 1, safeToUpload.Count, enroll);
 
-                    // إذا لم يكن الموظف مسجلاً على الجهاز مطلقاً، ننشئ له السجل حتى يرتبط به قالب البصمة
-                    // أما إذا كان مسجلاً مسبقاً، فنحافظ على بياناته بالكامل دون تعديل أو تحديث
-                    if (!alreadyExists)
+                    string targetDeviceName = !string.IsNullOrWhiteSpace(emp.NameOnDevice)
+                        ? emp.NameOnDevice.Trim()
+                        : (!string.IsNullOrWhiteSpace(emp.EmployeeName) ? emp.EmployeeName.Trim() : "");
+
+                    // 1. تعيين رقم البطاقة قبل حفظ بيانات المستخدم (وفق تسلسل ZK SDK الرسمي)
+                    if (!string.IsNullOrEmpty(emp.CardNumber))
                     {
-                        if (!string.IsNullOrEmpty(emp.CardNumber))
-                        {
-                            zk.SetStrCardNumber(emp.CardNumber);
-                        }
-
-                        string targetDeviceName = !string.IsNullOrWhiteSpace(emp.NameOnDevice) ? emp.NameOnDevice.Trim() : "";
-                        zk.SSR_SetUserInfo(1, emp.EnrollNumber, targetDeviceName, emp.Password ?? "", emp.Privilege, emp.IsEnabled);
+                        try { zk.SetStrCardNumber(emp.CardNumber); } catch { }
                     }
 
+                    // 2. إنشاء / تحديث بيانات المستخدم في الجهاز
+                    bool userSetOk = false;
+                    try
+                    {
+                        userSetOk = zk.SSR_SetUserInfo(1, enroll, targetDeviceName, emp.Password ?? "", emp.Privilege, emp.IsEnabled);
+                    }
+                    catch { }
+
+                    if (!userSetOk && int.TryParse(enroll, out int nEnroll))
+                    {
+                        try
+                        {
+                            userSetOk = zk.SetUserInfo(1, nEnroll, targetDeviceName, emp.Password ?? "", emp.Privilege, emp.IsEnabled);
+                        }
+                        catch { }
+                    }
+
+                    // 3. كتابة قوالب البصمات للجهاز باستخدام أسرع مسار متوافق
                     int userFpUploaded = 0;
-                    if (emp.FingerprintTemplates != null)
+                    if (emp.FingerprintTemplates != null && emp.FingerprintTemplates.Count > 0)
                     {
                         foreach (var fp in emp.FingerprintTemplates)
                         {
+                            if (string.IsNullOrEmpty(fp.Value)) continue;
+
                             bool uploaded = false;
 
-                            if (uploadAlgo == 10)
+                            // المحاولة السريعة المباشرة إذا تم التعرف على الطريقة المناسبة للجهاز
+                            if (fastMethod == 1)
+                            {
+                                try { uploaded = zk.SSR_SetUserTmpStr(1, enroll, fp.Key, fp.Value); } catch { }
+                            }
+                            else if (fastMethod == 2)
+                            {
+                                try { uploaded = zk.SetUserTmpExStr(1, enroll, fp.Key, 1, fp.Value); } catch { }
+                            }
+                            else if (fastMethod == 3 && int.TryParse(enroll, out int intEnroll))
+                            {
+                                try { uploaded = zk.SetUserTmpStr(1, intEnroll, fp.Key, fp.Value); } catch { }
+                            }
+
+                            // إذا لم تنجح أو في أول بصمة، نفحص الطرق القياسية بالترتيب
+                            if (!uploaded)
                             {
                                 try
                                 {
-                                    if (zk.SetUserTmpExStr(1, emp.EnrollNumber, fp.Key, 1, fp.Value))
+                                    if (zk.SSR_SetUserTmpStr(1, enroll, fp.Key, fp.Value))
+                                    {
                                         uploaded = true;
+                                        fastMethod = 1;
+                                    }
                                 }
                                 catch { }
                             }
-                            else if (uploadAlgo == 9)
+
+                            if (!uploaded)
                             {
                                 try
                                 {
-                                    if (zk.SSR_SetUserTmpStr(1, emp.EnrollNumber, fp.Key, fp.Value))
+                                    if (zk.SetUserTmpExStr(1, enroll, fp.Key, 1, fp.Value))
+                                    {
                                         uploaded = true;
+                                        fastMethod = 2;
+                                    }
                                 }
                                 catch { }
                             }
-                            else
+
+                            if (!uploaded && int.TryParse(enroll, out int intEnroll2))
                             {
-                                // فحص أولي لتحديد وتثبيت خوارزمية الرفع للجهاز
                                 try
                                 {
-                                    if (zk.SetUserTmpExStr(1, emp.EnrollNumber, fp.Key, 1, fp.Value))
+                                    if (zk.SetUserTmpStr(1, intEnroll2, fp.Key, fp.Value))
                                     {
                                         uploaded = true;
-                                        uploadAlgo = 10;
+                                        fastMethod = 3;
                                     }
                                 }
                                 catch { }
-
-                                if (!uploaded)
-                                {
-                                    try
-                                    {
-                                        if (zk.SSR_SetUserTmpStr(1, emp.EnrollNumber, fp.Key, fp.Value))
-                                        {
-                                            uploaded = true;
-                                            uploadAlgo = 9;
-                                        }
-                                    }
-                                    catch { }
-                                }
-
-                                if (!uploaded && int.TryParse(emp.EnrollNumber, out int intEnroll))
-                                {
-                                    try
-                                    {
-                                        if (zk.SetUserTmpStr(1, intEnroll, fp.Key, fp.Value))
-                                        {
-                                            uploaded = true;
-                                            uploadAlgo = 1;
-                                        }
-                                    }
-                                    catch { }
-                                }
                             }
 
                             if (uploaded)
@@ -538,19 +538,10 @@ namespace DF_Manager.Services
                         }
                     }
 
-                    // محاولة إرسال وقت الحركة للجهاز (إن وجد)
-                    if (emp.LastPunchTime.HasValue)
+                    if (userSetOk || userFpUploaded > 0)
                     {
-                        try
-                        {
-                            string attData = $"{emp.EnrollNumber}\t{emp.LastPunchTime.Value:yyyy-MM-dd HH:mm:ss}\t1\t0\t1\t0\r\n";
-                            int outCount = 0;
-                            zk.SetDeviceTableData(1, "attlog", attData, "", out outCount);
-                        }
-                        catch { }
+                        result.SuccessUsersCount++;
                     }
-
-                    result.SuccessUsersCount++;
                 }
 
                 zk.RefreshData(1);
@@ -616,7 +607,13 @@ namespace DF_Manager.Services
                     progressCallback?.Invoke(i + 1, selectedEmployees.Count, emp.EnrollNumber);
 
                     // 12 تعني حذف بيانات المستخدم وبصماته من الذاكرة
-                    if (zk.SSR_DeleteEnrollData(1, emp.EnrollNumber, 12))
+                    bool deleted = zk.SSR_DeleteEnrollData(1, emp.EnrollNumber, 12);
+                    if (!deleted && int.TryParse(emp.EnrollNumber, out int intEnroll))
+                    {
+                        deleted = zk.DeleteEnrollData(1, intEnroll, 1, 12);
+                    }
+
+                    if (deleted)
                     {
                         deletedCount++;
                         deletedIds.Add(emp.EnrollNumber);

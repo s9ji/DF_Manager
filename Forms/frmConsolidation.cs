@@ -59,7 +59,9 @@ namespace DF_Manager
             btnUploadToDevice.Image = DF_Manager.Helpers.IconHelper.GetUploadIcon();
             btnExportToExcel.Image = DF_Manager.Helpers.IconHelper.GetExportExcelIcon();
             btnImportExcel.Image = DF_Manager.Helpers.IconHelper.GetImportExcelIcon();
+            btnExportDat.Text = "تصدير قوالب البصمة (DAT)";
             btnExportDat.Image = DF_Manager.Helpers.IconHelper.GetExportDatIcon();
+            toolTip.SetToolTip(btnExportDat, "حفظ وتصدير قوالب بصمات الأصابع الحيوية لنقلها ومزامنتها بين الأجهزة (لا يحتوي على سجلات الحركات اليومية)");
             btnClearAttendanceLogs.Image = DF_Manager.Helpers.IconHelper.GetClearIcon();
             btnDeleteSelected.Image = DF_Manager.Helpers.IconHelper.GetDeleteIcon();
 
@@ -352,26 +354,26 @@ namespace DF_Manager
                 return;
             }
 
+            string msg = $"سيتم إرسال بيانات وقوالب بصمات الأصابع لـ ({selected.Count}) موظف إلى جهاز البصمة.\n\n" +
+                         "• سيتم حفظ وتحديث بيانات المستخدمين وقوالب بصماتهم في ذاكرة الجهاز.\n\n" +
+                         "هل تريد الاستمرار؟";
+
+            if (!Confirm(msg, "تأكيد إرسال البيانات وقوالب البصمات للجهاز")) return;
+
             if (!ConnectDevice()) return;
 
-            SetBusy(true, "⏳ جاري فحص ذاكرة الجهاز للتأكد من عدم وجود تعارض...");
+            SetBusy(true, "🚀 جاري إرسال البيانات وقوالب البصمات إلى جهاز البصمة بسرعة فائقة...");
 
             try
             {
-                List<DeviceEmployeeModel> toUpload = selected;
-
-                string msg = $"سيتم إرسال قوالب بصمات الأصابع لـ ({toUpload.Count}) موظف إلى جهاز البصمة.\n\n" +
-                             "• سيتم إرسال وحفظ قوالب البصمات فقط في الجهاز.\n" +
-                             "• لن يتم تعديل أو المساس ببيانات الموظفين (الاسم، البطاقة، كلمة المرور، الصلاحية) المسجلة مسبقاً في الجهاز.\n\n" +
-                             "هل تريد الاستمرار؟";
-
-                if (!Confirm(msg, "تأكيد إرسال قوالب البصمات للجهاز")) return;
-
-                var uploadResult = _consolidationService.UploadEmployeesToDevice(zk, toUpload, (current, total, enroll) =>
+                var uploadResult = _consolidationService.UploadEmployeesToDevice(zk, selected, (current, total, enroll) =>
                 {
-                    ShowProgress(current, total);
-                    SetStatus($"🚀 جاري إرسال المستخدم {enroll}... [{current}/{total}]");
-                    Application.DoEvents();
+                    if (current == 1 || current == total || current % 5 == 0)
+                    {
+                        ShowProgress(current, total);
+                        SetStatus($"🚀 جاري إرسال المستخدم {enroll}... [{current}/{total}]");
+                        Application.DoEvents();
+                    }
                 });
 
                 if (!uploadResult.IsSuccess)
@@ -380,7 +382,7 @@ namespace DF_Manager
                     return;
                 }
 
-                ShowSuccess($"اكتملت العملية بنجاح.\n\n• تم إرسال ({uploadResult.SuccessUsersCount}) موظف.\n• تم إرسال ({uploadResult.TotalTemplatesUploaded}) قالب بصمة.");
+                ShowSuccess($"اكتملت العملية بنجاح.\n\n• تم إرسال وحفظ بيانات ({uploadResult.SuccessUsersCount}) موظف.\n• تم رفع وحفظ ({uploadResult.TotalTemplatesUploaded}) قالب بصمة في الجهاز.");
             }
             finally
             {
@@ -409,19 +411,23 @@ namespace DF_Manager
 
             if (!ConnectDevice()) return;
 
-            SetBusy(true);
+            SetBusy(true, "🗑️ جاري حذف المستخدمين المحددين من جهاز البصمة بسرعة...");
 
             try
             {
                 List<string> deletedIds;
                 int deletedCount = _consolidationService.DeleteEmployeesFromDevice(zk, selected, (current, total, enroll) =>
                 {
-                    ShowProgress(current, total);
-                    SetStatus($"🗑️ جاري حذف المستخدم {enroll}... ({current}/{total})");
-                    Application.DoEvents();
+                    if (current == 1 || current == total || current % 5 == 0)
+                    {
+                        ShowProgress(current, total);
+                        SetStatus($"🗑️ جاري حذف المستخدم {enroll}... ({current}/{total})");
+                        Application.DoEvents();
+                    }
                 }, out deletedIds);
 
-                _currentEmployeesList.RemoveAll(x => deletedIds.Contains(x.EnrollNumber));
+                var deletedSet = new HashSet<string>(deletedIds, StringComparer.OrdinalIgnoreCase);
+                _currentEmployeesList.RemoveAll(x => deletedSet.Contains(x.EnrollNumber));
                 ApplyFilter();
 
                 ShowSuccess($"تم حذف بيانات ({deletedCount}) موظف بنجاح من الجهاز.");
@@ -448,8 +454,22 @@ namespace DF_Manager
             var selectedEmployees = _currentEmployeesList.Where(x => x.IsSelected).ToList();
             if (selectedEmployees.Count == 0)
             {
-                ShowWarning("يرجى تحديد الموظفين المطلوب تصديرهم عبر عمود (تحديد).");
-                return;
+                if (_currentEmployeesList.Count > 0)
+                {
+                    if (Confirm($"لم يتم تحديد موظفين عبر مربع الاختيار.\nهل تريد تصدير بيانات وقوالب كافة الموظفين المعروضين وعددهم ({_currentEmployeesList.Count}) إلى ملف Excel؟", "تصدير كافة الموظفين"))
+                    {
+                        selectedEmployees = _currentEmployeesList.ToList();
+                    }
+                    else
+                    {
+                        return;
+                    }
+                }
+                else
+                {
+                    ShowWarning("لا توجد بيانات موظفين أو قوالب بصمات معروضة لتصديرها.");
+                    return;
+                }
             }
 
             using (SaveFileDialog sfd = new SaveFileDialog())
@@ -479,7 +499,7 @@ namespace DF_Manager
         }
 
         /// <summary>
-        /// 5. استيراد المستخدمين وقوالب بصماتهم من ملف Excel مع فحص ومنع تعارض الأرقام المسجلة مسبقاً
+        /// 5. استيراد المستخدمين وقوالب بصماتهم من ملف Excel أو DAT
         /// </summary>
         private void btnImportExcel_Click(object sender, EventArgs e)
         {
@@ -490,7 +510,7 @@ namespace DF_Manager
 
                 if (ofd.ShowDialog() != DialogResult.OK) return;
 
-                SetBusy(true, "⏳ جاري قراءة ملف البصمات والتحقق من عدم التعارض مع الجهاز...");
+                SetBusy(true, "⏳ جاري قراءة ملف البصمات...");
 
                 try
                 {
@@ -505,85 +525,28 @@ namespace DF_Manager
                         imported = _consolidationService.ImportEmployeesFromExcel(ofd.FileName);
                     }
 
-                    if (imported.Count == 0)
+                    if (imported == null || imported.Count == 0)
                     {
                         ShowWarning("الملف المحدد فارغ أو لا يحتوي على سجلات وقوالب بصمات صالحة.");
                         return;
                     }
 
-                    // التحقق من الأرقام الوظيفية المسجلة مسبقاً داخل جهاز البصمة لمنع أي تعارض
-                    HashSet<string> existingEnrollNumbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    bool isConnected = ConnectDevice();
-
-                    if (isConnected)
+                    // استيراد كافة الموظفين مباشرة دون استبعاد
+                    _currentEmployeesList = imported;
+                    foreach (var emp in _currentEmployeesList)
                     {
-                        SetStatus("🔍 جاري التحقق من أرقام المستخدمين المسجلة في جهاز البصمة...");
-                        existingEnrollNumbers = _consolidationService.GetDeviceExistingUsers(zk);
+                        emp.IsSelected = true;
                     }
-                    else
-                    {
-                        foreach (var emp in _currentEmployeesList)
-                        {
-                            if (!string.IsNullOrWhiteSpace(emp.EnrollNumber))
-                                existingEnrollNumbers.Add(emp.EnrollNumber.Trim());
-                        }
-                    }
+                    _selectAllToggle = true;
+                    btnSelectAll.Text = "إلغاء التحديد";
+                    ApplyFilter();
 
-                    var conflicted = new List<DeviceEmployeeModel>();
-                    var cleanToImport = new List<DeviceEmployeeModel>();
-
-                    foreach (var emp in imported)
-                    {
-                        if (existingEnrollNumbers.Contains(emp.EnrollNumber.Trim()))
-                        {
-                            conflicted.Add(emp);
-                        }
-                        else
-                        {
-                            cleanToImport.Add(emp);
-                        }
-                    }
-
-                    // إذا وُجدت أرقام مسجلة مسبقاً، نمنع استيرادها ونعرض رسالة مفصلة بالأرقام
-                    if (conflicted.Count > 0)
-                    {
-                        var conflictedIds = conflicted.Select(x => x.EnrollNumber.Trim()).Distinct().OrderBy(x => x).ToList();
-                        string idList = string.Join("، ", conflictedIds.Take(25));
-                        if (conflictedIds.Count > 25)
-                            idList += $"، بالإضافة إلى ({conflictedIds.Count - 25}) أرقام أخرى";
-
-                        string alertMessage = $"⚠️ تم منع استيراد الأرقام الوظيفية التالية لوجودهم مسبقاً داخل جهاز البصمة (منعاً لحدوث أي تعارض وتكرار):\n\n" +
-                                             $"الأرقام الممنوعة: {idList}\n\n";
-
-                        if (cleanToImport.Count > 0)
-                        {
-                            alertMessage += $"تم استيراد باقي الموظفين الجدد وعددهم ({cleanToImport.Count}) بنجاح وعرضهم في الجدول.";
-                            ShowWarning(alertMessage, "تنبيه منع تعارض الأرقام الوظيفية");
-
-                            _currentEmployeesList = cleanToImport;
-                            _selectAllToggle = false;
-                            btnSelectAll.Text = "تحديد الكل";
-                            ApplyFilter();
-                        }
-                        else
-                        {
-                            alertMessage += "كافة الأرقام الوظيفية الموجودة في ملف الإكسل مسجلة مسبقاً في الجهاز، ولن يتم استيراد أي موظف مكرر منعاً للتعارض.";
-                            ShowWarning(alertMessage, "تم منع الاستيراد بالكامل للتعارض");
-                            return;
-                        }
-                    }
-                    else
-                    {
-                        _currentEmployeesList = cleanToImport;
-                        _selectAllToggle = false;
-                        btnSelectAll.Text = "تحديد الكل";
-                        ApplyFilter();
-                        ShowSuccess($"تم استيراد ({cleanToImport.Count}) موظف بنجاح من ملف الإكسل (لا توجد أي تعارضات مع الجهاز).");
-                    }
+                    int totalTemplates = imported.Sum(x => x.FingerprintCount);
+                    ShowSuccess($"✅ تم استيراد بيانات وقوالب ({imported.Count}) موظف بنجاح بإجمالي ({totalTemplates}) قالب بصمة وعرضهم في الجدول.\n\n• تم تحديد جميع الموظفين تلقائياً، يمكنك الآن الضغط على زر 'إرسال للجهاز' لنقلهم إلى جهاز البصمة فوراً.");
                 }
                 catch (Exception ex)
                 {
-                    ShowError("فشل استيراد ملف الإكسل:\n" + ex.Message);
+                    ShowError("فشل استيراد الملف:\n" + ex.Message);
                 }
                 finally
                 {

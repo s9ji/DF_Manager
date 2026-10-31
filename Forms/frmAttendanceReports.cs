@@ -50,27 +50,38 @@ namespace DF_Manager
 
             cmbReportType.SelectedIndex = 0;
 
-            // تعيين الأيقونات
+            // تعيين الأيقونات والنصوص
             this.Icon = DF_Manager.Helpers.IconHelper.GetAttendanceIcon();
             btnProcess.Image = DF_Manager.Helpers.IconHelper.GetRefreshIcon();
             btnProcess.ImageAlign = ContentAlignment.MiddleRight;
             btnProcess.TextImageRelation = TextImageRelation.ImageBeforeText;
 
+            btnImportLogs.Text = "استيراد حركات (DAT)";
             btnImportLogs.Image = DF_Manager.Helpers.IconHelper.GetImportDatIcon();
             btnImportLogs.ImageAlign = ContentAlignment.MiddleRight;
             btnImportLogs.TextImageRelation = TextImageRelation.ImageBeforeText;
 
-            btnExport.Text = "تصدير (Excel / DAT)";
+            btnExportLogs.Text = "تصدير حركات (DAT)";
+            btnExportLogs.Image = DF_Manager.Helpers.IconHelper.GetExportDatIcon();
+            btnExportLogs.ImageAlign = ContentAlignment.MiddleRight;
+            btnExportLogs.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+            btnExport.Text = "تصدير إلى Excel";
             btnExport.Image = DF_Manager.Helpers.IconHelper.GetExportExcelIcon();
             btnExport.ImageAlign = ContentAlignment.MiddleRight;
             btnExport.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+            dgvMain.ColumnHeaderMouseClick += dgvMain_ColumnHeaderMouseClick;
 
             SetupColumns();
         }
 
         #endregion
 
-        #region إعداد أعمدة الجدول والتنسيق المرئي
+        #region إعداد أعمدة الجدول والتنسيق والفرز
+
+        private string _currentSortColumn = "CheckInDateStr";
+        private bool _isAscending = false;
 
         private void SetupColumns()
         {
@@ -101,6 +112,114 @@ namespace DF_Manager
                 dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colDate", HeaderText = "تاريخ البصمة", DataPropertyName = "PunchDateStr", Width = 130 });
                 dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colTime", HeaderText = "وقت البصمة", DataPropertyName = "PunchTimeStr", Width = 150 });
                 dgvMain.Columns.Add(new DataGridViewTextBoxColumn { Name = "colVerify", HeaderText = "طريقة التحقق", DataPropertyName = "VerifyMode", Width = 120 });
+            }
+
+            foreach (DataGridViewColumn col in dgvMain.Columns)
+            {
+                col.SortMode = DataGridViewColumnSortMode.Programmatic;
+            }
+        }
+
+        private void dgvMain_ColumnHeaderMouseClick(object sender, DataGridViewCellMouseEventArgs e)
+        {
+            if (e.ColumnIndex < 0 || e.ColumnIndex >= dgvMain.Columns.Count) return;
+            var col = dgvMain.Columns[e.ColumnIndex];
+            if (col == null || string.IsNullOrEmpty(col.DataPropertyName)) return;
+
+            string prop = col.DataPropertyName;
+
+            if (_currentSortColumn == prop)
+            {
+                _isAscending = !_isAscending;
+            }
+            else
+            {
+                _currentSortColumn = prop;
+                _isAscending = true;
+            }
+
+            ApplyViewFilter();
+        }
+
+        private void UpdateSortGlyph()
+        {
+            if (string.IsNullOrEmpty(_currentSortColumn)) return;
+            foreach (DataGridViewColumn c in dgvMain.Columns)
+            {
+                if (string.Equals(c.DataPropertyName, _currentSortColumn, StringComparison.OrdinalIgnoreCase))
+                {
+                    c.HeaderCell.SortGlyphDirection = _isAscending ? SortOrder.Ascending : SortOrder.Descending;
+                }
+                else
+                {
+                    c.HeaderCell.SortGlyphDirection = SortOrder.None;
+                }
+            }
+        }
+
+        private List<DailyAttendanceModel> SortDailyRecords(List<DailyAttendanceModel> list, string property, bool ascending)
+        {
+            if (list == null || list.Count == 0) return list;
+
+            switch (property)
+            {
+                case "EnrollNumber":
+                    return ascending
+                        ? list.OrderBy(x => long.TryParse(x.EnrollNumber, out long n) ? n : 0).ThenBy(x => x.EnrollNumber).ToList()
+                        : list.OrderByDescending(x => long.TryParse(x.EnrollNumber, out long n) ? n : 0).ThenByDescending(x => x.EnrollNumber).ToList();
+
+                case "EmployeeName":
+                    return ascending ? list.OrderBy(x => x.EmployeeName ?? "").ToList() : list.OrderByDescending(x => x.EmployeeName ?? "").ToList();
+
+                case "CheckInDateStr":
+                case "CheckInTimeStr":
+                    return ascending ? list.OrderBy(x => x.CheckInTime).ToList() : list.OrderByDescending(x => x.CheckInTime).ToList();
+
+                case "CheckOutDateStr":
+                case "CheckOutTimeStr":
+                    return ascending
+                        ? list.OrderBy(x => x.CheckOutTime ?? DateTime.MinValue).ToList()
+                        : list.OrderByDescending(x => x.CheckOutTime ?? DateTime.MinValue).ToList();
+
+                case "WorkDuration":
+                case "TotalHours":
+                    return ascending ? list.OrderBy(x => x.TotalHours).ToList() : list.OrderByDescending(x => x.TotalHours).ToList();
+
+                case "DutyType":
+                    return ascending ? list.OrderBy(x => x.DutyType ?? "").ToList() : list.OrderByDescending(x => x.DutyType ?? "").ToList();
+
+                case "Status":
+                    return ascending ? list.OrderBy(x => x.Status ?? "").ToList() : list.OrderByDescending(x => x.Status ?? "").ToList();
+
+                default:
+                    return list;
+            }
+        }
+
+        private List<RawLogRecord> SortRawLogs(List<RawLogRecord> list, string property, bool ascending)
+        {
+            if (list == null || list.Count == 0) return list;
+
+            switch (property)
+            {
+                case "EnrollNumber":
+                    return ascending
+                        ? list.OrderBy(x => long.TryParse(x.EnrollNumber, out long n) ? n : 0).ThenBy(x => x.EnrollNumber).ToList()
+                        : list.OrderByDescending(x => long.TryParse(x.EnrollNumber, out long n) ? n : 0).ThenByDescending(x => x.EnrollNumber).ToList();
+
+                case "EmployeeName":
+                    return ascending ? list.OrderBy(x => x.EmployeeName ?? "").ToList() : list.OrderByDescending(x => x.EmployeeName ?? "").ToList();
+
+                case "PunchDateStr":
+                case "PunchTimeStr":
+                case "PunchTime":
+                    return ascending ? list.OrderBy(x => x.PunchTime).ToList() : list.OrderByDescending(x => x.PunchTime).ToList();
+
+                case "VerifyMode":
+                    return ascending ? list.OrderBy(x => x.VerifyMode).ToList() : list.OrderByDescending(x => x.VerifyMode).ToList();
+
+                default:
+                    return list;
             }
         }
 
@@ -189,7 +308,7 @@ namespace DF_Manager
             using (OpenFileDialog ofd = new OpenFileDialog())
             {
                 ofd.Filter = "ملفات حركات البصمة (*.dat;*.txt;*.log;*.csv)|*.dat;*.txt;*.log;*.csv|كافة الملفات (*.*)|*.*";
-                ofd.Title = "اختر ملف البصمات لعرضها في الكشف";
+                ofd.Title = "اختر ملف حركات البصمة لعرضها في الكشف";
 
                 if (ofd.ShowDialog() != DialogResult.OK) return;
 
@@ -201,9 +320,10 @@ namespace DF_Manager
                 {
                     int duplicateThreshold = (int)nudDuplicateMinutes.Value;
                     string error;
+                    bool isTemplateFile;
 
                     bool ok = _attendanceService.ImportAndProcessFromPunchFile(
-                        ofd.FileName, duplicateThreshold, out _allRawLogs, out _processedRecords, out error);
+                        ofd.FileName, duplicateThreshold, out _allRawLogs, out _processedRecords, out isTemplateFile, out error);
 
                     if (!ok)
                     {
@@ -221,10 +341,25 @@ namespace DF_Manager
                     }
 
                     ApplyViewFilter();
-                    ShowSuccess($"✅ تم استيراد حركات البصمة من الملف وعرضها في الكشف بنجاح.\n\n" +
-                                $"• إجمالي الحركات المقروءة: {_allRawLogs.Count}\n" +
-                                $"• إجمالي فترات الدوام المحسوبة: {_processedRecords.Count}",
-                                "اكتمال استيراد وعرض البصمات");
+
+                    if (isTemplateFile)
+                    {
+                        ShowWarning("⚠️ تنبيه هام:\n" +
+                                    "الملف المحدد هو ملف (قوالب بصمات الأصابع) المصدر من شاشة إدارة القوالب، وهو مخصص لنسخ بصمات الأصابع بين الأجهزة وليس سجلاً كاملاً لحركات الحضور والانصراف اليومية.\n\n" +
+                                    $"• تم قراءة حركات آخر نشاط فقط ({_allRawLogs.Count} حركة).\n\n" +
+                                    "💡 للحصول على كافة حركات وسجلات الدخول والخروج كاملة ومطابقة 100% للجهاز:\n" +
+                                    "1. اضغط على 'سحب ومعالجة الحضور' لجلب الحركات من الجهاز.\n" +
+                                    "2. اضغط على زر 'تصدير حركات (DAT)' لحفظ كامل الحركات في ملف.\n" +
+                                    "3. يمكنك بعدها استيراد ذلك الملف في أي وقت وستظهر كافة الحركات بدقة متناهية.",
+                                    "ملف قوالب بصمات");
+                    }
+                    else
+                    {
+                        ShowSuccess($"✅ تم استيراد حركات البصمة من الملف وعرضها في الكشف بنجاح.\n\n" +
+                                    $"• إجمالي الحركات المقروءة: {_allRawLogs.Count}\n" +
+                                    $"• إجمالي فترات الدوام المحسوبة: {_processedRecords.Count}",
+                                    "اكتمال استيراد وعرض البصمات");
+                    }
                 }
                 finally
                 {
@@ -243,8 +378,15 @@ namespace DF_Manager
             {
                 var filtered = _attendanceService.FilterDailyRecords(_processedRecords, fromDate, toDate, search);
 
+                if (!string.IsNullOrEmpty(_currentSortColumn))
+                {
+                    filtered = SortDailyRecords(filtered, _currentSortColumn, _isAscending);
+                }
+
                 dgvMain.DataSource = null;
                 dgvMain.DataSource = filtered;
+
+                UpdateSortGlyph();
 
                 double totalHours = filtered.Sum(t => t.TotalHours);
                 if (lblRecordCount != null)
@@ -254,8 +396,15 @@ namespace DF_Manager
             {
                 var filteredRaw = _attendanceService.FilterRawLogs(_allRawLogs, fromDate, toDate, search);
 
+                if (!string.IsNullOrEmpty(_currentSortColumn))
+                {
+                    filteredRaw = SortRawLogs(filteredRaw, _currentSortColumn, _isAscending);
+                }
+
                 dgvMain.DataSource = null;
                 dgvMain.DataSource = filteredRaw;
+
+                UpdateSortGlyph();
 
                 if (lblRecordCount != null)
                     lblRecordCount.Text = $"📊 إجمالي الحركات الخام: {filteredRaw.Count}";
@@ -275,58 +424,73 @@ namespace DF_Manager
 
         #endregion
 
-        #region تصدير التقرير إلى Excel أو ملف حركات DAT
+        #region تصدير حركات البصمة (DAT) وتصدير التقرير إلى Excel
 
+        /// <summary>
+        /// تصدير وحفظ كامل سجل حركات البصمة المقروءة في ملف DAT خارجي
+        /// </summary>
+        private void btnExportLogs_Click(object sender, EventArgs e)
+        {
+            if (_allRawLogs == null || _allRawLogs.Count == 0)
+            {
+                ShowWarning("لا توجد حركات بصمة معروضة لتصديرها.\nيرجى أولاً الضغط على 'سحب ومعالجة الحضور' لجلب الحركات من جهاز البصمة.");
+                return;
+            }
+
+            using (SaveFileDialog sfd = new SaveFileDialog())
+            {
+                sfd.Filter = "ملف حركات البصمة DAT (*.dat)|*.dat|ملف نصي للحركات (*.txt)|*.txt";
+                sfd.Title = "تصدير وحفظ جميع حركات البصمة في ملف DAT خارجي";
+                sfd.FileName = $"سجل_حركات_البصمة_{DateTime.Now:yyyyMMdd_HHmm}.dat";
+
+                if (sfd.ShowDialog() != DialogResult.OK) return;
+
+                string exportError;
+                if (_attendanceService.ExportAttendanceLogsToFile(_allRawLogs, sfd.FileName, out exportError))
+                {
+                    ShowSuccess($"✅ تم تصدير وحفظ كامل حركات البصمة ({_allRawLogs.Count} حركة) بنجاح:\n{sfd.FileName}\n\nيمكنك الآن استيراد هذا الملف في أي وقت عبر زر 'استيراد حركات (DAT)' وستظهر جميع الحركات وأوقات الدخول والخروج مطابقة تماماً للجهاز.", "اكتمل التصدير بنجاح");
+                }
+                else
+                {
+                    ShowError("فشل تصدير ملف الحركات:\n" + exportError);
+                }
+            }
+        }
+
+        /// <summary>
+        /// تصدير الجدول والتقرير المعروض إلى ملف Excel
+        /// </summary>
         private void btnExport_Click(object sender, EventArgs e)
         {
-            if (dgvMain.Rows.Count == 0 && _allRawLogs.Count == 0)
+            if (dgvMain.Rows.Count == 0)
             {
-                ShowWarning("لا توجد بيانات معروضة في الجدول أو حركات بصمة لتصديرها.");
+                ShowWarning("لا توجد بيانات معروضة في الجدول لتصديرها إلى إكسل.");
                 return;
             }
 
             using (SaveFileDialog sfd = new SaveFileDialog())
             {
                 string defaultBase = cmbReportType.SelectedIndex == 0 ? "تقرير_الحضور_والانصراف" : "سجل_حركات_البصمة";
-                sfd.FileName = $"{defaultBase}_{DateTime.Now:yyyyMMdd_HHmm}";
-                sfd.Filter = "ملف إكسل (*.xlsx)|*.xlsx|ملف حركات البصمة DAT (*.dat)|*.dat|ملف نصي للحركات (*.txt)|*.txt";
-                sfd.Title = "تصدير وحفظ بيانات وحركات البصمة";
+                sfd.FileName = $"{defaultBase}_{DateTime.Now:yyyyMMdd_HHmm}.xlsx";
+                sfd.Filter = "ملف إكسل (*.xlsx)|*.xlsx";
+                sfd.Title = "تصدير التقرير إلى إكسل";
 
                 if (sfd.ShowDialog() != DialogResult.OK) return;
 
-                string ext = System.IO.Path.GetExtension(sfd.FileName).ToLower();
+                string reportName = cmbReportType.SelectedIndex == 0 ? "تقرير_الحضور_والانصراف" : "سجل_حركات_البصمة";
+                string sheetName = cmbReportType.SelectedIndex == 0 ? "الحضور والانصراف" : "سجل البصمات";
+                string error;
 
-                if (ext == ".dat" || ext == ".txt")
+                Cursor.Current = Cursors.WaitCursor;
+                if (ExcelHelper.ExportGridToExcel(dgvMain, reportName, sheetName, out error))
                 {
-                    // تصدير حركات البصمة بالكامل إلى ملف DAT أو TXT
-                    string exportError;
-                    if (_attendanceService.ExportAttendanceLogsToFile(_allRawLogs, sfd.FileName, out exportError))
-                    {
-                        ShowSuccess($"تم حفظ وتصدير كافة حركات البصمة ({_allRawLogs.Count} حركة) إلى الملف بنجاح:\n{sfd.FileName}");
-                    }
-                    else
-                    {
-                        ShowError("فشل تصدير ملف الحركات:\n" + exportError);
-                    }
+                    ShowSuccess("تم تصدير ملف الإكسل بنجاح بأعلى دقة وتنسيق.");
                 }
-                else
+                else if (!string.IsNullOrEmpty(error))
                 {
-                    // تصدير الجدول إلى Excel
-                    string reportName = cmbReportType.SelectedIndex == 0 ? "تقرير_الحضور_والانصراف" : "سجل_حركات_البصمة";
-                    string sheetName = cmbReportType.SelectedIndex == 0 ? "الحضور والانصراف" : "سجل البصمات";
-                    string error;
-
-                    Cursor.Current = Cursors.WaitCursor;
-                    if (ExcelHelper.ExportGridToExcel(dgvMain, reportName, sheetName, out error))
-                    {
-                        ShowSuccess("تم تصدير ملف الإكسل بنجاح بأعلى دقة وتنسيق.");
-                    }
-                    else if (!string.IsNullOrEmpty(error))
-                    {
-                        ShowWarning(error, "خطأ في التصدير");
-                    }
-                    Cursor.Current = Cursors.Default;
+                    ShowWarning(error, "خطأ في التصدير");
                 }
+                Cursor.Current = Cursors.Default;
             }
         }
 

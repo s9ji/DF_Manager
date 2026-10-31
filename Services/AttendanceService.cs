@@ -287,8 +287,19 @@ namespace DF_Manager.Services
         public bool ImportAndProcessFromPunchFile(string filePath, int duplicateThresholdMinutes,
             out List<RawLogRecord> allRawLogs, out List<DailyAttendanceModel> processedRecords, out string errorMessage)
         {
+            bool isTmpl;
+            return ImportAndProcessFromPunchFile(filePath, duplicateThresholdMinutes, out allRawLogs, out processedRecords, out isTmpl, out errorMessage);
+        }
+
+        /// <summary>
+        /// استيراد ومعالجة حركات البصمة من ملف خارجي مع التحقق من نوع الملف
+        /// </summary>
+        public bool ImportAndProcessFromPunchFile(string filePath, int duplicateThresholdMinutes,
+            out List<RawLogRecord> allRawLogs, out List<DailyAttendanceModel> processedRecords, out bool isTemplateFile, out string errorMessage)
+        {
             allRawLogs = new List<RawLogRecord>();
             processedRecords = new List<DailyAttendanceModel>();
+            isTemplateFile = false;
             errorMessage = string.Empty;
 
             if (!System.IO.File.Exists(filePath))
@@ -305,6 +316,7 @@ namespace DF_Manager.Services
                     employeeNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
                 var seenRecords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                int templateLinesCount = 0;
 
                 using (var sr = new System.IO.StreamReader(filePath, System.Text.Encoding.UTF8, true))
                 {
@@ -312,69 +324,100 @@ namespace DF_Manager.Services
                     while ((line = sr.ReadLine()) != null)
                     {
                         if (string.IsNullOrWhiteSpace(line)) continue;
+                        string trimmed = line.Trim();
+                        if (trimmed.StartsWith("#") || trimmed.StartsWith("//")) continue;
 
                         string[] parts;
-                        if (line.Contains("|")) parts = line.Split('|');
-                        else if (line.Contains("\t")) parts = line.Split('\t');
-                        else if (line.Contains(",")) parts = line.Split(',');
-                        else parts = line.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                        if (trimmed.Contains("|")) parts = trimmed.Split('|');
+                        else if (trimmed.Contains("\t")) parts = trimmed.Split('\t');
+                        else if (trimmed.Contains(",")) parts = trimmed.Split(',');
+                        else parts = trimmed.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+
+                        for (int pi = 0; pi < parts.Length; pi++)
+                        {
+                            parts[pi] = parts[pi].Trim();
+                        }
 
                         if (parts.Length < 2) continue;
 
-                        string enroll = parts[0].Trim();
-                        if (string.IsNullOrEmpty(enroll)) continue;
+                        string enroll = parts[0];
+                        if (enroll.Equals("EnrollNumber", StringComparison.OrdinalIgnoreCase) ||
+                            enroll.Equals("UserID", StringComparison.OrdinalIgnoreCase) ||
+                            enroll.Equals("User_ID", StringComparison.OrdinalIgnoreCase) ||
+                            enroll.Equals("ID", StringComparison.OrdinalIgnoreCase) ||
+                            enroll.Equals("الرقم", StringComparison.OrdinalIgnoreCase) ||
+                            enroll.Equals("كود", StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
 
                         DateTime punchDt = DateTime.MinValue;
                         bool isPunch = false;
                         int verifyMode = 1;
                         string empName = "";
 
-                        // 1. صيغة ملف قوالب البصمات (8 أعمدة: الرقم | الإصبع | القالب | الاسم | الصلاحية | البطاقة | الرمز | التاريخ)
-                        if (parts.Length >= 8)
+                        // 1. صيغة ملف قوالب البصمات (تم تصديره من شاشة إدارة قوالب البصمات):
+                        // EnrollNumber | FingerIndex (0-9) | Template | Name | Privilege | Card | Password | LastPunchTime
+                        if (parts.Length >= 7 && int.TryParse(parts[1], out int fingerIdx) && fingerIdx >= 0 && fingerIdx <= 9)
                         {
-                            if (DateTime.TryParse(parts[7].Trim(), out DateTime parsedDt))
+                            templateLinesCount++;
+                            if (parts.Length >= 8 && DateTime.TryParse(parts[7], out DateTime dtFromTmpl) && dtFromTmpl.Year > 2000)
                             {
-                                punchDt = parsedDt;
+                                punchDt = dtFromTmpl;
+                                isPunch = true;
                             }
-                            else
-                            {
-                                // في حال خلو خانة التاريخ من ملف القوالب، يتم إدراجه بتاريخ اليوم لضمان ظهوره في الكشف وعدم استبعاده
-                                punchDt = DateTime.Today.AddHours(8);
-                            }
-
-                            if (!string.IsNullOrWhiteSpace(parts[3]))
+                            if (parts.Length > 3 && !string.IsNullOrWhiteSpace(parts[3]))
                             {
                                 empName = CleanZkString(parts[3]);
                             }
-
-                            isPunch = true;
                         }
-                        // 2. صيغة قياسية: الرقم الوظيفي | التاريخ والوقت في عمود واحد
-                        else if (DateTime.TryParse(parts[1].Trim(), out punchDt))
+                        // 2. صيغة حركات البصمة القياسية: EnrollNumber | yyyy-MM-dd HH:mm:ss | EmployeeName | VerifyMode
+                        // أو ملف حركات جهاز البصمة عبر USB (attlog.dat): EnrollNumber \t yyyy-MM-dd HH:mm:ss \t Status \t VerifyMode
+                        else if (DateTime.TryParse(parts[1], out DateTime dtDirect) && dtDirect.Year > 2000)
                         {
-                            if (parts.Length >= 3 && DateTime.TryParse($"{parts[1].Trim()} {parts[2].Trim()}", out DateTime fullDt))
+                            punchDt = dtDirect;
+                            isPunch = true;
+                            if (parts.Length > 2)
                             {
-                                punchDt = fullDt;
+                                string candidate = parts[2];
+                                if (!int.TryParse(candidate, out _) && !DateTime.TryParse(candidate, out _))
+                                {
+                                    empName = CleanZkString(candidate);
+                                }
                             }
-                            isPunch = true;
+                            if (parts.Length > 3 && int.TryParse(parts[3], out int vm))
+                            {
+                                verifyMode = vm;
+                            }
                         }
-                        // 3. صيغة التاريخ مقسم لعمودين (تاريخ في عمود 1 ووقت في عمود 2):
-                        else if (parts.Length >= 3 && DateTime.TryParse($"{parts[1].Trim()} {parts[2].Trim()}", out punchDt))
+                        // 3. صيغة التاريخ والوقت منفصلين في عمودين (Date في عمود 1 و Time في عمود 2):
+                        else if (parts.Length >= 3 && DateTime.TryParse($"{parts[1]} {parts[2]}", out DateTime dtSplit) && dtSplit.Year > 2000)
                         {
+                            punchDt = dtSplit;
                             isPunch = true;
+                            if (parts.Length > 3)
+                            {
+                                string candidate = parts[3];
+                                if (!int.TryParse(candidate, out _) && !DateTime.TryParse(candidate, out _))
+                                {
+                                    empName = CleanZkString(candidate);
+                                }
+                            }
                         }
                         else
                         {
-                            // فحص مرن لكافة الأعمدة للعثور على أي تاريخ/وقت صالح
-                            for (int i = 1; i < parts.Length; i++)
+                            // 4. فحص مرن لكافة الأعمدة للعثور على أي تاريخ/وقت صالح
+                            for (int c = 1; c < parts.Length; c++)
                             {
-                                if (DateTime.TryParse(parts[i].Trim(), out punchDt))
+                                if (DateTime.TryParse(parts[c], out DateTime dtCol) && dtCol.Year > 2000 && parts[c].Contains(":"))
                                 {
+                                    punchDt = dtCol;
                                     isPunch = true;
                                     break;
                                 }
-                                if (i + 1 < parts.Length && DateTime.TryParse($"{parts[i].Trim()} {parts[i + 1].Trim()}", out punchDt))
+                                if (c + 1 < parts.Length && DateTime.TryParse($"{parts[c]} {parts[c + 1]}", out DateTime dtCombined) && dtCombined.Year > 2000)
                                 {
+                                    punchDt = dtCombined;
                                     isPunch = true;
                                     break;
                                 }
@@ -383,7 +426,7 @@ namespace DF_Manager.Services
 
                         if (isPunch && punchDt > DateTime.MinValue)
                         {
-                            // منع تكرار نفس البصمة بنفس التوقيت لنفس الموظف (مثلاً إذا احتوى ملف القوالب على عدة أصابع لنفس الشخص)
+                            // منع تكرار نفس البصمة بنفس التوقيت لنفس الموظف
                             string dedupeKey = $"{enroll}_{punchDt:yyyyMMddHHmmss}";
                             if (!seenRecords.Add(dedupeKey)) continue;
 
@@ -394,10 +437,15 @@ namespace DF_Manager.Services
                             }
                             else if (string.IsNullOrEmpty(empName))
                             {
-                                if (parts.Length > 2 && !string.IsNullOrWhiteSpace(parts[2]) && !parts[2].Contains(":") && !DateTime.TryParse(parts[2], out _))
-                                    empName = CleanZkString(parts[2]);
-                                else if (parts.Length > 3 && !string.IsNullOrWhiteSpace(parts[3]) && !parts[3].Contains(":"))
-                                    empName = CleanZkString(parts[3]);
+                                for (int k = 1; k < parts.Length; k++)
+                                {
+                                    string candidate = parts[k];
+                                    if (!DateTime.TryParse(candidate, out _) && !long.TryParse(candidate, out _) && candidate.Length > 1 && !candidate.Contains(":"))
+                                    {
+                                        empName = CleanZkString(candidate);
+                                        break;
+                                    }
+                                }
                             }
 
                             if (string.IsNullOrEmpty(empName) || !IsValidName(empName))
@@ -416,9 +464,21 @@ namespace DF_Manager.Services
                     }
                 }
 
+                if (templateLinesCount > 0)
+                {
+                    isTemplateFile = true;
+                }
+
                 if (allRawLogs.Count == 0)
                 {
-                    errorMessage = "الملف لا يحتوي على أي حركات بصمة أو مستخدمين صالحين للعرض.";
+                    if (templateLinesCount > 0)
+                    {
+                        errorMessage = "الملف المختار هو ملف (قوالب بصمات أصابع) تم تصديره من شاشة إدارة قوالب البصمات، ولا يحتوي على سجل حركات الحضور والانصراف.\n\nلتصدير حركات الحضور والانصراف، يرجى سحب الحركات من الجهاز ثم الضغط على زر 'تصدير حركات (DAT)'.";
+                    }
+                    else
+                    {
+                        errorMessage = "الملف لا يحتوي على أي حركات بصمة أو تواريخ صالحة للعرض.\nيرجى التأكد من استيراد ملف حركات الحضور والانصراف (DAT أو TXT أو CSV).";
+                    }
                     return false;
                 }
 
@@ -465,7 +525,7 @@ namespace DF_Manager.Services
         }
 
         /// <summary>
-        /// تطبيق خوارزمية FIFO لربط كل حركتين بحالة (حضور - انصراف)
+        /// تطبيق خوارزمية FIFO لربط كل حركتين متتاليتين بحالة (حضور - انصراف): أول بصمة حضور والثانية خروج حتى لو في يوم آخر
         /// </summary>
         public List<DailyAttendanceModel> ProcessRawLogsToDaily(List<RawLogRecord> rawLogs, int duplicateThresholdMinutes)
         {
