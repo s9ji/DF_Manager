@@ -304,6 +304,8 @@ namespace DF_Manager.Services
                 if (employeeNames == null)
                     employeeNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+                var seenRecords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
                 using (var sr = new System.IO.StreamReader(filePath, System.Text.Encoding.UTF8, true))
                 {
                     string line;
@@ -322,12 +324,33 @@ namespace DF_Manager.Services
                         string enroll = parts[0].Trim();
                         if (string.IsNullOrEmpty(enroll)) continue;
 
-                        DateTime punchDt;
+                        DateTime punchDt = DateTime.MinValue;
                         bool isPunch = false;
                         int verifyMode = 1;
+                        string empName = "";
 
-                        // 1. صيغة قياسية: الرقم الوظيفي | التاريخ والوقت
-                        if (DateTime.TryParse(parts[1].Trim(), out punchDt))
+                        // 1. صيغة ملف قوالب البصمات (8 أعمدة: الرقم | الإصبع | القالب | الاسم | الصلاحية | البطاقة | الرمز | التاريخ)
+                        if (parts.Length >= 8)
+                        {
+                            if (DateTime.TryParse(parts[7].Trim(), out DateTime parsedDt))
+                            {
+                                punchDt = parsedDt;
+                            }
+                            else
+                            {
+                                // في حال خلو خانة التاريخ من ملف القوالب، يتم إدراجه بتاريخ اليوم لضمان ظهوره في الكشف وعدم استبعاده
+                                punchDt = DateTime.Today.AddHours(8);
+                            }
+
+                            if (!string.IsNullOrWhiteSpace(parts[3]))
+                            {
+                                empName = CleanZkString(parts[3]);
+                            }
+
+                            isPunch = true;
+                        }
+                        // 2. صيغة قياسية: الرقم الوظيفي | التاريخ والوقت في عمود واحد
+                        else if (DateTime.TryParse(parts[1].Trim(), out punchDt))
                         {
                             if (parts.Length >= 3 && DateTime.TryParse($"{parts[1].Trim()} {parts[2].Trim()}", out DateTime fullDt))
                             {
@@ -335,28 +358,49 @@ namespace DF_Manager.Services
                             }
                             isPunch = true;
                         }
-                        // 2. صيغة ملف DAT الخاص بقوالب البصمات (حيث وقت الحركة بالعمود الأخير رقم 7)
-                        else if (parts.Length >= 8 && DateTime.TryParse(parts[7].Trim(), out punchDt))
-                        {
-                            isPunch = true;
-                        }
+                        // 3. صيغة التاريخ مقسم لعمودين (تاريخ في عمود 1 ووقت في عمود 2):
                         else if (parts.Length >= 3 && DateTime.TryParse($"{parts[1].Trim()} {parts[2].Trim()}", out punchDt))
                         {
                             isPunch = true;
                         }
-
-                        if (isPunch)
+                        else
                         {
-                            string empName = FindNameInLookup(employeeNames, enroll);
-                            if (string.IsNullOrEmpty(empName))
+                            // فحص مرن لكافة الأعمدة للعثور على أي تاريخ/وقت صالح
+                            for (int i = 1; i < parts.Length; i++)
                             {
-                                if (parts.Length > 3 && !string.IsNullOrWhiteSpace(parts[3]) && !parts[3].Contains(":"))
+                                if (DateTime.TryParse(parts[i].Trim(), out punchDt))
                                 {
-                                    string candidate = CleanZkString(parts[3]);
-                                    if (IsValidName(candidate)) empName = candidate;
+                                    isPunch = true;
+                                    break;
+                                }
+                                if (i + 1 < parts.Length && DateTime.TryParse($"{parts[i].Trim()} {parts[i + 1].Trim()}", out punchDt))
+                                {
+                                    isPunch = true;
+                                    break;
                                 }
                             }
-                            if (string.IsNullOrEmpty(empName))
+                        }
+
+                        if (isPunch && punchDt > DateTime.MinValue)
+                        {
+                            // منع تكرار نفس البصمة بنفس التوقيت لنفس الموظف (مثلاً إذا احتوى ملف القوالب على عدة أصابع لنفس الشخص)
+                            string dedupeKey = $"{enroll}_{punchDt:yyyyMMddHHmmss}";
+                            if (!seenRecords.Add(dedupeKey)) continue;
+
+                            string matchedName = FindNameInLookup(employeeNames, enroll);
+                            if (!string.IsNullOrEmpty(matchedName))
+                            {
+                                empName = matchedName;
+                            }
+                            else if (string.IsNullOrEmpty(empName))
+                            {
+                                if (parts.Length > 2 && !string.IsNullOrWhiteSpace(parts[2]) && !parts[2].Contains(":") && !DateTime.TryParse(parts[2], out _))
+                                    empName = CleanZkString(parts[2]);
+                                else if (parts.Length > 3 && !string.IsNullOrWhiteSpace(parts[3]) && !parts[3].Contains(":"))
+                                    empName = CleanZkString(parts[3]);
+                            }
+
+                            if (string.IsNullOrEmpty(empName) || !IsValidName(empName))
                             {
                                 empName = $"موظف [{enroll}]";
                             }
@@ -374,12 +418,43 @@ namespace DF_Manager.Services
 
                 if (allRawLogs.Count == 0)
                 {
-                    errorMessage = "الملف لا يحتوي على أي حركات بصمة أو تواريخ صالحة للعرض.";
+                    errorMessage = "الملف لا يحتوي على أي حركات بصمة أو مستخدمين صالحين للعرض.";
                     return false;
                 }
 
                 // حساب دورات الدوام المجمعة بخوارزمية FIFO
                 processedRecords = ProcessRawLogsToDaily(allRawLogs, duplicateThresholdMinutes);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ex.Message;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// تصدير وحفظ كامل سجل حركات البصمة في ملف نصي أو DAT خارجي
+        /// </summary>
+        public bool ExportAttendanceLogsToFile(List<RawLogRecord> rawLogs, string filePath, out string errorMessage)
+        {
+            errorMessage = string.Empty;
+            if (rawLogs == null || rawLogs.Count == 0)
+            {
+                errorMessage = "لا توجد حركات بصمة معروضة لتصديرها.";
+                return false;
+            }
+
+            try
+            {
+                using (var sw = new System.IO.StreamWriter(filePath, false, System.Text.Encoding.UTF8))
+                {
+                    foreach (var log in rawLogs)
+                    {
+                        // صيغة قياسية واضحة ومتوافقة: الرقم الوظيفي | تاريخ ووقت البصمة | اسم الموظف | نوع التحقق
+                        sw.WriteLine($"{log.EnrollNumber}|{log.PunchTime:yyyy-MM-dd HH:mm:ss}|{log.EmployeeName}|{log.VerifyMode}");
+                    }
+                }
                 return true;
             }
             catch (Exception ex)

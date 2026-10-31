@@ -60,6 +60,7 @@ namespace DF_Manager
             btnImportLogs.ImageAlign = ContentAlignment.MiddleRight;
             btnImportLogs.TextImageRelation = TextImageRelation.ImageBeforeText;
 
+            btnExport.Text = "تصدير (Excel / DAT)";
             btnExport.Image = DF_Manager.Helpers.IconHelper.GetExportExcelIcon();
             btnExport.ImageAlign = ContentAlignment.MiddleRight;
             btnExport.TextImageRelation = TextImageRelation.ImageBeforeText;
@@ -274,30 +275,59 @@ namespace DF_Manager
 
         #endregion
 
-        #region تصدير التقرير إلى Excel
+        #region تصدير التقرير إلى Excel أو ملف حركات DAT
 
         private void btnExport_Click(object sender, EventArgs e)
         {
-            if (dgvMain.Rows.Count == 0)
+            if (dgvMain.Rows.Count == 0 && _allRawLogs.Count == 0)
             {
-                ShowWarning("لا توجد بيانات معروضة في الجدول لتصديرها.");
+                ShowWarning("لا توجد بيانات معروضة في الجدول أو حركات بصمة لتصديرها.");
                 return;
             }
 
-            string reportName = cmbReportType.SelectedIndex == 0 ? "تقرير_الحضور_والانصراف" : "سجل_حركات_البصمة";
-            string sheetName = cmbReportType.SelectedIndex == 0 ? "الحضور والانصراف" : "سجل البصمات";
-            string error;
+            using (SaveFileDialog sfd = new SaveFileDialog())
+            {
+                string defaultBase = cmbReportType.SelectedIndex == 0 ? "تقرير_الحضور_والانصراف" : "سجل_حركات_البصمة";
+                sfd.FileName = $"{defaultBase}_{DateTime.Now:yyyyMMdd_HHmm}";
+                sfd.Filter = "ملف إكسل (*.xlsx)|*.xlsx|ملف حركات البصمة DAT (*.dat)|*.dat|ملف نصي للحركات (*.txt)|*.txt";
+                sfd.Title = "تصدير وحفظ بيانات وحركات البصمة";
 
-            Cursor.Current = Cursors.WaitCursor;
-            if (ExcelHelper.ExportGridToExcel(dgvMain, reportName, sheetName, out error))
-            {
-                ShowSuccess("تم تصدير ملف الإكسل بنجاح بأعلى دقة وتنسيق.");
+                if (sfd.ShowDialog() != DialogResult.OK) return;
+
+                string ext = System.IO.Path.GetExtension(sfd.FileName).ToLower();
+
+                if (ext == ".dat" || ext == ".txt")
+                {
+                    // تصدير حركات البصمة بالكامل إلى ملف DAT أو TXT
+                    string exportError;
+                    if (_attendanceService.ExportAttendanceLogsToFile(_allRawLogs, sfd.FileName, out exportError))
+                    {
+                        ShowSuccess($"تم حفظ وتصدير كافة حركات البصمة ({_allRawLogs.Count} حركة) إلى الملف بنجاح:\n{sfd.FileName}");
+                    }
+                    else
+                    {
+                        ShowError("فشل تصدير ملف الحركات:\n" + exportError);
+                    }
+                }
+                else
+                {
+                    // تصدير الجدول إلى Excel
+                    string reportName = cmbReportType.SelectedIndex == 0 ? "تقرير_الحضور_والانصراف" : "سجل_حركات_البصمة";
+                    string sheetName = cmbReportType.SelectedIndex == 0 ? "الحضور والانصراف" : "سجل البصمات";
+                    string error;
+
+                    Cursor.Current = Cursors.WaitCursor;
+                    if (ExcelHelper.ExportGridToExcel(dgvMain, reportName, sheetName, out error))
+                    {
+                        ShowSuccess("تم تصدير ملف الإكسل بنجاح بأعلى دقة وتنسيق.");
+                    }
+                    else if (!string.IsNullOrEmpty(error))
+                    {
+                        ShowWarning(error, "خطأ في التصدير");
+                    }
+                    Cursor.Current = Cursors.Default;
+                }
             }
-            else if (!string.IsNullOrEmpty(error))
-            {
-                ShowWarning(error, "خطأ في التصدير");
-            }
-            Cursor.Current = Cursors.Default;
         }
 
         #endregion

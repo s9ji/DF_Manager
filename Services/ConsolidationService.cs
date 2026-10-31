@@ -696,6 +696,14 @@ namespace DF_Manager.Services
             Helpers.DatFileHelper.ExportTemplatesToDat(employees, filePath);
         }
 
+        /// <summary>
+        /// استيراد المستخدمين وقوالب بصماتهم من ملف حزمة DAT
+        /// </summary>
+        public List<DeviceEmployeeModel> ImportTemplatesFromDat(string filePath)
+        {
+            return Helpers.DatFileHelper.ImportTemplatesFromDat(filePath);
+        }
+
         #endregion
     }
 }

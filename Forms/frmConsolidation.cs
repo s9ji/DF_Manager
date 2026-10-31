@@ -485,20 +485,29 @@ namespace DF_Manager
         {
             using (OpenFileDialog ofd = new OpenFileDialog())
             {
-                ofd.Filter = "ملفات إكسل (*.xlsx)|*.xlsx";
-                ofd.Title = "اختر ملف Excel لاستيراد البيانات منه";
+                ofd.Filter = "ملفات قوالب البصمات (Excel و DAT)|*.xlsx;*.dat|ملفات إكسل (*.xlsx)|*.xlsx|ملفات حزم البصمات (*.dat)|*.dat";
+                ofd.Title = "اختر ملف Excel أو DAT لاستيراد قوالب البصمات منه";
 
                 if (ofd.ShowDialog() != DialogResult.OK) return;
 
-                SetBusy(true, "⏳ جاري قراءة ملف الإكسل والتحقق من عدم التعارض مع الجهاز...");
+                SetBusy(true, "⏳ جاري قراءة ملف البصمات والتحقق من عدم التعارض مع الجهاز...");
 
                 try
                 {
-                    var imported = _consolidationService.ImportEmployeesFromExcel(ofd.FileName);
+                    string ext = System.IO.Path.GetExtension(ofd.FileName).ToLower();
+                    List<DeviceEmployeeModel> imported;
+                    if (ext == ".dat")
+                    {
+                        imported = _consolidationService.ImportTemplatesFromDat(ofd.FileName);
+                    }
+                    else
+                    {
+                        imported = _consolidationService.ImportEmployeesFromExcel(ofd.FileName);
+                    }
 
                     if (imported.Count == 0)
                     {
-                        ShowWarning("ملف الإكسل فارغ أو لا يحتوي على سجلات مطابقة.");
+                        ShowWarning("الملف المحدد فارغ أو لا يحتوي على سجلات وقوالب بصمات صالحة.");
                         return;
                     }
 
