@@ -53,6 +53,10 @@ namespace DF_Manager
             btnProcess.ImageAlign = ContentAlignment.MiddleRight;
             btnProcess.TextImageRelation = TextImageRelation.ImageBeforeText;
 
+            btnImportLogs.Image = DF_Manager.Helpers.IconHelper.GetImportDatIcon();
+            btnImportLogs.ImageAlign = ContentAlignment.MiddleRight;
+            btnImportLogs.TextImageRelation = TextImageRelation.ImageBeforeText;
+
             btnExport.Image = DF_Manager.Helpers.IconHelper.GetExportExcelIcon();
             btnExport.ImageAlign = ContentAlignment.MiddleRight;
             btnExport.TextImageRelation = TextImageRelation.ImageBeforeText;
@@ -161,6 +165,58 @@ namespace DF_Manager
             finally
             {
                 SetBusy(false);
+            }
+        }
+
+        /// <summary>
+        /// استيراد حركات البصمة مباشرة من ملف خارجي وعرضها في التقرير
+        /// </summary>
+        private void btnImportLogs_Click(object sender, EventArgs e)
+        {
+            using (OpenFileDialog ofd = new OpenFileDialog())
+            {
+                ofd.Filter = "ملفات حركات البصمة (*.dat;*.txt;*.log;*.csv)|*.dat;*.txt;*.log;*.csv|كافة الملفات (*.*)|*.*";
+                ofd.Title = "اختر ملف البصمات لعرضها في الكشف";
+
+                if (ofd.ShowDialog() != DialogResult.OK) return;
+
+                SetBusy(true, "⏳ جاري قراءة ملف البصمات ومعالجة الحركات...");
+                _allRawLogs.Clear();
+                _processedRecords.Clear();
+
+                try
+                {
+                    int duplicateThreshold = (int)nudDuplicateMinutes.Value;
+                    string error;
+
+                    bool ok = _attendanceService.ImportAndProcessFromPunchFile(
+                        ofd.FileName, duplicateThreshold, out _allRawLogs, out _processedRecords, out error);
+
+                    if (!ok)
+                    {
+                        ShowError("فشل قراءة حركات البصمة من الملف:\n" + error);
+                        return;
+                    }
+
+                    // ضبط تواريخ العرض لتغطي نطاق الملف المستورد تلقائياً
+                    if (_allRawLogs.Count > 0)
+                    {
+                        var minDate = _allRawLogs.Min(l => l.PunchTime).Date;
+                        var maxDate = _allRawLogs.Max(l => l.PunchTime).Date;
+                        dtpFromDate.Value = minDate;
+                        dtpToDate.Value = maxDate;
+                    }
+
+                    ApplyViewFilter();
+                    ShowSuccess($"✅ تم استيراد حركات البصمة من الملف وعرضها في الكشف بنجاح.\n\n" +
+                                $"• إجمالي الحركات المقروءة: {_allRawLogs.Count}\n" +
+                                $"• إجمالي فترات الدوام المحسوبة: {_processedRecords.Count}",
+                                "اكتمال استيراد وعرض البصمات");
+                }
+                finally
+                {
+                    SetBusy(false);
+                }
             }
         }
 

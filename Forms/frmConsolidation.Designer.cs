@@ -339,7 +339,7 @@ namespace DF_Manager
             this.flpFilters.Dock = System.Windows.Forms.DockStyle.Right;
             this.flpFilters.Location = new System.Drawing.Point(346, 0);
             this.flpFilters.Name = "flpFilters";
-            this.flpFilters.Size = new System.Drawing.Size(685, 44);
+            this.flpFilters.Size = new System.Drawing.Size(790, 59);
             this.flpFilters.TabIndex = 0;
             this.flpFilters.WrapContents = false;
             // 
