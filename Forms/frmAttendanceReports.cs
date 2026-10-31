@@ -45,6 +45,9 @@ namespace DF_Manager
             dtpFromDate.Value = new DateTime(now.Year, now.Month, 1);
             dtpToDate.Value = now;
 
+            dtpFromDate.ValueChanged += (s, ev) => ApplyViewFilter();
+            dtpToDate.ValueChanged += (s, ev) => ApplyViewFilter();
+
             cmbReportType.SelectedIndex = 0;
 
             // تعيين الأيقونات
@@ -154,6 +157,15 @@ namespace DF_Manager
                 {
                     ShowError("حدث خطأ أثناء قراءة ومعالجة الحركات:\n" + error);
                     return;
+                }
+
+                // ضبط نطاق تواريخ العرض تلقائياً ليغطي جميع الحركات المسحوبة من الجهاز
+                if (_allRawLogs.Count > 0)
+                {
+                    var minDate = _allRawLogs.Min(l => l.PunchTime).Date;
+                    var maxDate = _allRawLogs.Max(l => l.PunchTime).Date;
+                    dtpFromDate.Value = minDate;
+                    dtpToDate.Value = maxDate;
                 }
 
                 ApplyViewFilter();

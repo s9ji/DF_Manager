@@ -11,6 +11,130 @@ namespace DF_Manager.Services
     /// </summary>
     public class AttendanceService
     {
+        #region دوال مساعدة لتنظيف ومطابقة الأسماء
+
+        /// <summary>
+        /// تنظيف السلاسل النصية القادمة من أجهزة البصمة وإزالة الأحرف الصفرية (\0) والمسافات الزائدة
+        /// </summary>
+        private static string CleanZkString(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return string.Empty;
+            return s.Trim().Trim('\0', ' ', '\t', '\r', '\n');
+        }
+
+        /// <summary>
+        /// التحقق من صلاحية الاسم (أنه ليس فارغاً ولا نصاً افتراضياً مثل "بدون اسم")
+        /// </summary>
+        private static bool IsValidName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return false;
+            string cleaned = CleanZkString(name);
+            if (string.IsNullOrWhiteSpace(cleaned)) return false;
+            if (cleaned.Equals("بدون اسم", StringComparison.OrdinalIgnoreCase)) return false;
+            if (cleaned.StartsWith("موظف [", StringComparison.OrdinalIgnoreCase) && cleaned.EndsWith("]")) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// البحث الذكي عن اسم الموظف في القاموس مع دعم الأرقام ذات الأصفار على اليسار (Leading Zeros)
+        /// </summary>
+        public static string FindNameInLookup(Dictionary<string, string> dict, string enrollNumber)
+        {
+            if (dict == null || dict.Count == 0 || string.IsNullOrWhiteSpace(enrollNumber))
+                return null;
+
+            string clean = enrollNumber.Trim();
+
+            // 1. مطابقة مباشرة
+            if (dict.TryGetValue(clean, out string direct) && IsValidName(direct))
+                return CleanZkString(direct);
+
+            // 2. مطابقة بالرقم بعد إزالة الأصفار على اليسار (Leading Zeros)
+            string unpadded = clean.TrimStart('0');
+            if (string.IsNullOrEmpty(unpadded)) unpadded = "0";
+
+            if (dict.TryGetValue(unpadded, out string unpaddedName) && IsValidName(unpaddedName))
+                return CleanZkString(unpaddedName);
+
+            // 3. مطابقة عددية رقمية (إذا كانت المفاتيح بأصفار تكميلية مثل 0001 و 1)
+            if (int.TryParse(clean, out int intVal))
+            {
+                string intStr = intVal.ToString();
+                if (dict.TryGetValue(intStr, out string intName) && IsValidName(intName))
+                    return CleanZkString(intName);
+
+                foreach (var kvp in dict)
+                {
+                    if (int.TryParse(kvp.Key, out int keyInt) && keyInt == intVal && IsValidName(kvp.Value))
+                        return CleanZkString(kvp.Value);
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// تحديد اسم الموظف بالأولوية: قاعدة بيانات SQL -> ذاكرة جهاز البصمة -> استعلام مباشر من الجهاز -> اسم افتراضي
+        /// </summary>
+        private static string ResolveEmployeeName(string enrollNumber, Dictionary<string, string> dbNames, Dictionary<string, string> deviceNames, CZKEMClass zk)
+        {
+            string cleanNum = enrollNumber?.Trim() ?? "";
+
+            // 1. الفحص من قاعدة بيانات SQL Server أولاً
+            string name = FindNameInLookup(dbNames, cleanNum);
+            if (!string.IsNullOrEmpty(name)) return name;
+
+            // 2. الفحص من أسماء جهاز البصمة المحملة مسبقاً
+            name = FindNameInLookup(deviceNames, cleanNum);
+            if (!string.IsNullOrEmpty(name)) return name;
+
+            // 3. محاولة استعلام مباشر من جهاز البصمة للمستخدم المحدد كخيار إضافي
+            if (zk != null && !string.IsNullOrWhiteSpace(cleanNum))
+            {
+                try
+                {
+                    string devName = "", devPwd = "";
+                    int devPriv = 0;
+                    bool devEn = false;
+                    if (zk.SSR_GetUserInfo(1, cleanNum, out devName, out devPwd, out devPriv, out devEn))
+                    {
+                        string cleaned = CleanZkString(devName);
+                        if (IsValidName(cleaned))
+                        {
+                            if (deviceNames != null) deviceNames[cleanNum] = cleaned;
+                            return cleaned;
+                        }
+                    }
+                }
+                catch { }
+
+                try
+                {
+                    if (int.TryParse(cleanNum, out int enrollInt))
+                    {
+                        string devName = "", devPwd = "";
+                        int devPriv = 0;
+                        bool devEn = false;
+                        if (zk.GetUserInfo(1, enrollInt, ref devName, ref devPwd, ref devPriv, ref devEn))
+                        {
+                            string cleaned = CleanZkString(devName);
+                            if (IsValidName(cleaned))
+                            {
+                                if (deviceNames != null) deviceNames[cleanNum] = cleaned;
+                                return cleaned;
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            // 4. في حال عدم وجود الاسم في أي مكان
+            return $"موظف [{cleanNum}]";
+        }
+
+        #endregion
+
         /// <summary>
         /// سحب الحركات الحية مباشرة من ذاكرة جهاز البصمة ومطابقة الأسماء واستبعاد التكرارات وحساب دورات الدوام
         /// </summary>
@@ -31,28 +155,53 @@ namespace DF_Manager.Services
             {
                 // 1. جلب الأسماء الرسمية من قاعدة بيانات SQL Server
                 string dbError;
-                Dictionary<string, string> employeeNames = DbHelper.GetEmployeesLookup(out dbError);
-                if (employeeNames == null)
-                    employeeNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                Dictionary<string, string> dbNames = DbHelper.GetEmployeesLookup(out dbError);
+                if (dbNames == null)
+                    dbNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+                Dictionary<string, string> deviceNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
                 zk.EnableDevice(1, false);
 
-                // 2. فحص الأسماء المخزنة في جهاز البصمة كخيار احتياطي لمن لم يوجد في SQL
-                zk.ReadAllUserID(1);
-                string devNum, devName, devPwd;
-                int devPriv;
-                bool devEn;
-                while (zk.SSR_GetAllUserInfo(1, out devNum, out devName, out devPwd, out devPriv, out devEn))
+                // 2. سحب جميع المستخدمين والأسماء المسجلة على جهاز البصمة
+                try
                 {
-                    if (!string.IsNullOrWhiteSpace(devNum))
+                    zk.ReadAllUserID(1);
+                    string devNum, devName, devPwd;
+                    int devPriv;
+                    bool devEn;
+                    while (zk.SSR_GetAllUserInfo(1, out devNum, out devName, out devPwd, out devPriv, out devEn))
                     {
-                        string cleanNum = devNum.Trim();
-                        if (!employeeNames.ContainsKey(cleanNum))
+                        if (!string.IsNullOrWhiteSpace(devNum))
                         {
-                            employeeNames[cleanNum] = !string.IsNullOrWhiteSpace(devName) ? devName.Trim() : $"موظف [{cleanNum}]";
+                            string cNum = devNum.Trim();
+                            string cName = CleanZkString(devName);
+                            if (IsValidName(cName))
+                            {
+                                deviceNames[cNum] = cName;
+                            }
+                        }
+                    }
+
+                    // دعم أجهزة البصمة القديمة (Black & White) إذا لم يتم جلب أسماء عبر SSR_GetAllUserInfo
+                    if (deviceNames.Count == 0)
+                    {
+                        int enrollInt = 0;
+                        string legacyName = "", legacyPwd = "";
+                        int legacyPriv = 0;
+                        bool legacyEn = false;
+                        while (zk.GetAllUserInfo(1, ref enrollInt, ref legacyName, ref legacyPwd, ref legacyPriv, ref legacyEn))
+                        {
+                            string cNum = enrollInt.ToString();
+                            string cName = CleanZkString(legacyName);
+                            if (IsValidName(cName))
+                            {
+                                deviceNames[cNum] = cName;
+                            }
                         }
                     }
                 }
+                catch { }
 
                 // 3. سحب حركات البصمة المسجلة من ذاكرة الجهاز مباشرة
                 if (zk.ReadGeneralLogData(1))
@@ -76,7 +225,7 @@ namespace DF_Manager.Services
                             continue;
                         }
 
-                        string empName = employeeNames.ContainsKey(enrollNumber) ? employeeNames[enrollNumber] : $"موظف [{enrollNumber}]";
+                        string empName = ResolveEmployeeName(enrollNumber, dbNames, deviceNames, zk);
 
                         allRawLogs.Add(new RawLogRecord
                         {
@@ -85,6 +234,34 @@ namespace DF_Manager.Services
                             PunchTime = punchTime,
                             VerifyMode = verifyMode
                         });
+                    }
+
+                    // في حال عدم جلب أي حركات بالدالة الحديثة، قراءة الحركات بالدالة المتوافقة (GetGeneralLogData)
+                    if (allRawLogs.Count == 0)
+                    {
+                        int dwEnrollNumber = 0;
+                        int dwVerifyMode = 0, dwInOutMode = 0, dwYear = 0, dwMonth = 0, dwDay = 0, dwHour = 0, dwMinute = 0, dwSecond = 0, dwWorkCode = 0;
+                        while (zk.GetGeneralLogData(1, ref dwEnrollNumber, ref dwVerifyMode, ref dwInOutMode,
+                                                    ref dwYear, ref dwMonth, ref dwDay, ref dwHour, ref dwMinute, ref dwSecond, ref dwWorkCode))
+                        {
+                            string enrollStr = dwEnrollNumber.ToString();
+                            DateTime punchTime;
+                            try
+                            {
+                                punchTime = new DateTime(dwYear, dwMonth, dwDay, dwHour, dwMinute, dwSecond);
+                            }
+                            catch { continue; }
+
+                            string empName = ResolveEmployeeName(enrollStr, dbNames, deviceNames, zk);
+
+                            allRawLogs.Add(new RawLogRecord
+                            {
+                                EnrollNumber = enrollStr,
+                                EmployeeName = empName,
+                                PunchTime = punchTime,
+                                VerifyMode = dwVerifyMode
+                            });
+                        }
                     }
                 }
 
@@ -170,9 +347,19 @@ namespace DF_Manager.Services
 
                         if (isPunch)
                         {
-                            string empName = employeeNames.ContainsKey(enroll)
-                                ? employeeNames[enroll]
-                                : (parts.Length > 3 && !string.IsNullOrWhiteSpace(parts[3]) && !parts[3].Contains(":") ? parts[3].Trim() : $"موظف [{enroll}]");
+                            string empName = FindNameInLookup(employeeNames, enroll);
+                            if (string.IsNullOrEmpty(empName))
+                            {
+                                if (parts.Length > 3 && !string.IsNullOrWhiteSpace(parts[3]) && !parts[3].Contains(":"))
+                                {
+                                    string candidate = CleanZkString(parts[3]);
+                                    if (IsValidName(candidate)) empName = candidate;
+                                }
+                            }
+                            if (string.IsNullOrEmpty(empName))
+                            {
+                                empName = $"موظف [{enroll}]";
+                            }
 
                             allRawLogs.Add(new RawLogRecord
                             {
