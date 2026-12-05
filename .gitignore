@@ -361,3 +361,24 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# =====================================================
+#  DF_Manager - إضافات خاصة بالمشروع
+# =====================================================
+
+# نسخ احتياطية محلية للمصادر
+_Backup_*/
+
+# ملفات التقارير المولدة من النظام
+*.xlsx
+*.xls
+*.dat
+
+# مخرجات أدوات الترخيص
+Tools/DF_LicenseGenerator/bin/
+Tools/DF_LicenseGenerator/obj/
+Tools/DF_LicenseGenerator/*.exe
+
+# المفتاح الخاص لتوقيع التراخيص (سري - لا يُرفع إطلاقاً)
+license_private.xml
+*.snk
+*.pfx

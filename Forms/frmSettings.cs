@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using DF_Manager.Services;
@@ -22,6 +23,7 @@ namespace DF_Manager
             // 1. تحميل إعدادات جهاز البصمة من ConfigHelper
             txtIP.Text = ConfigHelper.GetIP();
             txtPort.Text = ConfigHelper.GetPort();
+            txtCommKey.Text = ConfigHelper.GetCommKey();
 
             // 2. تحميل إعدادات قاعدة بيانات SQL من ConfigHelper
             txtServer.Text = ConfigHelper.GetServerInstance();
@@ -41,6 +43,10 @@ namespace DF_Manager
                 btnPing.Image = DF_Manager.Helpers.IconHelper.GetPingIcon();
                 btnPing.ImageAlign = ContentAlignment.MiddleRight;
                 btnPing.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+                btnGetDeviceIP.Image = DF_Manager.Helpers.IconHelper.GetRefreshIcon();
+                btnGetDeviceIP.ImageAlign = ContentAlignment.MiddleRight;
+                btnGetDeviceIP.TextImageRelation = TextImageRelation.ImageBeforeText;
 
                 btnSaveAndConnect.Image = DF_Manager.Helpers.IconHelper.GetConnectIcon();
                 btnSaveAndConnect.ImageAlign = ContentAlignment.MiddleRight;
@@ -84,10 +90,248 @@ namespace DF_Manager
             }
         }
 
+        /// <summary>
+        /// جلب واكتشاف عنوان IP لجهاز البصمة عبر الشبكة بدون أي اتصال مسبق
+        /// </summary>
+        private void btnGetDeviceIP_Click(object sender, EventArgs e)
+        {
+            PerformDeviceDiscovery();
+        }
+
+        private void PerformDeviceDiscovery(string customSubnet = null)
+        {
+            Cursor.Current = Cursors.WaitCursor;
+            btnGetDeviceIP.Enabled = false;
+            try
+            {
+                var devices = ZkDeviceHelper.DiscoverBiometricDevices(customSubnet);
+
+                if (devices != null && devices.Count > 0)
+                {
+                    DiscoveredDeviceInfo selected = devices[0];
+                    if (devices.Count > 1)
+                    {
+                        selected = ShowDeviceSelectionDialog(devices);
+                        if (selected == null) return;
+                    }
+
+                    txtIP.Text = selected.IP;
+                    txtPort.Text = selected.Port.ToString();
+                    if (selected.CommKey > 0)
+                    {
+                        txtCommKey.Text = selected.CommKey.ToString();
+                    }
+
+                    string details = $"• عنوان IP المكتشف: {selected.IP}\n" +
+                                     $"• المنفذ (Port): {selected.Port}\n";
+                    if (!string.IsNullOrWhiteSpace(selected.DeviceName)) details += $"• موديل / اسم الجهاز: {selected.DeviceName}\n";
+                    if (!string.IsNullOrWhiteSpace(selected.SerialNumber)) details += $"• الرقم التسلسلي: {selected.SerialNumber}\n";
+                    if (!string.IsNullOrWhiteSpace(selected.MAC)) details += $"• عنوان MAC الفيزيائي: {selected.MAC}\n";
+                    if (!string.IsNullOrWhiteSpace(selected.SubnetMask)) details += $"• قناع الشبكة (NetMask): {selected.SubnetMask}\n";
+                    if (selected.CommKey > 0) details += $"• كلمة اتصال الجهاز (Comm Key): {selected.CommKey}\n";
+                    else if (selected.IsPasswordProtected) details += "⚠️ تنبيه: الجهاز محمي بكلمة اتصال (Comm Key).\n";
+                    if (!string.IsNullOrWhiteSpace(selected.Method)) details += $"• طريقة الاكتشاف: {selected.Method}\n";
+
+                    MessageBox.Show($"✅ تم اكتشاف جهاز البصمة على الشبكة بنجاح وبدون اتصال مسبق:\n\n{details}\n" +
+                                    "تم إدراج عنوان IP تلقائياً في خانة الإعدادات.\nيمكنك الآن الضغط على (حفظ الإعدادات والاتصال بالجهاز).",
+                                    "اكتشاف جهاز البصمة بنجاح", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                // في حال لم يتم العثور على أي جهاز
+                DialogResult customScanChoice = MessageBox.Show(
+                    "لم يتم العثور على جهاز بصمة يستجيب حالياً على النطاقات الافتراضية المفحوصة.\n\n" +
+                    "هل ترغب في فحص نطاق شبكة مخصص؟ (مثال: 192.168.1 أو 192.168.0 أو غيرها)",
+                    "لم يتم العثور على جهاز البصمة",
+                    MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question);
+
+                if (customScanChoice == DialogResult.Yes)
+                {
+                    string inputSubnet = PromptSubnetDialog();
+                    if (!string.IsNullOrWhiteSpace(inputSubnet))
+                    {
+                        PerformDeviceDiscovery(inputSubnet);
+                        return;
+                    }
+                }
+
+                // إرشادات دقيقة لحالة الشاشة المعطلة
+                MessageBox.Show(
+                    "إرشادات للوصول إلى جهاز البصمة في حال كانت شاشته معطلة:\n\n" +
+                    "1. تأكد من توصيل كابل الشبكة (Ethernet) بإحكام في الكمبيوتر والجهاز وتحقق من إضاءة لمبة الشبكة في الجهاز.\n" +
+                    "2. إذا كان الجهاز موصولاً بالكمبيوتر مباشرةً بكابل:\n" +
+                    "   - الأجهزة المصنعية تأتي عادةً بالآي بي الافتراضي (192.168.1.201).\n" +
+                    "   - قم بتغيير IP كارت الشبكة في الكمبيوتر مؤقتاً إلى (192.168.1.100) ليصبح بنفس النطاق.\n" +
+                    "3. إذا كان الجهاز موصولاً بالراوتر أو السويتش:\n" +
+                    "   - يمكنك معرفة عنوانه من صفحة الراوتر (قائمة DHCP Clients) حيث يظهر باسم ZKTeco أو عنوان MAC يبدأ بـ 00:17:61.\n" +
+                    "4. بمجرد تعديل كارت الشبكة أو ربطه بالراوتر، اضغط على هذا الزر مجدداً وسيكتشفه النظام فوراً.",
+                    "إرشادات فحص جهاز البصمة",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+            finally
+            {
+                btnGetDeviceIP.Enabled = true;
+                Cursor.Current = Cursors.Default;
+            }
+        }
+
+        private DiscoveredDeviceInfo ShowDeviceSelectionDialog(List<DiscoveredDeviceInfo> devices)
+        {
+            using (Form selectForm = new Form())
+            {
+                selectForm.Text = "أجهزة البصمة المكتشفة على الشبكة";
+                selectForm.Size = new Size(580, 360);
+                selectForm.StartPosition = FormStartPosition.CenterParent;
+                selectForm.FormBorderStyle = FormBorderStyle.FixedDialog;
+                selectForm.MaximizeBox = false;
+                selectForm.MinimizeBox = false;
+                selectForm.RightToLeft = RightToLeft.Yes;
+                selectForm.RightToLeftLayout = true;
+                selectForm.Font = new Font("Segoe UI", 9.5F);
+
+                Label lblHeader = new Label
+                {
+                    Text = "تم العثور على أكثر من جهاز بصمة على الشبكة. يرجى اختيار الجهاز المطلوب:",
+                    Dock = DockStyle.Top,
+                    Height = 35,
+                    Padding = new Padding(10, 8, 10, 0),
+                    Font = new Font("Segoe UI", 9.5F, FontStyle.Bold)
+                };
+
+                DataGridView dgv = new DataGridView
+                {
+                    Dock = DockStyle.Fill,
+                    SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                    MultiSelect = false,
+                    ReadOnly = true,
+                    AllowUserToAddRows = false,
+                    AllowUserToDeleteRows = false,
+                    AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                    RowHeadersVisible = false,
+                    BackgroundColor = Color.White
+                };
+
+                dgv.Columns.Add("colIP", "عنوان IP");
+                dgv.Columns.Add("colName", "موديل الجهاز");
+                dgv.Columns.Add("colSN", "الرقم التسلسلي");
+                dgv.Columns.Add("colMAC", "عنوان MAC");
+
+                foreach (var d in devices)
+                {
+                    dgv.Rows.Add(d.IP, d.DeviceName, d.SerialNumber, d.MAC);
+                }
+
+                Panel pnlButtons = new Panel { Dock = DockStyle.Bottom, Height = 50 };
+                Button btnOk = new Button
+                {
+                    Text = "اختيار هذا الجهاز",
+                    DialogResult = DialogResult.OK,
+                    Width = 140,
+                    Height = 34,
+                    Location = new Point(300, 8),
+                    BackColor = Color.FromArgb(41, 128, 185),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat
+                };
+                Button btnCancel = new Button
+                {
+                    Text = "إلغاء",
+                    DialogResult = DialogResult.Cancel,
+                    Width = 90,
+                    Height = 34,
+                    Location = new Point(190, 8),
+                    FlatStyle = FlatStyle.Flat
+                };
+
+                pnlButtons.Controls.Add(btnOk);
+                pnlButtons.Controls.Add(btnCancel);
+
+                selectForm.Controls.Add(dgv);
+                selectForm.Controls.Add(lblHeader);
+                selectForm.Controls.Add(pnlButtons);
+
+                if (selectForm.ShowDialog(this) == DialogResult.OK && dgv.SelectedRows.Count > 0)
+                {
+                    int idx = dgv.SelectedRows[0].Index;
+                    if (idx >= 0 && idx < devices.Count)
+                    {
+                        return devices[idx];
+                    }
+                }
+                return null;
+            }
+        }
+
+        private string PromptSubnetDialog()
+        {
+            using (Form prompt = new Form())
+            {
+                prompt.Text = "فحص نطاق شبكة مخصص";
+                prompt.Size = new Size(420, 200);
+                prompt.StartPosition = FormStartPosition.CenterParent;
+                prompt.FormBorderStyle = FormBorderStyle.FixedDialog;
+                prompt.MaximizeBox = false;
+                prompt.MinimizeBox = false;
+                prompt.RightToLeft = RightToLeft.Yes;
+                prompt.RightToLeftLayout = true;
+                prompt.Font = new Font("Segoe UI", 9.5F);
+
+                Label lbl = new Label
+                {
+                    Text = "أدخل أول ثلاث خانات من نطاق الشبكة المطلوب مسحه (مثال: 192.168.1):",
+                    Location = new Point(20, 20),
+                    Size = new Size(360, 40)
+                };
+
+                TextBox txt = new TextBox
+                {
+                    Location = new Point(20, 65),
+                    Size = new Size(360, 26),
+                    Text = "192.168.1"
+                };
+
+                Button btnOk = new Button
+                {
+                    Text = "بدء الفحص",
+                    DialogResult = DialogResult.OK,
+                    Location = new Point(220, 110),
+                    Size = new Size(110, 32),
+                    BackColor = Color.FromArgb(41, 128, 185),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat
+                };
+
+                Button btnCancel = new Button
+                {
+                    Text = "إلغاء",
+                    DialogResult = DialogResult.Cancel,
+                    Location = new Point(100, 110),
+                    Size = new Size(100, 32),
+                    FlatStyle = FlatStyle.Flat
+                };
+
+                prompt.Controls.Add(lbl);
+                prompt.Controls.Add(txt);
+                prompt.Controls.Add(btnOk);
+                prompt.Controls.Add(btnCancel);
+                prompt.AcceptButton = btnOk;
+                prompt.CancelButton = btnCancel;
+
+                if (prompt.ShowDialog(this) == DialogResult.OK)
+                {
+                    return txt.Text.Trim();
+                }
+                return null;
+            }
+        }
+
         private void btnSaveAndConnect_Click(object sender, EventArgs e)
         {
             string ip = txtIP.Text.Trim();
             string portStr = txtPort.Text.Trim();
+            string commKey = txtCommKey.Text.Trim();
 
             if (string.IsNullOrEmpty(ip) || string.IsNullOrEmpty(portStr))
             {
@@ -102,7 +346,15 @@ namespace DF_Manager
                 return;
             }
 
-            ConfigHelper.SaveDeviceSettings(ip, portStr);
+            if (string.IsNullOrEmpty(commKey)) commKey = "0";
+            int commKeyValue;
+            if (!int.TryParse(commKey, out commKeyValue) || commKeyValue < 0)
+            {
+                MessageBox.Show("كلمة اتصال الجهاز (Comm Key) يجب أن تكون رقماً صحيحاً (0 للأجهزة غير المحمية).", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            ConfigHelper.SaveDeviceSettings(ip, portStr, commKey);
 
             Cursor.Current = Cursors.WaitCursor;
             string errMessage;
@@ -111,12 +363,19 @@ namespace DF_Manager
 
             if (connected)
             {
-                MessageBox.Show("تم حفظ الإعدادات والاتصال بجهاز البصمة بنجاح!", "نجاح الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                txtCommKey.Text = ConfigHelper.GetCommKey();
+                string successMsg = "تم حفظ الإعدادات والاتصال بجهاز البصمة بنجاح!";
+                if (!string.IsNullOrWhiteSpace(errMessage) && errMessage.Contains("تلقائياً"))
+                {
+                    successMsg += $"\n\n{errMessage}";
+                }
+                MessageBox.Show(successMsg, "نجاح الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 this.Close();
             }
             else
             {
-                MessageBox.Show($"فشل الاتصال بجهاز البصمة ({ip}:{port})\n{errMessage}", "فشل الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"فشل الاتصال بجهاز البصمة ({ip}:{port})\n\n{errMessage}",
+                                "فشل الاتصال", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -172,7 +431,7 @@ namespace DF_Manager
 
             if (isUpdated)
             {
-                ConfigHelper.SaveDeviceSettings(newIP, txtPort.Text.Trim());
+                ConfigHelper.SaveDeviceSettings(newIP, txtPort.Text.Trim(), txtCommKey.Text.Trim());
                 ZkDeviceHelper.Disconnect();
 
                 txtIP.Text = newIP;
@@ -192,6 +451,26 @@ namespace DF_Manager
         #endregion
 
         #region 3. التاريخ والوقت واللغة
+
+        /// <summary>
+        /// عنوان الجهاز المستهدف: الجهاز المتصل فعلياً إن وُجد، وإلا العنوان المكتوب في الحقل
+        /// (يمنع تنفيذ عملية خطيرة على جهاز مختلف عن المتصل)
+        /// </summary>
+        private string GetTargetIP()
+        {
+            if (ZkDeviceHelper.IsConnected && !string.IsNullOrWhiteSpace(ZkDeviceHelper.ConnectedIP))
+                return ZkDeviceHelper.ConnectedIP;
+
+            return txtIP.Text.Trim();
+        }
+
+        private int GetTargetPort()
+        {
+            if (ZkDeviceHelper.IsConnected && ZkDeviceHelper.ConnectedPort > 0)
+                return ZkDeviceHelper.ConnectedPort;
+
+            return int.TryParse(txtPort.Text.Trim(), out int p) ? p : 4370;
+        }
 
         private bool CheckDeviceConnection()
         {
@@ -255,8 +534,8 @@ namespace DF_Manager
 
         private void btnGetLanguage_Click(object sender, EventArgs e)
         {
-            string ip = txtIP.Text.Trim();
-            int port = int.TryParse(txtPort.Text.Trim(), out int p) ? p : 4370;
+            string ip = GetTargetIP();
+            int port = GetTargetPort();
 
             Cursor.Current = Cursors.WaitCursor;
             string langCode, err;
@@ -294,8 +573,8 @@ namespace DF_Manager
                 return;
             }
 
-            string ip = txtIP.Text.Trim();
-            int port = int.TryParse(txtPort.Text.Trim(), out int p) ? p : 4370;
+            string ip = GetTargetIP();
+            int port = GetTargetPort();
 
             string langCode = cmbDeviceLanguage.SelectedIndex == 0 ? "66" : "69";
             string langName = cmbDeviceLanguage.SelectedIndex == 0 ? "اللغة العربية" : "اللغة الإنجليزية (English)";
@@ -350,15 +629,15 @@ namespace DF_Manager
 
             DialogResult secondConfirm = MessageBox.Show(
                 "🚨 تأكيد نهائي وأخير:\n\n" +
-                $"الجهاز المستهدف: [{txtIP.Text.Trim()}]\n" +
+                $"الجهاز المستهدف: [{GetTargetIP()}]\n" +
                 "لا يمكن التراجع عن هذه العملية أو استعادة البيانات بعد تنفيذها!\n\n" +
                 "هل تريد تصفير وفرمتة الماكينة الآن؟",
                 "تأكيد نهائي لا رجعة فيه", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
 
             if (secondConfirm != DialogResult.Yes) return;
 
-            string ip = txtIP.Text.Trim();
-            int port = int.TryParse(txtPort.Text.Trim(), out int p) ? p : 4370;
+            string ip = GetTargetIP();
+            int port = GetTargetPort();
 
             Cursor.Current = Cursors.WaitCursor;
             string err;
@@ -395,6 +674,10 @@ namespace DF_Manager
                 btnPing.Image = DF_Manager.Helpers.IconHelper.GetPingIcon();
                 btnPing.ImageAlign = ContentAlignment.MiddleRight;
                 btnPing.TextImageRelation = TextImageRelation.ImageBeforeText;
+
+                btnGetDeviceIP.Image = DF_Manager.Helpers.IconHelper.GetRefreshIcon();
+                btnGetDeviceIP.ImageAlign = ContentAlignment.MiddleRight;
+                btnGetDeviceIP.TextImageRelation = TextImageRelation.ImageBeforeText;
 
                 btnSaveAndConnect.Image = DF_Manager.Helpers.IconHelper.GetConnectIcon();
                 btnSaveAndConnect.ImageAlign = ContentAlignment.MiddleRight;

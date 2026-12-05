@@ -212,10 +212,10 @@ namespace DF_Manager
             this.btnExportDat.Name = "btnExportDat";
             this.btnExportDat.Size = new System.Drawing.Size(185, 34);
             this.btnExportDat.TabIndex = 5;
-            this.btnExportDat.Text = "تصدير بيانات البصمة (DAT)";
+            this.btnExportDat.Text = "تصدير حركات الدخول";
             this.btnExportDat.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnExportDat.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
-            this.toolTip.SetToolTip(this.btnExportDat, "حفظ وتصدير بيانات قوالب بصمات الأصابع للموظفين المحددين في ملف DAT احتياطي");
+            this.toolTip.SetToolTip(this.btnExportDat, "حفظ حركات الدخول للموظفين في ملف DAT");
             this.btnExportDat.UseVisualStyleBackColor = false;
             this.btnExportDat.Click += new System.EventHandler(this.btnExportDat_Click);
             // 

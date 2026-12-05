@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using DF_Manager.Helpers;
 using zkemkeeper;
 
 namespace DF_Manager.Services
@@ -10,41 +12,66 @@ namespace DF_Manager.Services
     {
         /// <summary>
         /// تهيئة وفرمتة جهاز البصمة بالكامل وتصفير سجلاته ومستخدميه
+        /// (يتحقق من نتيجة كل عملية ولا يعتبر العملية ناجحة إلا إذا نجحت العمليات الأساسية)
         /// </summary>
         public bool FormatDevice(string ip, int port, out string errorMessage)
         {
             errorMessage = string.Empty;
+
             try
             {
-                bool isConnected = ZkDeviceHelper.Connect(ip, port, out errorMessage);
-                if (!isConnected) return false;
+                // Connect يتحقق من أن الجهاز المطلوب هو نفسه المتصل حالياً ويفصل القديم عند الاختلاف
+                if (!ZkDeviceHelper.Connect(ip, port, out errorMessage))
+                    return false;
 
                 ZkDeviceHelper.zk.EnableDevice(1, false);
 
-                // أ. مسح المستخدمين وقوالب البصمات والكروت وكلمات المرور
-                ZkDeviceHelper.zk.ClearData(1, 5);
+                var criticalFailures = new List<string>();
+                var secondaryFailures = new List<string>();
 
-                // ب. مسح قوالب البصمات من الذاكرة الاحتياطية
-                ZkDeviceHelper.zk.ClearData(1, 1);
+                if (!ZkDeviceHelper.zk.ClearData(1, 5))
+                    criticalFailures.Add("حذف بيانات المستخدمين والقوالب");
 
-                // ج. مسح كامل سجلات حركات الحضور والانصراف
-                ZkDeviceHelper.zk.ClearGLog(1);
+                if (!ZkDeviceHelper.zk.ClearData(1, 1))
+                    secondaryFailures.Add("حذف قوالب البصمات الاحتياطية");
 
-                // د. مسح سجلات النظام والإداريين
-                ZkDeviceHelper.zk.ClearSLog(1);
+                if (!ZkDeviceHelper.zk.ClearGLog(1))
+                    criticalFailures.Add("حذف سجلات الحضور والانصراف");
 
-                // هـ. إلغاء صلاحيات المشرفين وتصفير الأدمن
-                ZkDeviceHelper.zk.ClearKeeperData(1);
+                if (!ZkDeviceHelper.zk.ClearSLog(1))
+                    secondaryFailures.Add("حذف سجلات النظام");
 
-                // و. تحديث ذاكرة الماكينة لتنعكس التغييرات فوراً على شاشتها
+                if (!ZkDeviceHelper.zk.ClearKeeperData(1))
+                    secondaryFailures.Add("إلغاء صلاحيات المشرفين");
+
                 ZkDeviceHelper.zk.RefreshData(1);
                 try { ZkDeviceHelper.zk.Beep(1); } catch { }
 
+                if (criticalFailures.Count > 0)
+                {
+                    int errorCode = 0;
+                    try { ZkDeviceHelper.zk.GetLastError(ref errorCode); } catch { }
+
+                    errorMessage = "لم يكتمل مسح بيانات الجهاز. العمليات الفاشلة: "
+                                   + string.Join("، ", criticalFailures)
+                                   + (errorCode != 0 ? $"\nرمز الخطأ من الجهاز: {errorCode}" : string.Empty);
+
+                    AppLogger.Warn("فشل جزئي في فرمتة الجهاز: " + errorMessage);
+                    return false;
+                }
+
+                if (secondaryFailures.Count > 0)
+                {
+                    AppLogger.Warn("تمت الفرمتة الأساسية مع تعذر عمليات ثانوية: " + string.Join("، ", secondaryFailures));
+                }
+
+                AppLogger.Info($"تمت فرمتة جهاز البصمة {ip}:{port} بنجاح.");
                 return true;
             }
             catch (Exception ex)
             {
                 errorMessage = ex.Message;
+                AppLogger.Error("استثناء أثناء فرمتة الجهاز", ex);
                 return false;
             }
             finally
@@ -79,6 +106,7 @@ namespace DF_Manager.Services
             catch (Exception ex)
             {
                 errorMessage = ex.Message;
+                AppLogger.Error("استثناء أثناء قراءة لغة الجهاز", ex);
                 return false;
             }
         }
@@ -97,8 +125,16 @@ namespace DF_Manager.Services
 
                 ZkDeviceHelper.zk.EnableDevice(1, false);
 
-                ZkDeviceHelper.zk.SetSysOption(1, "Language", langCode);
-                ZkDeviceHelper.zk.SetSysOption(1, "~Language", langCode);
+                bool primaryOk = ZkDeviceHelper.zk.SetSysOption(1, "Language", langCode);
+                bool secondaryOk = ZkDeviceHelper.zk.SetSysOption(1, "~Language", langCode);
+
+                if (!primaryOk && !secondaryOk)
+                {
+                    int errorCode = 0;
+                    try { ZkDeviceHelper.zk.GetLastError(ref errorCode); } catch { }
+                    errorMessage = $"رفض الجهاز تغيير اللغة (رمز الخطأ: {errorCode}).";
+                    return false;
+                }
 
                 ZkDeviceHelper.zk.RefreshData(1);
                 try { ZkDeviceHelper.zk.Beep(1); } catch { }
@@ -108,6 +144,7 @@ namespace DF_Manager.Services
             catch (Exception ex)
             {
                 errorMessage = ex.Message;
+                AppLogger.Error("استثناء أثناء تغيير لغة الجهاز", ex);
                 return false;
             }
             finally
@@ -127,11 +164,19 @@ namespace DF_Manager.Services
                 if (!ZkDeviceHelper.Connect(ip, port, out errorMessage))
                     return false;
 
-                return ZkDeviceHelper.zk.RestartDevice(1);
+                bool ok = ZkDeviceHelper.zk.RestartDevice(1);
+                if (!ok)
+                {
+                    int errorCode = 0;
+                    try { ZkDeviceHelper.zk.GetLastError(ref errorCode); } catch { }
+                    errorMessage = $"رفض الجهاز أمر إعادة التشغيل (رمز الخطأ: {errorCode}).";
+                }
+                return ok;
             }
             catch (Exception ex)
             {
                 errorMessage = ex.Message;
+                AppLogger.Error("استثناء أثناء إعادة تشغيل الجهاز", ex);
                 return false;
             }
         }

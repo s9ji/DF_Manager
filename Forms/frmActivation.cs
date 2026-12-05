@@ -39,6 +39,27 @@ namespace DF_Manager.Forms
                 lblStatus.Text = check.Message;
                 lblStatus.ForeColor = Color.FromArgb(220, 38, 38); // Red
             }
+
+            // عرض شعار شركة إبداع سوفت في الترويسة
+            try
+            {
+                var logo = IconHelper.GetCompanyLogo();
+                if (logo != null && pnlHeader != null)
+                {
+                    PictureBox pic = new PictureBox
+                    {
+                        Image = logo,
+                        SizeMode = PictureBoxSizeMode.Zoom,
+                        Size = new Size(54, 54),
+                        Location = new Point(pnlHeader.Width - 75, 15),
+                        Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                        BackColor = Color.Transparent
+                    };
+                    pnlHeader.Controls.Add(pic);
+                    pic.BringToFront();
+                }
+            }
+            catch { }
         }
 
         private void SetupButton(Button btn, Bitmap img)

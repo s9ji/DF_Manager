@@ -11,8 +11,69 @@ namespace DF_LicenseGenerator
     public partial class frmKeyGen : Form
     {
         // المفتاح الخاص السري لتوقيع التراخيص (المطور فقط)
-        private const string RSA_PRIVATE_KEY =
+        // تم تضمين المفتاح افتراضياً داخل التطبيق ليصبح محمولاً 100% ويعمل على أي جهاز فورياً دون أي أخطاء مسار
+        private const string DEFAULT_EMBEDDED_PRIVATE_KEY =
             "<RSAKeyValue><Modulus>rDvNRX3+okp4yWNCIwDZIYzhRZO3TpQoZazrQXoZzCcPd8kCg9WLlCkuvL8vS9630+OFjmHkYIulweDtE867+qjedVsltGpdWDhMk/L70BUF+hSRouMw7DYo2cFia5DuZXzJHV2r796r1GHwi9tntzHoRTPkah8G4HET5S+wp5Dpa+9Gn9LH+bP0PatcNt1i7CBSYpWzEEINeaEbTQ1FvN9Ch5s3e0Dmw1VM9wBxow28Lj6a5wYgZVprYOtD/EeIGc8lreJF9PLJog8PRz2vwEm/z1j/NOKLWk5BTHpH155QditITRZWJYx4gFvF5ESC9tCEQUqzy4G9A6WhXBIxLQ==</Modulus><Exponent>AQAB</Exponent><P>z0JtJqiB09KJ7hGa6xsRHNKqJpkQy1DP+TPOFdk8RrZK3tJ51YSX2dfM+8jCbeqwzrw+qelCJI9F5ouL/gmH9cjhRQEE/f0xNY70vBw8kaNQfUt0h2WprK5ec2Q69SBdW6hPNFFUXDbOMsO6OhTKbvReZ7joFA8VvqVZBaOh6u8=</P><Q>1Ly5ZazkMC+zht2P9/ngWSqNnTjeiQ6XXex9hUKJKSaM9MTs3cS0qoQVvlZHDQP0wJkKSHPLnQJ4X5Rl+HJ4a36t3fpqaIX0VqxSxlAFTVdDRy1q4l5ZcxUXrK7NDQvAvYAK5870I+RTtvQP2xY8ULpNIRkOtwonfbLXKSeMFaM=</Q><DP>EBP7G7Cewavnf0xmVC65WR8OjAf7wYn3WEGojxFXF7U0gayaPvIWRZP0FuQwEQ7PwHnh8pRhySxEI+pXZdGfdnWq5At8M6fclWcNnTojiLi+mbmsxIQicX7lXNY9rJ5iH6Yi3tAgVzb5L/73B2JtgcX7PNifSE8TRMLW8RUMjok=</DP><DQ>ddQt79Xp8ZKKIhnX4uZgz6JVG47jGxCc4CXbhBLNO6Chk/T6qP6JfqR4Eptg8SGOz5o0atrQHR/AIlhkfk6QyiE5FejcRRZkthjuI+8wcJzzo5nRSJ4vdyFoonmTEzW+RHeGEsy6xqJxh7T4j0VqlOALVli1oMYcB3Al4iKIYXc=</DQ><InverseQ>OMCMEF9jkCx5OUT8mlDIZB+PLmWohHWbzSiqsH7Lg9y2Hj7ciW8yNUh8/5OagbUls2a2oqMwJ8V+GhMGbCaEao5L89zcUdwAxlzVlaG9q95jLM8E7N8sECW28tmjhN7fsAm2rTR6OvF8B16rOExdhLhAflNX3gQnctGu3z4I8iI=</InverseQ><D>FTlZVlLsaftbXxXINKAKIcRGjlhhomFHiSAB7ZOqUioOEejHUo+iH6PjiobUwTi01nuXHbCaf/s1derNzD8RkxX0M+oDf3QMBK8LYL/0n/O3RNX8DGKKyNDzv8HA6xh1CDSUY/YDFhAOhKF9Dv7+jOitgrmeUCV6p3XHydpSnpNdLsadjkZQ79G+ZmIWi0OTcu1dhB28VXbeOav7nBcKGA1Scm9GSxGefrjzt4FLbXfY7vN2zWm55cG8JYGTN1eNRSN2MZ9OQavVATFd/i5Bz9tZGZLqA3rEu1Xu4jFevH+UURaRpwPGeIohBj5N1MXzppRIF7PzXORsJrTWZVx5UQ==</D></RSAKeyValue>";
+
+        private static string LoadPrivateKey()
+        {
+            // 1. فحص متغير البيئة المخصص إن وجد
+            string envPath = Environment.GetEnvironmentVariable("DF_LICENSE_PRIVATE_KEY_FILE");
+            if (!string.IsNullOrWhiteSpace(envPath) && File.Exists(envPath))
+            {
+                try
+                {
+                    string content = File.ReadAllText(envPath).Trim();
+                    if (content.Contains("<RSAKeyValue>")) return content;
+                }
+                catch { }
+            }
+
+            // 2. فحص نفس مجلد تشغيل التطبيق (بجانب DF_LicenseGenerator.exe)
+            try
+            {
+                string localAppPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "license_private.xml");
+                if (File.Exists(localAppPath))
+                {
+                    string content = File.ReadAllText(localAppPath).Trim();
+                    if (content.Contains("<RSAKeyValue>")) return content;
+                }
+            }
+            catch { }
+
+            // 3. فحص مجلد ملف تعريف المستخدم الحالي (.df_manager)
+            try
+            {
+                string userProfilePath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    ".df_manager",
+                    "license_private.xml");
+                if (File.Exists(userProfilePath))
+                {
+                    string content = File.ReadAllText(userProfilePath).Trim();
+                    if (content.Contains("<RSAKeyValue>")) return content;
+                }
+            }
+            catch { }
+
+            // 4. فحص مجلد ProgramData العام
+            try
+            {
+                string commonPath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                    "DF_Manager",
+                    "license_private.xml");
+                if (File.Exists(commonPath))
+                {
+                    string content = File.ReadAllText(commonPath).Trim();
+                    if (content.Contains("<RSAKeyValue>")) return content;
+                }
+            }
+            catch { }
+
+            // 5. الاعتماد التلقائي على المفتاح المدمج ليعمل البرنامج في أي مكان وجهاز بدون أي متطلبات أو أخطاء مسار
+            return DEFAULT_EMBEDDED_PRIVATE_KEY;
+        }
 
         public frmKeyGen()
         {
@@ -22,6 +83,9 @@ namespace DF_LicenseGenerator
         private void frmKeyGen_Load(object sender, EventArgs e)
         {
             txtCustomerName.Text = "شركة تجريبية";
+
+            // المدة الافتراضية: 15 يوماً (يمكن تعديل الأيام والساعات والدقائق معاً)
+            UpdateExpiryPreview();
 
             // 1. تعيين أيقونة النافذة الرسمية
             try
@@ -162,23 +226,113 @@ namespace DF_LicenseGenerator
 
         private void rdoTrial_CheckedChanged(object sender, EventArgs e)
         {
-            nudDays.Enabled = rdoTrial.Checked;
+            SetDurationFieldsEnabled(rdoTrial.Checked);
+            UpdateExpiryPreview();
         }
 
         private void rdoPerpetual_CheckedChanged(object sender, EventArgs e)
         {
-            nudDays.Enabled = !rdoPerpetual.Checked;
+            SetDurationFieldsEnabled(!rdoPerpetual.Checked);
+            UpdateExpiryPreview();
         }
 
-        public string GenerateKey(string machineId, string customer, bool isPerpetual, int days)
+        private void SetDurationFieldsEnabled(bool enabled)
+        {
+            nudDays.Enabled = enabled;
+            nudHours.Enabled = enabled;
+            nudMinutes.Enabled = enabled;
+        }
+
+        private void nudDays_ValueChanged(object sender, EventArgs e)
+        {
+            UpdateExpiryPreview();
+        }
+
+        private void nudHours_ValueChanged(object sender, EventArgs e)
+        {
+            UpdateExpiryPreview();
+        }
+
+        private void nudMinutes_ValueChanged(object sender, EventArgs e)
+        {
+            UpdateExpiryPreview();
+        }
+
+        /// <summary>
+        /// المدة الإجمالية = أيام + ساعات + دقائق (يمكن تحديدها معاً في نفس الوقت)
+        /// </summary>
+        private TimeSpan GetSelectedDuration()
+        {
+            return TimeSpan.FromDays((double)nudDays.Value)
+                 + TimeSpan.FromHours((double)nudHours.Value)
+                 + TimeSpan.FromMinutes((double)nudMinutes.Value);
+        }
+
+        /// <summary>
+        /// وصف عربي مختصر للمدة المحددة
+        /// </summary>
+        private string FormatDuration(TimeSpan duration)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+
+            int days = (int)duration.TotalDays;
+            int hours = duration.Hours;
+            int minutes = duration.Minutes;
+
+            if (days > 0) parts.Add(FormatArabicUnit(days, "يوم واحد", "يومان", "أيام", "يوم"));
+            if (hours > 0) parts.Add(FormatArabicUnit(hours, "ساعة واحدة", "ساعتان", "ساعات", "ساعة"));
+            if (minutes > 0) parts.Add(FormatArabicUnit(minutes, "دقيقة واحدة", "دقيقتان", "دقائق", "دقيقة"));
+
+            return parts.Count == 0 ? "صفر" : string.Join(" و ", parts);
+        }
+
+        /// <summary>
+        /// صياغة عربية سليمة للعدد مع الوحدة (مفرد/مثنى/جمع)
+        /// </summary>
+        private static string FormatArabicUnit(int value, string one, string two, string few, string many)
+        {
+            if (value == 1) return one;
+            if (value == 2) return two;
+            if (value <= 10) return $"{value} {few}";
+            return $"{value} {many}";
+        }
+
+        /// <summary>
+        /// تحديث المعاينة الحية لتاريخ ووقت انتهاء الترخيص
+        /// </summary>
+        private void UpdateExpiryPreview()
+        {
+            if (lblExpiryPreview == null) return;
+
+            if (rdoPerpetual.Checked)
+            {
+                lblExpiryPreview.Text = "ترخيص دائم — بدون تاريخ انتهاء";
+                return;
+            }
+
+            TimeSpan duration = GetSelectedDuration();
+            if (duration <= TimeSpan.Zero)
+            {
+                lblExpiryPreview.Text = "حدد مدة أكبر من صفر (أيام / ساعات / دقائق)";
+                return;
+            }
+
+            DateTime expiry = DateTime.Now.Add(duration);
+            lblExpiryPreview.Text = $"ينتهي في: {expiry:yyyy-MM-dd HH:mm}  (المدة: {FormatDuration(duration)})";
+        }
+
+        public string GenerateKey(string machineId, string customer, bool isPerpetual, TimeSpan duration)
         {
             if (string.IsNullOrWhiteSpace(machineId)) throw new ArgumentException("Machine ID is required.");
             if (string.IsNullOrWhiteSpace(customer)) customer = "عميل معتمد";
+            if (!isPerpetual && duration <= TimeSpan.Zero) throw new ArgumentException("License duration must be greater than zero.");
+
             string licType = isPerpetual ? "Perpetual" : "Trial";
             DateTime issueDate = DateTime.Now;
-            DateTime? expiryDate = isPerpetual ? (DateTime?)null : DateTime.Now.AddDays(days);
+            DateTime? expiryDate = isPerpetual ? (DateTime?)null : issueDate.Add(duration);
 
-            string expStr = expiryDate.HasValue ? expiryDate.Value.ToString("yyyy-MM-dd") : "PERPETUAL";
+            // تاريخ الانتهاء يتضمن الوقت الكامل للتراخيص الموقوتة بالدقائق/الساعات
+            string expStr = expiryDate.HasValue ? expiryDate.Value.ToString("yyyy-MM-dd HH:mm:ss") : "PERPETUAL";
             string payload = $"{machineId.Trim()}|{customer.Trim()}|{licType}|{issueDate:yyyy-MM-dd}|{expStr}";
 
             string signature = SignPayload(payload);
@@ -198,16 +352,28 @@ namespace DF_LicenseGenerator
 
             string customer = string.IsNullOrWhiteSpace(txtCustomerName.Text) ? "عميل معتمد" : txtCustomerName.Text.Trim();
             bool isPerpetual = rdoPerpetual.Checked;
-            int days = (int)nudDays.Value;
+            TimeSpan duration = GetSelectedDuration();
+
+            if (!isPerpetual && duration <= TimeSpan.Zero)
+            {
+                MessageBox.Show("يرجى تحديد مدة للترخيص: أيام أو ساعات أو دقائق (أكبر من صفر).", "تنبيه", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                nudDays.Focus();
+                return;
+            }
 
             try
             {
-                string encryptedKey = GenerateKey(machineId, customer, isPerpetual, days);
+                string encryptedKey = GenerateKey(machineId, customer, isPerpetual, duration);
                 txtGeneratedKey.Text = encryptedKey;
 
                 // نسخ الكود تلقائياً للحافظة لتسهيل اللصق المباشر
                 Clipboard.SetText(encryptedKey);
-                MessageBox.Show($"تم توليد وتوقيع الترخيص بنجاح وتم نسخه للحافظة تلقائياً!\n\nنوع الترخيص: {(isPerpetual ? "دائم مدى الحياة" : $"تجريبي لمدة {days} يوماً")}\nالعميل: {customer}",
+
+                string durationText = isPerpetual
+                    ? "دائم مدى الحياة"
+                    : $"تجريبي لمدة {FormatDuration(duration)} (ينتهي في {DateTime.Now.Add(duration):yyyy-MM-dd HH:mm})";
+
+                MessageBox.Show($"تم توليد وتوقيع الترخيص بنجاح وتم نسخه للحافظة تلقائياً!\n\nنوع الترخيص: {durationText}\nالعميل: {customer}",
                     "نجاح التوليد", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
@@ -220,7 +386,7 @@ namespace DF_LicenseGenerator
         {
             using (RSACryptoServiceProvider rsa = new RSACryptoServiceProvider(2048))
             {
-                rsa.FromXmlString(RSA_PRIVATE_KEY);
+                rsa.FromXmlString(LoadPrivateKey());
                 byte[] dataBytes = Encoding.UTF8.GetBytes(payload);
                 byte[] signatureBytes = rsa.SignData(dataBytes, CryptoConfig.MapNameToOID("SHA256"));
                 return Convert.ToBase64String(signatureBytes);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DF_Manager.Helpers;
 using DF_Manager.Models;
 using zkemkeeper;
 
@@ -12,137 +13,38 @@ namespace DF_Manager.Services
     {
         /// <summary>
         /// قراءة كافة المستخدمين وقوالب بصماتهم المسجلة من ذاكرة الجهاز
+        /// (تستخدم القارئ الموحّد ZkDeviceReader لمنع تكرار منطق قراءة القوالب)
         /// </summary>
         public List<UserGridModel> GetAllUsers(CZKEMClass zk)
         {
             var list = new List<UserGridModel>();
+            if (zk == null) return list;
 
             try
             {
                 zk.EnableDevice(1, false);
 
-                int totalFpCount = 0;
-                try
+                List<DeviceUserRecord> users = ZkDeviceReader.ReadAllUsers(zk);
+
+                foreach (var user in users)
                 {
-                    zk.GetDeviceStatus(1, 1, ref totalFpCount); // عدد البصمات في الجهاز
-                }
-                catch { }
-
-                int detectedAlgo = 0;
-                try
-                {
-                    string fpVer = "";
-                    if (zk.GetSysOption(1, "~ZKFPVersion", out fpVer) && !string.IsNullOrEmpty(fpVer))
-                    {
-                        if (fpVer.Trim().StartsWith("10")) detectedAlgo = 10;
-                        else if (fpVer.Trim().StartsWith("9")) detectedAlgo = 9;
-                    }
-                }
-                catch { }
-
-                zk.ReadAllUserID(1);
-                if (totalFpCount > 0)
-                {
-                    zk.ReadAllTemplate(1);
-                }
-
-                string enrollNum, name, password;
-                int privilege;
-                bool enabled;
-
-                while (zk.SSR_GetAllUserInfo(1, out enrollNum, out name, out password, out privilege, out enabled))
-                {
-                    if (string.IsNullOrWhiteSpace(enrollNum)) continue;
-                    enrollNum = enrollNum.Trim();
-
-                    string card = "";
-                    zk.GetStrCardNumber(out card);
-
-                    int fpCount = 0;
-                    if (totalFpCount > 0)
-                    {
-                        for (int finger = 0; finger < 10; finger++)
-                        {
-                            string tmpData = "";
-                            int tmpLength = 0;
-                            int flag = 0;
-                            bool gotTmp = false;
-
-                            if (detectedAlgo == 10)
-                            {
-                                try
-                                {
-                                    if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                        gotTmp = true;
-                                }
-                                catch { }
-                            }
-                            else if (detectedAlgo == 9)
-                            {
-                                try
-                                {
-                                    if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                        gotTmp = true;
-                                }
-                                catch { }
-                            }
-                            else
-                            {
-                                try
-                                {
-                                    if (zk.GetUserTmpExStr(1, enrollNum, finger, out flag, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                    {
-                                        gotTmp = true;
-                                        detectedAlgo = 10;
-                                    }
-                                }
-                                catch { }
-
-                                if (!gotTmp)
-                                {
-                                    try
-                                    {
-                                        if (zk.SSR_GetUserTmpStr(1, enrollNum, finger, out tmpData, out tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                        {
-                                            gotTmp = true;
-                                            detectedAlgo = 9;
-                                        }
-                                    }
-                                    catch { }
-                                }
-
-                                if (!gotTmp && int.TryParse(enrollNum, out int intEnroll))
-                                {
-                                    try
-                                    {
-                                        if (zk.GetUserTmpStr(1, intEnroll, finger, ref tmpData, ref tmpLength) && !string.IsNullOrEmpty(tmpData))
-                                        {
-                                            gotTmp = true;
-                                            detectedAlgo = 1;
-                                        }
-                                    }
-                                    catch { }
-                                }
-                            }
-
-                            if (gotTmp && !string.IsNullOrEmpty(tmpData))
-                            {
-                                fpCount++;
-                            }
-                        }
-                    }
+                    if (user == null || string.IsNullOrWhiteSpace(user.EnrollNumber)) continue;
 
                     list.Add(new UserGridModel
                     {
-                        EnrollNumber = enrollNum,
-                        Name = name?.Trim() ?? "",
-                        Privilege = privilege,
-                        Password = password?.Trim() ?? "",
-                        CardNumber = card?.Trim() ?? "",
-                        IsEnabled = enabled,
-                        FingerprintCount = fpCount
+                        EnrollNumber = user.EnrollNumber,
+                        Name = user.Name ?? string.Empty,
+                        Privilege = user.Privilege,
+                        Password = user.Password ?? string.Empty,
+                        CardNumber = user.CardNumber ?? string.Empty,
+                        IsEnabled = user.Enabled,
+                        FingerprintCount = user.FingerprintCount
                     });
                 }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.Error("تعذر قراءة مستخدمي جهاز البصمة", ex);
             }
             finally
             {
@@ -162,17 +64,29 @@ namespace DF_Manager.Services
             {
                 zk.EnableDevice(1, false);
 
-                if (!string.IsNullOrEmpty(card))
+                // إرسال البطاقة دائماً حتى لو كانت فارغة لمنع بقاء بطاقة المستخدم السابق في مخزن SDK
+                try
                 {
-                    zk.SetStrCardNumber(card);
+                    zk.SetStrCardNumber((card ?? string.Empty).Trim());
                 }
+                catch { }
 
                 bool userSet = zk.SSR_SetUserInfo(1, enroll, name ?? "", pwd ?? "", privilege, isEnabled);
+
+                // دعم تكميلي للأجهزة القديمة في حال لم تدعم SSR_SetUserInfo
+                if (!userSet && int.TryParse(enroll, out int intEnroll))
+                {
+                    try
+                    {
+                        userSet = zk.SetUserInfo(1, intEnroll, name ?? "", pwd ?? "", privilege, isEnabled);
+                    }
+                    catch { }
+                }
 
                 if (!userSet)
                 {
                     int errCode = 0;
-                    zk.GetLastError(ref errCode);
+                    try { zk.GetLastError(ref errCode); } catch { }
                     error = $"فشل حفظ بيانات المستخدم في الجهاز (رمز الخطأ: {errCode})";
                     return false;
                 }
@@ -203,10 +117,33 @@ namespace DF_Manager.Services
             {
                 zk.EnableDevice(1, false);
 
-                bool ok = zk.SSR_DeleteEnrollData(1, enrollNumber, 12);
+                // 1. تجربة الدالة الحديثة للأرقام النصية والحديثة
+                bool ok = false;
+                try
+                {
+                    ok = zk.SSR_DeleteEnrollData(1, enrollNumber, 12);
+                }
+                catch { }
+
+                // 2. تجربة الدالة القديمة كخيار احتياطي إذا فشلت الأولى
+                if (!ok && int.TryParse(enrollNumber, out int intEnroll))
+                {
+                    try
+                    {
+                        ok = zk.DeleteEnrollData(1, intEnroll, 1, 12);
+                    }
+                    catch { }
+                }
+
                 if (ok)
                 {
                     zk.RefreshData(1);
+                }
+                else
+                {
+                    int errCode = 0;
+                    try { zk.GetLastError(ref errCode); } catch { }
+                    error = $"فشل الحذف من الجهاز (رمز الخطأ: {errCode})";
                 }
                 return ok;
             }

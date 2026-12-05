@@ -51,6 +51,69 @@ namespace DF_Manager
 
             UpdateConnectionStatusUI();
             UpdateLicenseStatusUI();
+
+            // فحص أمني دوري لصلاحية الترخيص ومنع التلاعب بالوقت أثناء تشغيل البرنامج
+            InitLicenseGuardTimer();
+
+            // إعداد شعار وهوية الشركة (إبداع سوفت)
+            InitCompanyBranding();
+        }
+
+        private void InitCompanyBranding()
+        {
+            try
+            {
+                var logo = DF_Manager.Helpers.IconHelper.GetCompanyLogo();
+                if (logo != null)
+                {
+                    PictureBox picLogo = new PictureBox
+                    {
+                        Image = logo,
+                        SizeMode = PictureBoxSizeMode.Zoom,
+                        Size = new Size(64, 64),
+                        Location = new Point(pnlHeader.Width - 85, 8),
+                        Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                        BackColor = Color.Transparent,
+                        Cursor = Cursors.Hand
+                    };
+
+                    lblTitle.Text = "نظام إدارة ومزامنة أجهزة البصمة المتقدم من شركة إبداع سوفت ";
+                    lblTitle.Location = new Point(pnlHeader.Width - 85 - lblTitle.Width - 15, 28);
+                    lblTitle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+
+                    ToolTip tt = new ToolTip();
+                    tt.SetToolTip(picLogo, "شركة إبداع سوفت للأنظمة \nEBDA3 SOFT");
+
+                    pnlHeader.Controls.Add(picLogo);
+                    picLogo.BringToFront();
+                }
+
+                lblFooter.Text = "شركة إبداع سوفت للأنظمة •  إعداد وتطوير: م. أسامة السماوي";
+            }
+            catch { }
+        }
+
+        private Timer _licenseGuardTimer;
+
+        private void InitLicenseGuardTimer()
+        {
+            _licenseGuardTimer = new Timer();
+            _licenseGuardTimer.Interval = 10 * 60 * 1000; // كل 10 دقائق
+            _licenseGuardTimer.Tick += (s, e) =>
+            {
+                var validation = DF_Manager.Helpers.LicenseManager.ValidateCurrentInstallation();
+                if (!validation.IsValid)
+                {
+                    _licenseGuardTimer.Stop();
+                    MessageBox.Show(this, "تنبيه أمني للنظام:\n" + validation.Message + "\n\nسيتم إغلاق النظام الآن.", "حماية الترخيص", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    this.Close();
+                }
+                else
+                {
+                    UpdateLicenseStatusUI();
+                }
+            };
+            _licenseGuardTimer.Start();
         }
 
         protected override void OnActivated(EventArgs e)
@@ -74,7 +137,7 @@ namespace DF_Manager
                 }
                 else
                 {
-                    lblLicenseStatus.Text = $"⏳ نسخة تجريبية: متبقي {lic.RemainingDays} يوم (اضغط للتفعيل)";
+                    lblLicenseStatus.Text = $"⏳ نسخة تجريبية: متبقي {lic.RemainingText} (اضغط للتفعيل)";
                     lblLicenseStatus.ForeColor = Color.FromArgb(251, 191, 36);
                 }
             }

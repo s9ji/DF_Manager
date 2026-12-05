@@ -13,6 +13,12 @@ namespace DF_Manager.Models
         public int ActiveExcludedCount { get; set; }
         public TimeSpan ElapsedTime { get; set; }
         public string ErrorMessage { get; set; }
+
+        /// <summary>
+        /// تحذير غير حاسم عند تعذر قراءة أسماء الموظفين من قاعدة البيانات
+        /// (لا يوقف الفحص، لكن يجب عرضه للمستخدم)
+        /// </summary>
+        public string DatabaseWarning { get; set; }
         public bool IsSuccess => string.IsNullOrEmpty(ErrorMessage);
     }
 
@@ -24,6 +30,7 @@ namespace DF_Manager.Models
         public int SuccessUsersCount { get; set; }
         public int TotalTemplatesUploaded { get; set; }
         public List<string> ConflictedUsers { get; set; } = new List<string>();
+        public List<string> FailedUsers { get; set; } = new List<string>();
         public List<DeviceEmployeeModel> SafeToUpload { get; set; } = new List<DeviceEmployeeModel>();
         public string ErrorMessage { get; set; }
         public bool IsSuccess => string.IsNullOrEmpty(ErrorMessage);

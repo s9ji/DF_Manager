@@ -26,6 +26,11 @@ namespace DF_LicenseGenerator
             this.lblOutput = new System.Windows.Forms.Label();
             this.btnGenerate = new System.Windows.Forms.Button();
             this.grpOptions = new System.Windows.Forms.GroupBox();
+            this.lblExpiryPreview = new System.Windows.Forms.Label();
+            this.nudHours = new System.Windows.Forms.NumericUpDown();
+            this.lblHours = new System.Windows.Forms.Label();
+            this.nudMinutes = new System.Windows.Forms.NumericUpDown();
+            this.lblMinutes = new System.Windows.Forms.Label();
             this.nudDays = new System.Windows.Forms.NumericUpDown();
             this.lblDays = new System.Windows.Forms.Label();
             this.rdoTrial = new System.Windows.Forms.RadioButton();
@@ -39,6 +44,8 @@ namespace DF_LicenseGenerator
             this.pnlBody.SuspendLayout();
             this.grpOptions.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.nudDays)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudHours)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudMinutes)).BeginInit();
             this.SuspendLayout();
             // 
             // pnlHeader
@@ -105,7 +112,7 @@ namespace DF_LicenseGenerator
             this.pnlBody.Location = new System.Drawing.Point(0, 85);
             this.pnlBody.Name = "pnlBody";
             this.pnlBody.Padding = new System.Windows.Forms.Padding(24, 16, 24, 16);
-            this.pnlBody.Size = new System.Drawing.Size(680, 480);
+            this.pnlBody.Size = new System.Drawing.Size(680, 536);
             this.pnlBody.TabIndex = 1;
             // 
             // btnSaveFile
@@ -117,7 +124,7 @@ namespace DF_LicenseGenerator
             this.btnSaveFile.Font = new System.Drawing.Font("Tahoma", 9.5F, System.Drawing.FontStyle.Bold);
             this.btnSaveFile.ForeColor = System.Drawing.Color.White;
             this.btnSaveFile.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.btnSaveFile.Location = new System.Drawing.Point(24, 415);
+            this.btnSaveFile.Location = new System.Drawing.Point(24, 471);
             this.btnSaveFile.Name = "btnSaveFile";
             this.btnSaveFile.Padding = new System.Windows.Forms.Padding(10, 0, 10, 0);
             this.btnSaveFile.Size = new System.Drawing.Size(311, 40);
@@ -137,7 +144,7 @@ namespace DF_LicenseGenerator
             this.btnCopyKey.Font = new System.Drawing.Font("Tahoma", 9.5F, System.Drawing.FontStyle.Bold);
             this.btnCopyKey.ForeColor = System.Drawing.Color.White;
             this.btnCopyKey.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.btnCopyKey.Location = new System.Drawing.Point(345, 415);
+            this.btnCopyKey.Location = new System.Drawing.Point(345, 471);
             this.btnCopyKey.Name = "btnCopyKey";
             this.btnCopyKey.Padding = new System.Windows.Forms.Padding(10, 0, 10, 0);
             this.btnCopyKey.Size = new System.Drawing.Size(311, 40);
@@ -152,7 +159,7 @@ namespace DF_LicenseGenerator
             // 
             this.txtGeneratedKey.BackColor = System.Drawing.Color.White;
             this.txtGeneratedKey.Font = new System.Drawing.Font("Consolas", 9.5F);
-            this.txtGeneratedKey.Location = new System.Drawing.Point(24, 288);
+            this.txtGeneratedKey.Location = new System.Drawing.Point(24, 344);
             this.txtGeneratedKey.Multiline = true;
             this.txtGeneratedKey.Name = "txtGeneratedKey";
             this.txtGeneratedKey.ReadOnly = true;
@@ -164,7 +171,7 @@ namespace DF_LicenseGenerator
             // 
             this.lblOutput.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.lblOutput.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(65)))), ((int)(((byte)(85)))));
-            this.lblOutput.Location = new System.Drawing.Point(24, 262);
+            this.lblOutput.Location = new System.Drawing.Point(24, 318);
             this.lblOutput.Name = "lblOutput";
             this.lblOutput.Size = new System.Drawing.Size(632, 22);
             this.lblOutput.TabIndex = 6;
@@ -180,7 +187,7 @@ namespace DF_LicenseGenerator
             this.btnGenerate.Font = new System.Drawing.Font("Tahoma", 10.5F, System.Drawing.FontStyle.Bold);
             this.btnGenerate.ForeColor = System.Drawing.Color.White;
             this.btnGenerate.ImageAlign = System.Drawing.ContentAlignment.MiddleRight;
-            this.btnGenerate.Location = new System.Drawing.Point(24, 206);
+            this.btnGenerate.Location = new System.Drawing.Point(24, 262);
             this.btnGenerate.Name = "btnGenerate";
             this.btnGenerate.Padding = new System.Windows.Forms.Padding(12, 0, 12, 0);
             this.btnGenerate.Size = new System.Drawing.Size(632, 44);
@@ -194,8 +201,13 @@ namespace DF_LicenseGenerator
             // grpOptions
             // 
             this.grpOptions.BackColor = System.Drawing.Color.White;
+            this.grpOptions.Controls.Add(this.lblExpiryPreview);
             this.grpOptions.Controls.Add(this.nudDays);
             this.grpOptions.Controls.Add(this.lblDays);
+            this.grpOptions.Controls.Add(this.nudHours);
+            this.grpOptions.Controls.Add(this.lblHours);
+            this.grpOptions.Controls.Add(this.nudMinutes);
+            this.grpOptions.Controls.Add(this.lblMinutes);
             this.grpOptions.Controls.Add(this.rdoTrial);
             this.grpOptions.Controls.Add(this.rdoPerpetual);
             this.grpOptions.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
@@ -203,27 +215,98 @@ namespace DF_LicenseGenerator
             this.grpOptions.Location = new System.Drawing.Point(24, 96);
             this.grpOptions.Name = "grpOptions";
             this.grpOptions.Padding = new System.Windows.Forms.Padding(16, 12, 16, 12);
-            this.grpOptions.Size = new System.Drawing.Size(632, 96);
+            this.grpOptions.Size = new System.Drawing.Size(632, 152);
             this.grpOptions.TabIndex = 4;
             this.grpOptions.TabStop = false;
             this.grpOptions.Text = " نوع وصلاحية الترخيص ";
             // 
+            // lblExpiryPreview
+            // 
+            this.lblExpiryPreview.Font = new System.Drawing.Font("Tahoma", 8.5F);
+            this.lblExpiryPreview.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(116)))), ((int)(((byte)(139)))));
+            this.lblExpiryPreview.Location = new System.Drawing.Point(24, 120);
+            this.lblExpiryPreview.Name = "lblExpiryPreview";
+            this.lblExpiryPreview.Size = new System.Drawing.Size(576, 20);
+            this.lblExpiryPreview.TabIndex = 8;
+            this.lblExpiryPreview.Text = "ينتهي في: -";
+            this.lblExpiryPreview.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // lblMinutes
+            // 
+            this.lblMinutes.Font = new System.Drawing.Font("Tahoma", 9F);
+            this.lblMinutes.Location = new System.Drawing.Point(245, 91);
+            this.lblMinutes.Name = "lblMinutes";
+            this.lblMinutes.Size = new System.Drawing.Size(85, 20);
+            this.lblMinutes.TabIndex = 5;
+            this.lblMinutes.Text = "دقائق:";
+            this.lblMinutes.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // nudMinutes
+            // 
+            this.nudMinutes.Font = new System.Drawing.Font("Tahoma", 9.5F, System.Drawing.FontStyle.Bold);
+            this.nudMinutes.Location = new System.Drawing.Point(175, 89);
+            this.nudMinutes.Maximum = new decimal(new int[] {
+            59,
+            0,
+            0,
+            0});
+            this.nudMinutes.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudMinutes.Name = "nudMinutes";
+            this.nudMinutes.Size = new System.Drawing.Size(70, 23);
+            this.nudMinutes.TabIndex = 6;
+            this.nudMinutes.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            this.nudMinutes.ValueChanged += new System.EventHandler(this.nudMinutes_ValueChanged);
+            // 
+            // lblHours
+            // 
+            this.lblHours.Font = new System.Drawing.Font("Tahoma", 9F);
+            this.lblHours.Location = new System.Drawing.Point(395, 91);
+            this.lblHours.Name = "lblHours";
+            this.lblHours.Size = new System.Drawing.Size(80, 20);
+            this.lblHours.TabIndex = 4;
+            this.lblHours.Text = "ساعات:";
+            this.lblHours.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
+            // 
+            // nudHours
+            // 
+            this.nudHours.Font = new System.Drawing.Font("Tahoma", 9.5F, System.Drawing.FontStyle.Bold);
+            this.nudHours.Location = new System.Drawing.Point(330, 89);
+            this.nudHours.Maximum = new decimal(new int[] {
+            23,
+            0,
+            0,
+            0});
+            this.nudHours.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.nudHours.Name = "nudHours";
+            this.nudHours.Size = new System.Drawing.Size(65, 23);
+            this.nudHours.TabIndex = 7;
+            this.nudHours.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            this.nudHours.ValueChanged += new System.EventHandler(this.nudHours_ValueChanged);
+            // 
             // nudDays
             // 
             this.nudDays.Font = new System.Drawing.Font("Tahoma", 9.5F, System.Drawing.FontStyle.Bold);
-            this.nudDays.Location = new System.Drawing.Point(255, 60);
+            this.nudDays.Location = new System.Drawing.Point(475, 89);
             this.nudDays.Maximum = new decimal(new int[] {
-            365,
+            3650,
             0,
             0,
             0});
             this.nudDays.Minimum = new decimal(new int[] {
-            1,
+            0,
             0,
             0,
             0});
             this.nudDays.Name = "nudDays";
-            this.nudDays.Size = new System.Drawing.Size(80, 23);
+            this.nudDays.Size = new System.Drawing.Size(65, 23);
             this.nudDays.TabIndex = 3;
             this.nudDays.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
             this.nudDays.Value = new decimal(new int[] {
@@ -231,22 +314,23 @@ namespace DF_LicenseGenerator
             0,
             0,
             0});
+            this.nudDays.ValueChanged += new System.EventHandler(this.nudDays_ValueChanged);
             // 
             // lblDays
             // 
             this.lblDays.Font = new System.Drawing.Font("Tahoma", 9F);
-            this.lblDays.Location = new System.Drawing.Point(340, 62);
+            this.lblDays.Location = new System.Drawing.Point(540, 91);
             this.lblDays.Name = "lblDays";
-            this.lblDays.Size = new System.Drawing.Size(95, 20);
+            this.lblDays.Size = new System.Drawing.Size(60, 20);
             this.lblDays.TabIndex = 2;
-            this.lblDays.Text = "المدة بالأيام:";
+            this.lblDays.Text = "أيام:";
             this.lblDays.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // rdoTrial
             // 
             this.rdoTrial.Checked = true;
             this.rdoTrial.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.rdoTrial.Location = new System.Drawing.Point(440, 58);
+            this.rdoTrial.Location = new System.Drawing.Point(430, 56);
             this.rdoTrial.Name = "rdoTrial";
             this.rdoTrial.Size = new System.Drawing.Size(170, 24);
             this.rdoTrial.TabIndex = 1;
@@ -258,7 +342,7 @@ namespace DF_LicenseGenerator
             // rdoPerpetual
             // 
             this.rdoPerpetual.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.rdoPerpetual.Location = new System.Drawing.Point(390, 26);
+            this.rdoPerpetual.Location = new System.Drawing.Point(380, 24);
             this.rdoPerpetual.Name = "rdoPerpetual";
             this.rdoPerpetual.Size = new System.Drawing.Size(220, 24);
             this.rdoPerpetual.TabIndex = 0;
@@ -310,13 +394,13 @@ namespace DF_LicenseGenerator
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 14F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
-            this.ClientSize = new System.Drawing.Size(680, 565);
+            this.ClientSize = new System.Drawing.Size(680, 621);
             this.Controls.Add(this.pnlBody);
             this.Controls.Add(this.pnlHeader);
             this.Font = new System.Drawing.Font("Tahoma", 9F);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
-            this.MinimumSize = new System.Drawing.Size(680, 565);
+            this.MinimumSize = new System.Drawing.Size(680, 621);
             this.Name = "frmKeyGen";
             this.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
             this.RightToLeftLayout = true;
@@ -329,6 +413,8 @@ namespace DF_LicenseGenerator
             this.pnlBody.PerformLayout();
             this.grpOptions.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.nudDays)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudHours)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudMinutes)).EndInit();
             this.ResumeLayout(false);
 
         }
@@ -347,6 +433,11 @@ namespace DF_LicenseGenerator
         private System.Windows.Forms.RadioButton rdoTrial;
         private System.Windows.Forms.Label lblDays;
         private System.Windows.Forms.NumericUpDown nudDays;
+        private System.Windows.Forms.Label lblHours;
+        private System.Windows.Forms.NumericUpDown nudHours;
+        private System.Windows.Forms.Label lblMinutes;
+        private System.Windows.Forms.NumericUpDown nudMinutes;
+        private System.Windows.Forms.Label lblExpiryPreview;
         private System.Windows.Forms.Button btnGenerate;
         private System.Windows.Forms.TextBox txtGeneratedKey;
         private System.Windows.Forms.Label lblOutput;

@@ -1,11 +1,20 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
+using System.Threading.Tasks;
 
 namespace DF_Manager
 {
     public static class DbHelper
     {
+        private static readonly object SyncRoot = new object();
+        private static readonly TimeSpan SuccessCacheDuration = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan FailureCacheDuration = TimeSpan.FromSeconds(60);
+
+        private static Dictionary<string, string> _cachedLookup;
+        private static DateTime _cacheTime = DateTime.MinValue;
+        private static string _cachedError = string.Empty;
+
         // بناء نص الاتصال ديناميكياً
         public static string BuildConnectionString(string server, string database, bool isWindowsAuth, string user, string password)
         {
@@ -62,10 +71,79 @@ namespace DF_Manager
                 return false;
             }
         }
+
         /// <summary>
-        /// جلب جميع الموظفين من جدول TBL_SPE_EMPLOYEES في قاموس سريع للبحث
+        /// تحميل أسماء الموظفين مسبقاً في الخلفية عند بدء التشغيل لتقليل انتظار أول فحص
+        /// </summary>
+        public static void BeginWarmup()
+        {
+            try
+            {
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        GetEmployeesLookup(out _);
+                    }
+                    catch (Exception ex)
+                    {
+                        Helpers.AppLogger.Warn("فشل التحميل المسبق لبيانات الموظفين: " + ex.Message);
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                Helpers.AppLogger.Warn("تعذر بدء التحميل المسبق لبيانات الموظفين: " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// إبطال الذاكرة المؤقتة لإجبار النظام على إعادة القراءة من قاعدة البيانات
+        /// </summary>
+        public static void InvalidateCache()
+        {
+            lock (SyncRoot)
+            {
+                _cachedLookup = null;
+                _cacheTime = DateTime.MinValue;
+                _cachedError = string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// جلب جميع الموظفين من جدول tblSPE_EMPLOYEES في قاموس سريع للبحث
+        /// (يُعاد استخدام النسخة المخزنة مؤقتاً لمدة 5 دقائق لتسريع العمليات)
         /// </summary>
         public static Dictionary<string, string> GetEmployeesLookup(out string errorMessage)
+        {
+            lock (SyncRoot)
+            {
+                if (_cachedLookup != null && _cacheTime != DateTime.MinValue)
+                {
+                    TimeSpan age = DateTime.Now - _cacheTime;
+                    TimeSpan maxAge = string.IsNullOrEmpty(_cachedError) ? SuccessCacheDuration : FailureCacheDuration;
+
+                    if (age < maxAge)
+                    {
+                        errorMessage = _cachedError;
+                        return _cachedLookup;
+                    }
+                }
+            }
+
+            Dictionary<string, string> employeesDict = LoadEmployeesLookup(out errorMessage);
+
+            lock (SyncRoot)
+            {
+                _cachedLookup = employeesDict;
+                _cacheTime = DateTime.Now;
+                _cachedError = errorMessage ?? string.Empty;
+            }
+
+            return employeesDict;
+        }
+
+        private static Dictionary<string, string> LoadEmployeesLookup(out string errorMessage)
         {
             errorMessage = string.Empty;
             Dictionary<string, string> employeesDict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -101,6 +179,7 @@ namespace DF_Manager
             catch (Exception ex)
             {
                 errorMessage = "خطأ أثناء قراءة بيانات الموظفين من قاعدة البيانات:\n" + ex.Message;
+                Helpers.AppLogger.Warn(errorMessage);
                 return employeesDict;
             }
         }

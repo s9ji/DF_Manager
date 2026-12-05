@@ -220,6 +220,47 @@ namespace DF_Manager.Helpers
 
         #endregion
 
+        #region شعار الشركة (Company Brand Logo)
+
+        private static Image _cachedLogo = null;
+
+        /// <summary>
+        /// جلب شعار شركة إبداع سوفت (EBDA3 SOFT) بدقة عالية ومعدل للظهور الأنيق
+        /// </summary>
+        public static Image GetCompanyLogo()
+        {
+            if (_cachedLogo != null) return _cachedLogo;
+
+            try
+            {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string[] possiblePaths = new string[]
+                {
+                    System.IO.Path.Combine(baseDir, "Resources", "ebda3_logo.png"),
+                    System.IO.Path.Combine(baseDir, "..", "..", "Resources", "ebda3_logo.png"),
+                    System.IO.Path.Combine(baseDir, "ebda3_logo.png"),
+                    @"d:\FP Manager\DF_Manager\Resources\ebda3_logo.png"
+                };
+
+                foreach (var path in possiblePaths)
+                {
+                    if (System.IO.File.Exists(path))
+                    {
+                        using (var src = Image.FromFile(path))
+                        {
+                            _cachedLogo = new Bitmap(src);
+                            return _cachedLogo;
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return null;
+        }
+
+        #endregion
+
         #region أيقونات الأزرار العصرية (Button Bitmaps 18x18)
 
         public static Bitmap GetRefreshIcon()

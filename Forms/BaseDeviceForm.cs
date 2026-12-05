@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Linq;
 using System.Net.NetworkInformation;
@@ -176,7 +176,8 @@ namespace DF_Manager
             }
 
             UpdateBadgeChecking();
-            Application.DoEvents();
+            pnlBadge.Refresh();
+            lblConnectionStatus.Refresh();
 
             // فحص واتصال هادئ
             string err;
@@ -386,6 +387,9 @@ namespace DF_Manager
 
         #region إدارة أشرطة التقدم ورسائل الحالة والواجهة
 
+        // نافذة التقدّم الموحّدة (تمنع التفاعل مع الشاشة أثناء العمليات الطويلة)
+        private ProgressOverlayForm _progressOverlay;
+
         /// <summary>
         /// تعيين نص رسالة الحالة في شريط الحالة
         /// </summary>
@@ -395,10 +399,15 @@ namespace DF_Manager
             {
                 lblStatusMessage.Text = message ?? "جاهز";
             }
+
+            if (_progressOverlay != null && !_progressOverlay.IsDisposed && _progressOverlay.Visible)
+            {
+                _progressOverlay.SetStatusText(message);
+            }
         }
 
         /// <summary>
-        /// تفعيل أو تعطيل وضع الانشغال (تعطيل العناصر وإظهار شريط التحميل)
+        /// تفعيل أو تعطيل وضع الانشغال (تعطيل العناصر وإظهار نافذة الانتظار)
         /// </summary>
         public void SetBusy(bool isBusy, string statusMessage = null)
         {
@@ -418,7 +427,10 @@ namespace DF_Manager
                 SetStatus("جاهز");
             }
 
-            Application.DoEvents();
+            if (isBusy)
+                ShowOverlay(statusMessage);
+            else
+                CloseOverlay();
         }
 
         /// <summary>
@@ -426,13 +438,18 @@ namespace DF_Manager
         /// </summary>
         public void ShowProgress(int current, int max)
         {
-            if (progressBar == null) return;
+            if (progressBar != null)
+            {
+                progressBar.Visible = true;
+                progressBar.Style = ProgressBarStyle.Continuous;
+                progressBar.Maximum = Math.Max(1, max);
+                progressBar.Value = Math.Min(Math.Max(0, current), progressBar.Maximum);
+            }
 
-            progressBar.Visible = true;
-            progressBar.Style = ProgressBarStyle.Continuous;
-            progressBar.Maximum = Math.Max(1, max);
-            progressBar.Value = Math.Min(Math.Max(0, current), progressBar.Maximum);
-            Application.DoEvents();
+            if (_progressOverlay != null && !_progressOverlay.IsDisposed && _progressOverlay.Visible)
+                _progressOverlay.SetProgress(current, max, null);
+            else
+                ShowOverlay(null);
         }
 
         /// <summary>
@@ -445,27 +462,91 @@ namespace DF_Manager
             progressBar.Value = 0;
         }
 
+        /// <summary>
+        /// إظهار نافذة التقدّم وتعطيل الشاشة المالكة لمنع أي تفاعل مزدوج
+        /// </summary>
+        private void ShowOverlay(string statusMessage)
+        {
+            if (_progressOverlay != null && !_progressOverlay.IsDisposed)
+            {
+                if (statusMessage != null) _progressOverlay.SetStatusText(statusMessage);
+                _progressOverlay.CenterToOwnerOrScreen(this);
+                if (!_progressOverlay.Visible) _progressOverlay.Show(this);
+                EnableForm(false);
+                return;
+            }
+
+            _progressOverlay = new ProgressOverlayForm(string.IsNullOrWhiteSpace(this.Text) ? "جاري التنفيذ..." : this.Text, this);
+            if (statusMessage != null) _progressOverlay.SetStatusText(statusMessage);
+            _progressOverlay.Show(this);
+            EnableForm(false);
+        }
+
+        /// <summary>
+        /// إغلاق نافذة التقدّم وإعادة تمكين الشاشة المالكة
+        /// </summary>
+        public void CloseOverlay()
+        {
+            if (_progressOverlay == null) return;
+
+            try
+            {
+                if (!_progressOverlay.IsDisposed) _progressOverlay.CloseOverlay();
+            }
+            catch { }
+            finally
+            {
+                try { _progressOverlay.Dispose(); } catch { }
+                _progressOverlay = null;
+                if (!IsDisposed && IsHandleCreated) EnableForm(true);
+            }
+        }
+
+        /// <summary>
+        /// تفعيل أو تعطيل كامل الشاشة (يُستخدم مع نافذة التقدّم)
+        /// </summary>
+        private void EnableForm(bool enabled)
+        {
+            try
+            {
+                if (enabled)
+                {
+                    this.Enabled = true;
+                    this.Activate();
+                }
+                else
+                {
+                    this.Enabled = false;
+                }
+            }
+            catch { }
+        }
+
         #endregion
 
         #region مربعات الحوار والتنبيهات الموحدة
 
         public void ShowSuccess(string message, string title = "نجاح العملية")
         {
+            CloseOverlay();
             MessageBox.Show(this, message, title, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         public void ShowWarning(string message, string title = "تنبيه")
         {
+            CloseOverlay();
             MessageBox.Show(this, message, title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         public void ShowError(string message, string title = "خطأ")
         {
+            CloseOverlay();
             MessageBox.Show(this, message, title, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         public bool Confirm(string question, string title = "تأكيد الإجراء")
         {
+            CloseOverlay();
             return MessageBox.Show(this, question, title, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
         }
 

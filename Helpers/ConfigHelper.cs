@@ -1,12 +1,15 @@
 ﻿using System;
 using System.Configuration;
-using System.Data.SqlClient;
+using System.Security.Cryptography;
+using System.Text;
 using System.Windows.Forms;
 
 namespace DF_Manager
 {
     public static class ConfigHelper
     {
+        private const string ProtectedPrefix = "dpapi:";
+
         // ==========================================
         // 1. إعدادات جهاز البصمة
         // ==========================================
@@ -22,10 +25,28 @@ namespace DF_Manager
             return 4370;
         }
 
+        /// <summary>
+        /// كلمة اتصال الجهاز (Comm Key) — القيمة الافتراضية صفر للأجهزة غير المحمية
+        /// </summary>
+        public static string GetCommKey() => GetValue("DeviceCommKey", "0");
+
+        public static int GetCommKeyInt()
+        {
+            if (int.TryParse(GetCommKey(), out int commKey) && commKey >= 0)
+                return commKey;
+            return 0;
+        }
+
         public static void SaveDeviceSettings(string ip, string port)
+        {
+            SaveDeviceSettings(ip, port, GetCommKey());
+        }
+
+        public static void SaveDeviceSettings(string ip, string port, string commKey)
         {
             SaveValue("DeviceIP", ip);
             SaveValue("DevicePort", port);
+            SaveValue("DeviceCommKey", string.IsNullOrWhiteSpace(commKey) ? "0" : commKey.Trim());
         }
 
         // ==========================================
@@ -43,7 +64,29 @@ namespace DF_Manager
         }
 
         public static string GetDBUser() => GetValue("DB_User", "sa");
-        public static string GetDBPassword() => GetValue("DB_Password", "");
+
+        /// <summary>
+        /// قراءة كلمة مرور قاعدة البيانات (تدعم القيم المشفرة بـ DPAPI والقيم القديمة النصية)
+        /// </summary>
+        public static string GetDBPassword()
+        {
+            string raw = GetValue("DB_Password", "");
+            if (string.IsNullOrEmpty(raw)) return "";
+
+            if (!raw.StartsWith(ProtectedPrefix, StringComparison.Ordinal))
+                return raw; // توافق مع الإعدادات القديمة
+
+            try
+            {
+                byte[] encrypted = Convert.FromBase64String(raw.Substring(ProtectedPrefix.Length));
+                byte[] clear = ProtectedData.Unprotect(encrypted, null, DataProtectionScope.CurrentUser);
+                return Encoding.UTF8.GetString(clear);
+            }
+            catch
+            {
+                return "";
+            }
+        }
 
         public static void SaveDBSettings(string server, string database, bool useWindowsAuth, string user, string password)
         {
@@ -51,29 +94,26 @@ namespace DF_Manager
             SaveValue("DB_Name", database);
             SaveValue("DB_UseWindowsAuth", useWindowsAuth.ToString());
             SaveValue("DB_User", user);
-            SaveValue("DB_Password", password);
+            SaveValue("DB_Password", ProtectPassword(password));
         }
 
-        // ==========================================
-        // 3. بناء نص الاتصال الموحد (Connection String)
-        // ==========================================
-        public static string GetConnectionString()
+        /// <summary>
+        /// تشفير كلمة المرور قبل حفظها في ملف الإعدادات
+        /// </summary>
+        private static string ProtectPassword(string password)
         {
-            var builder = new SqlConnectionStringBuilder
-            {
-                DataSource = GetServerInstance(),
-                InitialCatalog = GetDatabaseName(),
-                IntegratedSecurity = GetUseWindowsAuth(),
-                ConnectTimeout = 5 // مهلة قصيرة لا تعلق البرنامج
-            };
+            if (string.IsNullOrEmpty(password)) return "";
 
-            if (!builder.IntegratedSecurity)
+            try
             {
-                builder.UserID = GetDBUser();
-                builder.Password = GetDBPassword();
+                byte[] clear = Encoding.UTF8.GetBytes(password);
+                byte[] encrypted = ProtectedData.Protect(clear, null, DataProtectionScope.CurrentUser);
+                return ProtectedPrefix + Convert.ToBase64String(encrypted);
             }
-
-            return builder.ConnectionString;
+            catch
+            {
+                return password;
+            }
         }
 
         // ==========================================

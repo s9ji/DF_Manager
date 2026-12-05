@@ -1,4 +1,4 @@
-﻿namespace DF_Manager
+namespace DF_Manager
 {
     partial class frmSettings
     {
@@ -27,6 +27,9 @@
             this.txtNewIP = new System.Windows.Forms.TextBox();
             this.grpCurrentConnection = new System.Windows.Forms.GroupBox();
             this.btnPing = new System.Windows.Forms.Button();
+            this.btnGetDeviceIP = new System.Windows.Forms.Button();
+            this.lblCommKey = new System.Windows.Forms.Label();
+            this.txtCommKey = new System.Windows.Forms.TextBox();
             this.lblPort = new System.Windows.Forms.Label();
             this.txtPort = new System.Windows.Forms.TextBox();
             this.lblIP = new System.Windows.Forms.Label();
@@ -82,7 +85,7 @@
             this.tabSettings.Padding = new System.Drawing.Point(15, 4);
             this.tabSettings.RightToLeftLayout = true;
             this.tabSettings.SelectedIndex = 0;
-            this.tabSettings.Size = new System.Drawing.Size(614, 521);
+            this.tabSettings.Size = new System.Drawing.Size(880, 697);
             this.tabSettings.SizeMode = System.Windows.Forms.TabSizeMode.Fixed;
             this.tabSettings.TabIndex = 0;
             // 
@@ -92,10 +95,10 @@
             this.tabDevice.Controls.Add(this.btnFormatDevice);
             this.tabDevice.Controls.Add(this.grpChangeIP);
             this.tabDevice.Controls.Add(this.grpCurrentConnection);
-            this.tabDevice.Location = new System.Drawing.Point(4, 38);
+            this.tabDevice.Location = new System.Drawing.Point(10, 44);
             this.tabDevice.Name = "tabDevice";
             this.tabDevice.Padding = new System.Windows.Forms.Padding(20);
-            this.tabDevice.Size = new System.Drawing.Size(606, 479);
+            this.tabDevice.Size = new System.Drawing.Size(860, 643);
             this.tabDevice.TabIndex = 0;
             this.tabDevice.Text = "اتصال جهاز البصمة والشبكة";
             // 
@@ -137,9 +140,10 @@
             this.lblChangeNote.ForeColor = System.Drawing.Color.Gray;
             this.lblChangeNote.Location = new System.Drawing.Point(25, 28);
             this.lblChangeNote.Name = "lblChangeNote";
-            this.lblChangeNote.Size = new System.Drawing.Size(506, 15);
+            this.lblChangeNote.Size = new System.Drawing.Size(1212, 40);
             this.lblChangeNote.TabIndex = 0;
-            this.lblChangeNote.Text = "* تنبيه: يجب أن يكون الجهاز متصلاً أولاً ليتمكن النظام من إرسال وتثبيت الـ IP الجديد في ذاكرة الماكينة.";
+            this.lblChangeNote.Text = "* تنبيه: يجب أن يكون الجهاز متصلاً أولاً ليتمكن النظام من إرسال وتثبيت الـ IP الج" +
+    "ديد في ذاكرة الماكينة.";
             // 
             // btnApplyNewIP
             // 
@@ -164,7 +168,7 @@
             this.lblNewIP.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(44)))), ((int)(((byte)(62)))), ((int)(((byte)(80)))));
             this.lblNewIP.Location = new System.Drawing.Point(400, 65);
             this.lblNewIP.Name = "lblNewIP";
-            this.lblNewIP.Size = new System.Drawing.Size(130, 17);
+            this.lblNewIP.Size = new System.Drawing.Size(320, 45);
             this.lblNewIP.TabIndex = 1;
             this.lblNewIP.Text = "عنوان IP الجديد للجهاز:";
             // 
@@ -173,12 +177,15 @@
             this.txtNewIP.Font = new System.Drawing.Font("Segoe UI", 10.5F);
             this.txtNewIP.Location = new System.Drawing.Point(25, 62);
             this.txtNewIP.Name = "txtNewIP";
-            this.txtNewIP.Size = new System.Drawing.Size(360, 26);
+            this.txtNewIP.Size = new System.Drawing.Size(360, 54);
             this.txtNewIP.TabIndex = 2;
             // 
             // grpCurrentConnection
             // 
             this.grpCurrentConnection.Controls.Add(this.btnPing);
+            this.grpCurrentConnection.Controls.Add(this.btnGetDeviceIP);
+            this.grpCurrentConnection.Controls.Add(this.lblCommKey);
+            this.grpCurrentConnection.Controls.Add(this.txtCommKey);
             this.grpCurrentConnection.Controls.Add(this.lblPort);
             this.grpCurrentConnection.Controls.Add(this.txtPort);
             this.grpCurrentConnection.Controls.Add(this.lblIP);
@@ -189,7 +196,7 @@
             this.grpCurrentConnection.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(44)))), ((int)(((byte)(62)))), ((int)(((byte)(80)))));
             this.grpCurrentConnection.Location = new System.Drawing.Point(20, 15);
             this.grpCurrentConnection.Name = "grpCurrentConnection";
-            this.grpCurrentConnection.Size = new System.Drawing.Size(565, 185);
+            this.grpCurrentConnection.Size = new System.Drawing.Size(565, 225);
             this.grpCurrentConnection.TabIndex = 0;
             this.grpCurrentConnection.TabStop = false;
             this.grpCurrentConnection.Text = "إعدادات الاتصال الحالية وفحص الشبكة";
@@ -210,6 +217,42 @@
             this.btnPing.UseVisualStyleBackColor = false;
             this.btnPing.Click += new System.EventHandler(this.btnPing_Click);
             // 
+            // btnGetDeviceIP
+            // 
+            this.btnGetDeviceIP.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(41)))), ((int)(((byte)(128)))), ((int)(((byte)(185)))));
+            this.btnGetDeviceIP.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnGetDeviceIP.FlatAppearance.BorderSize = 0;
+            this.btnGetDeviceIP.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnGetDeviceIP.Font = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
+            this.btnGetDeviceIP.ForeColor = System.Drawing.Color.White;
+            this.btnGetDeviceIP.Location = new System.Drawing.Point(25, 74);
+            this.btnGetDeviceIP.Name = "btnGetDeviceIP";
+            this.btnGetDeviceIP.Size = new System.Drawing.Size(120, 32);
+            this.btnGetDeviceIP.TabIndex = 8;
+            this.btnGetDeviceIP.Text = "جلب الآي بي من الجهاز";
+            this.btnGetDeviceIP.UseVisualStyleBackColor = false;
+            this.btnGetDeviceIP.Click += new System.EventHandler(this.btnGetDeviceIP_Click);
+            // 
+            // lblCommKey
+            // 
+            this.lblCommKey.AutoSize = true;
+            this.lblCommKey.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
+            this.lblCommKey.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(44)))), ((int)(((byte)(62)))), ((int)(((byte)(80)))));
+            this.lblCommKey.Location = new System.Drawing.Point(400, 122);
+            this.lblCommKey.Name = "lblCommKey";
+            this.lblCommKey.Size = new System.Drawing.Size(264, 45);
+            this.lblCommKey.TabIndex = 5;
+            this.lblCommKey.Text = "كلمة اتصال الجهاز:";
+            // 
+            // txtCommKey
+            // 
+            this.txtCommKey.Font = new System.Drawing.Font("Segoe UI", 10.5F);
+            this.txtCommKey.Location = new System.Drawing.Point(160, 119);
+            this.txtCommKey.Name = "txtCommKey";
+            this.txtCommKey.Size = new System.Drawing.Size(225, 54);
+            this.txtCommKey.TabIndex = 6;
+            this.txtCommKey.Text = "0";
+            // 
             // lblPort
             // 
             this.lblPort.AutoSize = true;
@@ -217,7 +260,7 @@
             this.lblPort.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(44)))), ((int)(((byte)(62)))), ((int)(((byte)(80)))));
             this.lblPort.Location = new System.Drawing.Point(400, 80);
             this.lblPort.Name = "lblPort";
-            this.lblPort.Size = new System.Drawing.Size(121, 17);
+            this.lblPort.Size = new System.Drawing.Size(297, 45);
             this.lblPort.TabIndex = 3;
             this.lblPort.Text = "منفذ الاتصال (Port):";
             // 
@@ -226,7 +269,7 @@
             this.txtPort.Font = new System.Drawing.Font("Segoe UI", 10.5F);
             this.txtPort.Location = new System.Drawing.Point(160, 77);
             this.txtPort.Name = "txtPort";
-            this.txtPort.Size = new System.Drawing.Size(225, 26);
+            this.txtPort.Size = new System.Drawing.Size(225, 54);
             this.txtPort.TabIndex = 4;
             this.txtPort.Text = "4370";
             // 
@@ -237,7 +280,7 @@
             this.lblIP.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(44)))), ((int)(((byte)(62)))), ((int)(((byte)(80)))));
             this.lblIP.Location = new System.Drawing.Point(400, 38);
             this.lblIP.Name = "lblIP";
-            this.lblIP.Size = new System.Drawing.Size(123, 17);
+            this.lblIP.Size = new System.Drawing.Size(314, 45);
             this.lblIP.TabIndex = 0;
             this.lblIP.Text = "عنوان IP جهاز البصمة:";
             // 
@@ -246,7 +289,7 @@
             this.txtIP.Font = new System.Drawing.Font("Segoe UI", 10.5F);
             this.txtIP.Location = new System.Drawing.Point(160, 35);
             this.txtIP.Name = "txtIP";
-            this.txtIP.Size = new System.Drawing.Size(225, 26);
+            this.txtIP.Size = new System.Drawing.Size(225, 54);
             this.txtIP.TabIndex = 1;
             // 
             // btnDisconnect
@@ -257,7 +300,7 @@
             this.btnDisconnect.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnDisconnect.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnDisconnect.ForeColor = System.Drawing.Color.White;
-            this.btnDisconnect.Location = new System.Drawing.Point(25, 125);
+            this.btnDisconnect.Location = new System.Drawing.Point(25, 165);
             this.btnDisconnect.Name = "btnDisconnect";
             this.btnDisconnect.Size = new System.Drawing.Size(120, 42);
             this.btnDisconnect.TabIndex = 7;
@@ -273,7 +316,7 @@
             this.btnSaveAndConnect.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSaveAndConnect.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
             this.btnSaveAndConnect.ForeColor = System.Drawing.Color.White;
-            this.btnSaveAndConnect.Location = new System.Drawing.Point(160, 125);
+            this.btnSaveAndConnect.Location = new System.Drawing.Point(160, 165);
             this.btnSaveAndConnect.Name = "btnSaveAndConnect";
             this.btnSaveAndConnect.Size = new System.Drawing.Size(370, 42);
             this.btnSaveAndConnect.TabIndex = 6;
@@ -289,10 +332,10 @@
             this.tabTime.Controls.Add(this.btnSyncPCTime);
             this.tabTime.Controls.Add(this.btnGetDeviceTime);
             this.tabTime.Controls.Add(this.lblDeviceTimeStatus);
-            this.tabTime.Location = new System.Drawing.Point(4, 38);
+            this.tabTime.Location = new System.Drawing.Point(10, 44);
             this.tabTime.Name = "tabTime";
             this.tabTime.Padding = new System.Windows.Forms.Padding(20);
-            this.tabTime.Size = new System.Drawing.Size(606, 479);
+            this.tabTime.Size = new System.Drawing.Size(594, 467);
             this.tabTime.TabIndex = 1;
             this.tabTime.Text = "ضبط التاريخ والوقت واللغة";
             // 
@@ -320,9 +363,10 @@
             this.lblLangHint.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(127)))), ((int)(((byte)(140)))), ((int)(((byte)(141)))));
             this.lblLangHint.Location = new System.Drawing.Point(20, 145);
             this.lblLangHint.Name = "lblLangHint";
-            this.lblLangHint.Size = new System.Drawing.Size(490, 15);
+            this.lblLangHint.Size = new System.Drawing.Size(1071, 40);
             this.lblLangHint.TabIndex = 4;
-            this.lblLangHint.Text = "* ملاحظة: يتطلب تطبيق اللغة الجديدة إعادة تشغيل الجهاز لتحديث الشاشة وقوائم النظام.";
+            this.lblLangHint.Text = "* ملاحظة: يتطلب تطبيق اللغة الجديدة إعادة تشغيل الجهاز لتحديث الشاشة وقوائم النظا" +
+    "م.";
             // 
             // btnApplyLanguage
             // 
@@ -366,7 +410,7 @@
             "English (الإنجليزية)"});
             this.cmbDeviceLanguage.Location = new System.Drawing.Point(210, 31);
             this.cmbDeviceLanguage.Name = "cmbDeviceLanguage";
-            this.cmbDeviceLanguage.Size = new System.Drawing.Size(210, 25);
+            this.cmbDeviceLanguage.Size = new System.Drawing.Size(210, 53);
             this.cmbDeviceLanguage.TabIndex = 1;
             // 
             // lblSelectLanguage
@@ -375,7 +419,7 @@
             this.lblSelectLanguage.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold);
             this.lblSelectLanguage.Location = new System.Drawing.Point(430, 35);
             this.lblSelectLanguage.Name = "lblSelectLanguage";
-            this.lblSelectLanguage.Size = new System.Drawing.Size(103, 17);
+            this.lblSelectLanguage.Size = new System.Drawing.Size(219, 45);
             this.lblSelectLanguage.TabIndex = 0;
             this.lblSelectLanguage.Text = "اختر لغة الجهاز:";
             // 
@@ -416,7 +460,7 @@
             this.dtpCustomTime.Format = System.Windows.Forms.DateTimePickerFormat.Custom;
             this.dtpCustomTime.Location = new System.Drawing.Point(15, 30);
             this.dtpCustomTime.Name = "dtpCustomTime";
-            this.dtpCustomTime.Size = new System.Drawing.Size(520, 26);
+            this.dtpCustomTime.Size = new System.Drawing.Size(520, 54);
             this.dtpCustomTime.TabIndex = 0;
             // 
             // btnSyncPCTime
@@ -458,7 +502,7 @@
             this.lblDeviceTimeStatus.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(41)))), ((int)(((byte)(128)))), ((int)(((byte)(185)))));
             this.lblDeviceTimeStatus.Location = new System.Drawing.Point(170, 24);
             this.lblDeviceTimeStatus.Name = "lblDeviceTimeStatus";
-            this.lblDeviceTimeStatus.Size = new System.Drawing.Size(217, 19);
+            this.lblDeviceTimeStatus.Size = new System.Drawing.Size(505, 46);
             this.lblDeviceTimeStatus.TabIndex = 0;
             this.lblDeviceTimeStatus.Text = "وقت الجهاز الحالي: (اضغط للقراءة)";
             // 
@@ -477,10 +521,10 @@
             this.tabDatabase.Controls.Add(this.lblDatabase);
             this.tabDatabase.Controls.Add(this.txtServer);
             this.tabDatabase.Controls.Add(this.lblServer);
-            this.tabDatabase.Location = new System.Drawing.Point(4, 38);
+            this.tabDatabase.Location = new System.Drawing.Point(10, 44);
             this.tabDatabase.Name = "tabDatabase";
             this.tabDatabase.Padding = new System.Windows.Forms.Padding(25);
-            this.tabDatabase.Size = new System.Drawing.Size(606, 479);
+            this.tabDatabase.Size = new System.Drawing.Size(594, 467);
             this.tabDatabase.TabIndex = 2;
             this.tabDatabase.Text = "قاعدة بيانات HR (SQL)";
             // 
@@ -522,7 +566,7 @@
             this.txtDBPassword.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.txtDBPassword.Location = new System.Drawing.Point(190, 230);
             this.txtDBPassword.Name = "txtDBPassword";
-            this.txtDBPassword.Size = new System.Drawing.Size(310, 25);
+            this.txtDBPassword.Size = new System.Drawing.Size(310, 52);
             this.txtDBPassword.TabIndex = 9;
             this.txtDBPassword.UseSystemPasswordChar = true;
             // 
@@ -533,7 +577,7 @@
             this.lblDBPassword.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(44)))), ((int)(((byte)(62)))), ((int)(((byte)(80)))));
             this.lblDBPassword.Location = new System.Drawing.Point(30, 233);
             this.lblDBPassword.Name = "lblDBPassword";
-            this.lblDBPassword.Size = new System.Drawing.Size(72, 17);
+            this.lblDBPassword.Size = new System.Drawing.Size(177, 45);
             this.lblDBPassword.TabIndex = 8;
             this.lblDBPassword.Text = "كلمة المرور:";
             // 
@@ -543,7 +587,7 @@
             this.txtDBUser.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.txtDBUser.Location = new System.Drawing.Point(190, 190);
             this.txtDBUser.Name = "txtDBUser";
-            this.txtDBUser.Size = new System.Drawing.Size(310, 25);
+            this.txtDBUser.Size = new System.Drawing.Size(310, 52);
             this.txtDBUser.TabIndex = 7;
             // 
             // lblDBUser
@@ -553,7 +597,7 @@
             this.lblDBUser.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(44)))), ((int)(((byte)(62)))), ((int)(((byte)(80)))));
             this.lblDBUser.Location = new System.Drawing.Point(30, 193);
             this.lblDBUser.Name = "lblDBUser";
-            this.lblDBUser.Size = new System.Drawing.Size(84, 17);
+            this.lblDBUser.Size = new System.Drawing.Size(222, 45);
             this.lblDBUser.TabIndex = 6;
             this.lblDBUser.Text = "اسم المستخدم:";
             // 
@@ -563,7 +607,7 @@
             this.rbSQLAuth.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.rbSQLAuth.Location = new System.Drawing.Point(320, 145);
             this.rbSQLAuth.Name = "rbSQLAuth";
-            this.rbSQLAuth.Size = new System.Drawing.Size(175, 21);
+            this.rbSQLAuth.Size = new System.Drawing.Size(428, 49);
             this.rbSQLAuth.TabIndex = 5;
             this.rbSQLAuth.Text = "SQL Server Authentication";
             this.rbSQLAuth.UseVisualStyleBackColor = true;
@@ -576,7 +620,7 @@
             this.rbWindowsAuth.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.rbWindowsAuth.Location = new System.Drawing.Point(140, 145);
             this.rbWindowsAuth.Name = "rbWindowsAuth";
-            this.rbWindowsAuth.Size = new System.Drawing.Size(162, 21);
+            this.rbWindowsAuth.Size = new System.Drawing.Size(406, 49);
             this.rbWindowsAuth.TabIndex = 4;
             this.rbWindowsAuth.TabStop = true;
             this.rbWindowsAuth.Text = "Windows Authentication";
@@ -588,7 +632,7 @@
             this.txtDatabase.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.txtDatabase.Location = new System.Drawing.Point(190, 95);
             this.txtDatabase.Name = "txtDatabase";
-            this.txtDatabase.Size = new System.Drawing.Size(310, 25);
+            this.txtDatabase.Size = new System.Drawing.Size(310, 52);
             this.txtDatabase.TabIndex = 3;
             // 
             // lblDatabase
@@ -598,7 +642,7 @@
             this.lblDatabase.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(44)))), ((int)(((byte)(62)))), ((int)(((byte)(80)))));
             this.lblDatabase.Location = new System.Drawing.Point(30, 98);
             this.lblDatabase.Name = "lblDatabase";
-            this.lblDatabase.Size = new System.Drawing.Size(107, 17);
+            this.lblDatabase.Size = new System.Drawing.Size(273, 45);
             this.lblDatabase.TabIndex = 2;
             this.lblDatabase.Text = "اسم قاعدة البيانات:";
             // 
@@ -607,7 +651,7 @@
             this.txtServer.Font = new System.Drawing.Font("Segoe UI", 10F);
             this.txtServer.Location = new System.Drawing.Point(190, 50);
             this.txtServer.Name = "txtServer";
-            this.txtServer.Size = new System.Drawing.Size(310, 25);
+            this.txtServer.Size = new System.Drawing.Size(310, 52);
             this.txtServer.TabIndex = 1;
             // 
             // lblServer
@@ -617,16 +661,16 @@
             this.lblServer.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(44)))), ((int)(((byte)(62)))), ((int)(((byte)(80)))));
             this.lblServer.Location = new System.Drawing.Point(30, 53);
             this.lblServer.Name = "lblServer";
-            this.lblServer.Size = new System.Drawing.Size(147, 17);
+            this.lblServer.Size = new System.Drawing.Size(377, 45);
             this.lblServer.TabIndex = 0;
             this.lblServer.Text = "السيرفر / Instance Name:";
             // 
             // frmSettings
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(18F, 45F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.White;
-            this.ClientSize = new System.Drawing.Size(614, 521);
+            this.ClientSize = new System.Drawing.Size(880, 697);
             this.Controls.Add(this.tabSettings);
             this.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
@@ -665,8 +709,11 @@
         private System.Windows.Forms.GroupBox grpCurrentConnection;
         private System.Windows.Forms.Button btnFormatDevice;
         private System.Windows.Forms.Button btnPing;
+        private System.Windows.Forms.Button btnGetDeviceIP;
         private System.Windows.Forms.Label lblPort;
         private System.Windows.Forms.TextBox txtPort;
+        private System.Windows.Forms.Label lblCommKey;
+        private System.Windows.Forms.TextBox txtCommKey;
         private System.Windows.Forms.Label lblIP;
         private System.Windows.Forms.TextBox txtIP;
         private System.Windows.Forms.Button btnDisconnect;

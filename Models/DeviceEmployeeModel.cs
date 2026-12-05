@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace DF_Manager
+namespace DF_Manager.Models
 {
     public class DeviceEmployeeModel
     {

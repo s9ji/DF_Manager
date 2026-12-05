@@ -20,6 +20,7 @@ namespace DF_Manager
             this.pnlUserInputs = new System.Windows.Forms.Panel();
             this.grpUserData = new System.Windows.Forms.GroupBox();
             this.lblTotalCount = new System.Windows.Forms.Label();
+            this.btnLoadUsers = new System.Windows.Forms.Button();
             this.txtUserSearch = new System.Windows.Forms.TextBox();
             this.lblUserSearch = new System.Windows.Forms.Label();
             this.btnClearAdmin = new System.Windows.Forms.Button();
@@ -57,6 +58,7 @@ namespace DF_Manager
             // grpUserData
             // 
             this.grpUserData.BackColor = System.Drawing.Color.White;
+            this.grpUserData.Controls.Add(this.btnLoadUsers);
             this.grpUserData.Controls.Add(this.lblTotalCount);
             this.grpUserData.Controls.Add(this.txtUserSearch);
             this.grpUserData.Controls.Add(this.lblUserSearch);
@@ -338,13 +340,32 @@ namespace DF_Manager
             this.txtUserSearch.TabIndex = 18;
             this.txtUserSearch.TextChanged += new System.EventHandler(this.txtUserSearch_TextChanged);
             // 
+            // btnLoadUsers
+            // 
+            this.btnLoadUsers.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.btnLoadUsers.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(37)))), ((int)(((byte)(99)))), ((int)(((byte)(235)))));
+            this.btnLoadUsers.Cursor = System.Windows.Forms.Cursors.Hand;
+            this.btnLoadUsers.FlatAppearance.BorderSize = 0;
+            this.btnLoadUsers.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnLoadUsers.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
+            this.btnLoadUsers.ForeColor = System.Drawing.Color.White;
+            this.btnLoadUsers.Location = new System.Drawing.Point(12, 106);
+            this.btnLoadUsers.Name = "btnLoadUsers";
+            this.btnLoadUsers.Size = new System.Drawing.Size(140, 34);
+            this.btnLoadUsers.TabIndex = 20;
+            this.btnLoadUsers.Text = "عرض الكل";
+            this.btnLoadUsers.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.btnLoadUsers.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
+            this.btnLoadUsers.UseVisualStyleBackColor = false;
+            this.btnLoadUsers.Click += new System.EventHandler(this.btnLoadUsers_Click);
+            // 
             // lblTotalCount
             // 
             this.lblTotalCount.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.lblTotalCount.AutoSize = true;
             this.lblTotalCount.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.lblTotalCount.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(2)))), ((int)(((byte)(132)))), ((int)(((byte)(199)))));
-            this.lblTotalCount.Location = new System.Drawing.Point(18, 116);
+            this.lblTotalCount.Location = new System.Drawing.Point(165, 116);
             this.lblTotalCount.Name = "lblTotalCount";
             this.lblTotalCount.Size = new System.Drawing.Size(193, 14);
             this.lblTotalCount.TabIndex = 19;
@@ -392,5 +413,6 @@ namespace DF_Manager
         private System.Windows.Forms.TextBox txtUserSearch;
         private System.Windows.Forms.Label lblUserSearch;
         private System.Windows.Forms.Label lblTotalCount;
+        private System.Windows.Forms.Button btnLoadUsers;
     }
 }

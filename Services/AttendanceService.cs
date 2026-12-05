@@ -139,7 +139,8 @@ namespace DF_Manager.Services
         /// سحب الحركات الحية مباشرة من ذاكرة جهاز البصمة ومطابقة الأسماء واستبعاد التكرارات وحساب دورات الدوام
         /// </summary>
         public bool FetchAndProcessAttendanceLogs(CZKEMClass zk, int duplicateThresholdMinutes,
-            out List<RawLogRecord> allRawLogs, out List<DailyAttendanceModel> processedRecords, out string errorMessage)
+            out List<RawLogRecord> allRawLogs, out List<DailyAttendanceModel> processedRecords, out string errorMessage,
+            bool checkInOnly = false)
         {
             allRawLogs = new List<RawLogRecord>();
             processedRecords = new List<DailyAttendanceModel>();
@@ -209,6 +210,7 @@ namespace DF_Manager.Services
                     string enrollNumber;
                     int verifyMode, inOutMode, year, month, day, hour, minute, second, workCode = 0;
 
+                    bool readModernLog = false;
                     while (zk.SSR_GetGeneralLogData(1, out enrollNumber, out verifyMode, out inOutMode,
                                                     out year, out month, out day, out hour, out minute, out second, ref workCode))
                     {
@@ -225,6 +227,9 @@ namespace DF_Manager.Services
                             continue;
                         }
 
+                        readModernLog = true;
+                        if (checkInOnly && inOutMode != 0) continue;
+
                         string empName = ResolveEmployeeName(enrollNumber, dbNames, deviceNames, zk);
 
                         allRawLogs.Add(new RawLogRecord
@@ -237,13 +242,15 @@ namespace DF_Manager.Services
                     }
 
                     // في حال عدم جلب أي حركات بالدالة الحديثة، قراءة الحركات بالدالة المتوافقة (GetGeneralLogData)
-                    if (allRawLogs.Count == 0)
+                    if (!readModernLog)
                     {
                         int dwEnrollNumber = 0;
                         int dwVerifyMode = 0, dwInOutMode = 0, dwYear = 0, dwMonth = 0, dwDay = 0, dwHour = 0, dwMinute = 0, dwSecond = 0, dwWorkCode = 0;
                         while (zk.GetGeneralLogData(1, ref dwEnrollNumber, ref dwVerifyMode, ref dwInOutMode,
                                                     ref dwYear, ref dwMonth, ref dwDay, ref dwHour, ref dwMinute, ref dwSecond, ref dwWorkCode))
                         {
+                            if (checkInOnly && dwInOutMode != 0) continue;
+
                             string enrollStr = dwEnrollNumber.ToString();
                             DateTime punchTime;
                             try
@@ -266,7 +273,8 @@ namespace DF_Manager.Services
                 }
 
                 // 4. تطبيق الفرز والتجميع التتابعي (FIFO Matching)
-                processedRecords = ProcessRawLogsToDaily(allRawLogs, duplicateThresholdMinutes);
+                if (!checkInOnly)
+                    processedRecords = ProcessRawLogsToDaily(allRawLogs, duplicateThresholdMinutes);
 
                 return true;
             }

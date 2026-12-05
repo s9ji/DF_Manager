@@ -18,6 +18,10 @@ namespace DF_Manager
         private readonly UserManagementService _userService = new UserManagementService();
         private List<UserGridModel> _usersList = new List<UserGridModel>();
 
+        // نافذة انتظار انتهاء تسجيل البصمة على الحساس
+        private FingerprintWaitForm _enrollWaitForm;
+        private string _enrollPendingNumber;
+
         #endregion
 
         #region البناء والتهيئة
@@ -35,6 +39,12 @@ namespace DF_Manager
 
             // إخفاء شريط أدوات BaseForm لأن هذه الشاشة تستخدم لوحة مدخلات مخصصة
             ShowToolbar = false;
+
+            // إخفاء كلمة المرور بصرياً في حقل الإدخال (تبقى القيمة الحقيقية متاحة للبرنامج)
+            txtPassword.UseSystemPasswordChar = true;
+
+            // الاستماع لنتيجة تسجيل البصمة القادمة من الجهاز
+            SubscribeEnrollEvents();
 
             pnlUserInputs.BringToFront();
             dgvMain.BringToFront();
@@ -68,8 +78,13 @@ namespace DF_Manager
             btnClearAdmin.ImageAlign = ContentAlignment.MiddleRight;
             btnClearAdmin.TextImageRelation = TextImageRelation.ImageBeforeText;
 
+            btnLoadUsers.Image = DF_Manager.Helpers.IconHelper.GetRefreshIcon();
+            btnLoadUsers.ImageAlign = ContentAlignment.MiddleRight;
+            btnLoadUsers.TextImageRelation = TextImageRelation.ImageBeforeText;
+
             SetupGridColumns();
-            OnRefreshData();
+            // تفتح الشاشة نظيفة وسريعة بدون تجميد أو تحميل إجباري عند الفتح
+            lblTotalCount.Text = "📊 اضغط على 'عرض الكل' لتحميل مستخدمي الجهاز";
         }
 
         #endregion
@@ -125,6 +140,16 @@ namespace DF_Manager
                     e.CellStyle.ForeColor = item.IsEnabled ? Color.FromArgb(22, 101, 52) : Color.FromArgb(185, 28, 28);
                     e.FormattingApplied = true;
                 }
+                else if (colName == "colPassword")
+                {
+                    // إخفاء كلمة المرور في الجدول (عرض نقاط بعدد الأحرف)
+                    if (!string.IsNullOrEmpty(item.Password))
+                    {
+                        e.Value = new string('●', Math.Min(item.Password.Length, 12));
+                        e.CellStyle.ForeColor = Color.FromArgb(100, 116, 139);
+                        e.FormattingApplied = true;
+                    }
+                }
             };
 
             dgvMain.SelectionChanged += dgvMain_SelectionChanged;
@@ -135,7 +160,15 @@ namespace DF_Manager
         #region العمليات الأساسية وإدارة المستخدمين
 
         /// <summary>
-        /// 1. قراءة وتحديث قائمة المستخدمين مع عدد بصمات كل مستخدم
+        /// زر عرض الكل: تحميل وتحديث قائمة المستخدمين عند الطلب
+        /// </summary>
+        private void btnLoadUsers_Click(object sender, EventArgs e)
+        {
+            OnRefreshData();
+        }
+
+        /// <summary>
+        /// 1. قراءة وتحديث قائمة المستخدمين مع عدد بصمات كل مستخدم مع معالجة الأخطاء
         /// </summary>
         protected override void OnRefreshData()
         {
@@ -153,10 +186,18 @@ namespace DF_Manager
             {
                 _usersList = _userService.GetAllUsers(zk);
                 ApplyFilter();
+                if (_usersList.Count > 0)
+                {
+                    ShowSuccess($"تم تحميل بيانات ({_usersList.Count}) مستخدم بنجاح من جهاز البصمة.", "اكتمال التحميل");
+                }
+                else
+                {
+                    ShowWarning("جهاز البصمة متصل بنجاح لكن لا يوجد مستخدمين مسجلين في الذاكرة حالياً.", "تنبيه");
+                }
             }
             catch (Exception ex)
             {
-                ShowError("حدث خطأ أثناء قراءة بيانات المستخدمين من جهاز البصمة:\n" + ex.Message);
+                ShowError("حدث استثناء أثناء قراءة بيانات المستخدمين من جهاز البصمة:\n\n" + ex.Message + "\n\nالتفاصيل:\n" + ex.ToString());
             }
             finally
             {
@@ -199,8 +240,40 @@ namespace DF_Manager
 
                 if (ok)
                 {
-                    ShowSuccess("تمت إضافة الموظف بنجاح إلى جهاز البصمة.\nيمكنك الآن تسجيل بصمة إصبعه بالضغط على زر 'تسجيل البصمة'.", "اكتمال الإضافة");
-                    OnRefreshData();
+                    // عرض الموظف الجديد بمفرده في السجل دون تحميل كافة المستخدمين
+                    var newUser = new UserGridModel
+                    {
+                        EnrollNumber = enroll,
+                        Name = string.IsNullOrWhiteSpace(name) ? enroll : name,
+                        Password = pwd,
+                        CardNumber = card,
+                        Privilege = privilege,
+                        IsEnabled = isEnabled,
+                        FingerprintCount = 0
+                    };
+
+                    _usersList.Clear();
+                    _usersList.Add(newUser);
+                    ApplyFilter();
+
+                    if (dgvMain.Rows.Count > 0)
+                    {
+                        dgvMain.Rows[0].Selected = true;
+                    }
+
+                    // السؤال فوراً لإضافة بصمة للموظف
+                    DialogResult askFp = MessageBox.Show(
+                        $"تمت إضافة الموظف [{newUser.Name}] بنجاح إلى جهاز البصمة.\n\nهل تريد تسجيل البصمة للموظف؟",
+                        "تسجيل بصمة موظف",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question,
+                        MessageBoxDefaultButton.Button1,
+                        MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading);
+
+                    if (askFp == DialogResult.Yes)
+                    {
+                        EnrollFingerprintForUser(enroll, newUser.Name, false);
+                    }
                 }
                 else
                 {
@@ -284,52 +357,154 @@ namespace DF_Manager
                 return;
             }
 
-            bool userExists = _usersList.Any(u => u.EnrollNumber.Equals(enroll, StringComparison.OrdinalIgnoreCase));
-            if (!userExists)
-            {
-                ShowWarning($"المستخدم صاحب الرقم [{enroll}] غير موجود على جهاز البصمة حتى الآن.\n\n" +
-                            "يرجى الضغط على زر 'إضافة جديد' لحفظ بيانات الموظف في الجهاز أولاً، ثم البدء بتسجيل بصمة إصبعه.",
-                            "تنبيه - المستخدم غير موجود");
-                return;
-            }
+            EnrollFingerprintForUser(enroll, name, true);
+        }
 
+        /// <summary>
+        /// بدء عملية تسجيل بصمة الإصبع لمستخدم محدد
+        /// </summary>
+        private bool EnrollFingerprintForUser(string enroll, string name, bool refreshAllAfterwards)
+        {
             using (frmSelectFinger dlg = new frmSelectFinger(enroll, name))
             {
-                if (dlg.ShowDialog() != DialogResult.OK)
-                    return;
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                    return false;
 
                 int fingerIndex = dlg.SelectedFingerIndex;
                 string fingerName = dlg.SelectedFingerName;
 
-                if (!ConnectDevice()) return;
+                if (!ConnectDevice()) return false;
 
                 SetBusy(true, "⏳ جاري توجيه جهاز البصمة لوضع التسجيل...");
+                bool started;
+                string error;
                 try
                 {
-                    string error;
-                    bool started = _userService.StartEnrollFingerprint(zk, enroll, fingerIndex, out error);
-
-                    if (started)
-                    {
-                        ShowSuccess($"انتقل جهاز البصمة الآن إلى شاشة التسجيل لإصبع ({fingerName}).\n\n" +
-                                    "يرجى من الموظف وضع إصبعه على حساس جهاز البصمة 3 مرات متتالية لاكتمال التسجيل.",
-                                    "جهاز البصمة جاهز للتسجيل");
-                    }
-                    else
-                    {
-                        ShowWarning("تعذر تحويل جهاز البصمة إلى وضع التسجيل، يرجى التأكد من أن شاشة الجهاز الرئيسية غير مشغولة بالقوائم.");
-                    }
+                    started = _userService.StartEnrollFingerprint(zk, enroll, fingerIndex, out error);
                 }
                 catch (Exception ex)
                 {
-                    ShowError("حدث خطأ أثناء إرسال أمر البصمة:\n" + ex.Message);
+                    started = false;
+                    error = ex.Message;
                 }
                 finally
                 {
                     SetBusy(false);
+                }
+
+                if (!started)
+                {
+                    ShowWarning("تعذر تحويل جهاز البصمة إلى وضع التسجيل.\n" + error +
+                                "\n\nيرجى التأكد من أن شاشة الجهاز الرئيسية غير مشغولة بالقوائم.", "تعذر بدء التسجيل");
+                    return false;
+                }
+
+                // انتظار انتهاء التسجيل فعلياً عبر أحداث SDK بدل إظهار رسالة نجاح وهمية
+                bool enrolled;
+                string resultMessage;
+
+                _enrollPendingNumber = enroll;
+                using (var waitForm = new FingerprintWaitForm(enroll, fingerName, 60))
+                {
+                    _enrollWaitForm = waitForm;
+                    try
+                    {
+                        DialogResult waitResult = waitForm.ShowDialog(this);
+                        enrolled = waitResult == DialogResult.OK;
+                        resultMessage = waitForm.ResultMessage;
+                    }
+                    finally
+                    {
+                        _enrollWaitForm = null;
+                        _enrollPendingNumber = null;
+                    }
+                }
+
+                if (enrolled)
+                {
+                    ShowSuccess($"✅ تم تسجيل بصمة إصبع ({fingerName}) للموظف [{enroll}] على الجهاز بنجاح.", "اكتمال تسجيل البصمة");
+                    // تحديث عدد البصمات للموظف في القائمة دون إزالة ظهوره الفردي
+                    var u = _usersList.FirstOrDefault(x => x.EnrollNumber.Equals(enroll, StringComparison.OrdinalIgnoreCase));
+                    if (u != null)
+                    {
+                        u.FingerprintCount++;
+                        ApplyFilter();
+                    }
+                }
+                else
+                {
+                    ShowWarning("لم يكتمل تسجيل البصمة.\n" + resultMessage, "تسجيل البصمة غير مكتمل");
+                }
+
+                if (refreshAllAfterwards)
+                {
                     OnRefreshData();
                 }
+
+                return enrolled;
             }
+        }
+
+        /// <summary>
+        /// الاشتراك في أحداث تسجيل البصمة القادمة من الجهاز
+        /// </summary>
+        private void SubscribeEnrollEvents()
+        {
+            try
+            {
+                UnsubscribeEnrollEvents();
+                zk.OnEnrollFingerEx += Zk_OnEnrollFingerEx;
+                zk.OnEnrollFinger += Zk_OnEnrollFinger;
+            }
+            catch (Exception ex)
+            {
+                DF_Manager.Helpers.AppLogger.Warn("تعذر الاشتراك في أحداث تسجيل البصمة: " + ex.Message);
+            }
+        }
+
+        private void UnsubscribeEnrollEvents()
+        {
+            try
+            {
+                zk.OnEnrollFingerEx -= Zk_OnEnrollFingerEx;
+                zk.OnEnrollFinger -= Zk_OnEnrollFinger;
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// حدث تسجيل البصمة (الأجهزة الحديثة - الرقم الوظيفي نصي)
+        /// </summary>
+        private void Zk_OnEnrollFingerEx(string EnrollNumber, int FingerIndex, int ActionResult, int TemplateLength)
+        {
+            var waitForm = _enrollWaitForm;
+            if (waitForm == null) return;
+
+            string incoming = (EnrollNumber ?? string.Empty).Trim();
+            if (!string.Equals(incoming, _enrollPendingNumber ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            try { waitForm.ReportEnrollResult(ActionResult, TemplateLength); } catch { }
+        }
+
+        /// <summary>
+        /// حدث تسجيل البصمة (الأجهزة القديمة - الرقم الوظيفي رقمي)
+        /// </summary>
+        private void Zk_OnEnrollFinger(int EnrollNumber, int FingerIndex, int ActionResult, int TemplateLength)
+        {
+            var waitForm = _enrollWaitForm;
+            if (waitForm == null) return;
+
+            if (!string.Equals(EnrollNumber.ToString(), _enrollPendingNumber ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            try { waitForm.ReportEnrollResult(ActionResult, TemplateLength); } catch { }
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            UnsubscribeEnrollEvents();
+            base.OnFormClosed(e);
         }
 
         /// <summary>

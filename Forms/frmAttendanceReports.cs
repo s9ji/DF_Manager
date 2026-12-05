@@ -20,6 +20,9 @@ namespace DF_Manager
         private List<RawLogRecord> _allRawLogs = new List<RawLogRecord>();
         private List<DailyAttendanceModel> _processedRecords = new List<DailyAttendanceModel>();
 
+        // خط ثابت يُنشأ مرة واحدة فقط (تجنب تسريب موارد GDI أثناء تنسيق الخلايا)
+        private Font _boldCellFont;
+
         #endregion
 
         #region البناء والتهيئة
@@ -231,17 +234,27 @@ namespace DF_Manager
 
             if (dgvMain.Columns[e.ColumnIndex].Name == "colStatus")
             {
+                if (_boldCellFont == null)
+                    _boldCellFont = new Font(dgvMain.Font, FontStyle.Bold);
+
                 if (item.CheckOutTime.HasValue)
                 {
                     e.CellStyle.ForeColor = Color.FromArgb(16, 185, 129);
-                    e.CellStyle.Font = new Font(dgvMain.Font, FontStyle.Bold);
+                    e.CellStyle.Font = _boldCellFont;
                 }
                 else
                 {
                     e.CellStyle.ForeColor = Color.FromArgb(239, 68, 68);
-                    e.CellStyle.Font = new Font(dgvMain.Font, FontStyle.Bold);
+                    e.CellStyle.Font = _boldCellFont;
                 }
             }
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            try { _boldCellFont?.Dispose(); } catch { }
+            _boldCellFont = null;
+            base.OnFormClosed(e);
         }
 
         #endregion
@@ -482,7 +495,7 @@ namespace DF_Manager
                 string error;
 
                 Cursor.Current = Cursors.WaitCursor;
-                if (ExcelHelper.ExportGridToExcel(dgvMain, reportName, sheetName, out error))
+                if (ExcelHelper.ExportGridToExcel(dgvMain, reportName, sheetName, out error, sfd.FileName))
                 {
                     ShowSuccess("تم تصدير ملف الإكسل بنجاح بأعلى دقة وتنسيق.");
                 }

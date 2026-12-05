@@ -44,8 +44,8 @@ namespace DF_Manager
             this.lblTitle3 = new System.Windows.Forms.Label();
             this.pnlStripe3 = new System.Windows.Forms.Panel();
             this.pnlFooter = new System.Windows.Forms.Panel();
-            this.lblFooter = new System.Windows.Forms.Label();
             this.lblLicenseStatus = new System.Windows.Forms.Label();
+            this.lblFooter = new System.Windows.Forms.Label();
             this.pnlHeader.SuspendLayout();
             this.pnlStatusContainer.SuspendLayout();
             this.mainGrid.SuspendLayout();
@@ -67,7 +67,7 @@ namespace DF_Manager
             this.pnlHeader.Location = new System.Drawing.Point(0, 0);
             this.pnlHeader.Name = "pnlHeader";
             this.pnlHeader.Padding = new System.Windows.Forms.Padding(20, 0, 20, 0);
-            this.pnlHeader.Size = new System.Drawing.Size(1100, 80);
+            this.pnlHeader.Size = new System.Drawing.Size(1620, 80);
             this.pnlHeader.TabIndex = 0;
             // 
             // btnDisconnect
@@ -84,7 +84,6 @@ namespace DF_Manager
             this.btnDisconnect.Size = new System.Drawing.Size(120, 36);
             this.btnDisconnect.TabIndex = 4;
             this.btnDisconnect.Text = "قطع الاتصال";
-            this.btnDisconnect.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnDisconnect.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnDisconnect.UseVisualStyleBackColor = false;
             this.btnDisconnect.Visible = false;
@@ -104,7 +103,6 @@ namespace DF_Manager
             this.btnQuickConnect.Size = new System.Drawing.Size(125, 36);
             this.btnQuickConnect.TabIndex = 3;
             this.btnQuickConnect.Text = "اتصال سريع";
-            this.btnQuickConnect.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnQuickConnect.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnQuickConnect.UseVisualStyleBackColor = false;
             this.btnQuickConnect.Click += new System.EventHandler(this.btnQuickConnect_Click);
@@ -123,7 +121,6 @@ namespace DF_Manager
             this.btnGeneralSettings.Size = new System.Drawing.Size(115, 36);
             this.btnGeneralSettings.TabIndex = 2;
             this.btnGeneralSettings.Text = "الإعدادات";
-            this.btnGeneralSettings.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.btnGeneralSettings.TextImageRelation = System.Windows.Forms.TextImageRelation.ImageBeforeText;
             this.btnGeneralSettings.UseVisualStyleBackColor = false;
             this.btnGeneralSettings.Click += new System.EventHandler(this.btnGeneralSettings_Click);
@@ -156,9 +153,9 @@ namespace DF_Manager
             this.lblTitle.AutoSize = true;
             this.lblTitle.Font = new System.Drawing.Font("Tahoma", 14F, System.Drawing.FontStyle.Bold);
             this.lblTitle.ForeColor = System.Drawing.Color.White;
-            this.lblTitle.Location = new System.Drawing.Point(710, 26);
+            this.lblTitle.Location = new System.Drawing.Point(1230, 26);
             this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(370, 23);
+            this.lblTitle.Size = new System.Drawing.Size(917, 57);
             this.lblTitle.TabIndex = 0;
             this.lblTitle.Text = "نظام إدارة ومزامنة أجهزة البصمة المتقدم";
             // 
@@ -177,7 +174,7 @@ namespace DF_Manager
             this.mainGrid.Padding = new System.Windows.Forms.Padding(20);
             this.mainGrid.RowCount = 1;
             this.mainGrid.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.mainGrid.Size = new System.Drawing.Size(1100, 470);
+            this.mainGrid.Size = new System.Drawing.Size(1620, 616);
             this.mainGrid.TabIndex = 1;
             // 
             // pnlCardConsolidation
@@ -190,10 +187,10 @@ namespace DF_Manager
             this.pnlCardConsolidation.Controls.Add(this.lblTitle1);
             this.pnlCardConsolidation.Controls.Add(this.pnlStripe1);
             this.pnlCardConsolidation.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pnlCardConsolidation.Location = new System.Drawing.Point(730, 30);
+            this.pnlCardConsolidation.Location = new System.Drawing.Point(1084, 30);
             this.pnlCardConsolidation.Margin = new System.Windows.Forms.Padding(10);
             this.pnlCardConsolidation.Name = "pnlCardConsolidation";
-            this.pnlCardConsolidation.Size = new System.Drawing.Size(340, 410);
+            this.pnlCardConsolidation.Size = new System.Drawing.Size(506, 556);
             this.pnlCardConsolidation.TabIndex = 0;
             // 
             // btnConsolidation
@@ -205,9 +202,9 @@ namespace DF_Manager
             this.btnConsolidation.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnConsolidation.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
             this.btnConsolidation.ForeColor = System.Drawing.Color.White;
-            this.btnConsolidation.Location = new System.Drawing.Point(0, 364);
+            this.btnConsolidation.Location = new System.Drawing.Point(0, 510);
             this.btnConsolidation.Name = "btnConsolidation";
-            this.btnConsolidation.Size = new System.Drawing.Size(338, 44);
+            this.btnConsolidation.Size = new System.Drawing.Size(504, 44);
             this.btnConsolidation.TabIndex = 4;
             this.btnConsolidation.Text = "دخول إدارة البصمات";
             this.btnConsolidation.UseVisualStyleBackColor = false;
@@ -222,11 +219,11 @@ namespace DF_Manager
             this.lblDesc1.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
             this.lblDesc1.Location = new System.Drawing.Point(15, 95);
             this.lblDesc1.Name = "lblDesc1";
-            this.lblDesc1.Size = new System.Drawing.Size(308, 250);
+            this.lblDesc1.Size = new System.Drawing.Size(474, 396);
             this.lblDesc1.TabIndex = 3;
-            this.lblDesc1.Text = "• فحص وفرز الموظفين غير النشطين والخاملين.\r\n\r\n• تصدير واستيراد قوالب البصمات (Exce" +
-    "l / DAT).\r\n\r\n• ترحيل قوالب البصمات بين الأجهزة مع فحص التعارض لمنع استبدال المسجل" +
-    "ين مسبقاً.";
+            this.lblDesc1.Text = "• فحص وفرز الموظفين غير النشطين والخاملين.\r\n\r\n• تصدير واستيراد قوالب البصمات (Exc" +
+    "el / DAT).\r\n\r\n• ترحيل قوالب البصمات بين الأجهزة مع فحص التعارض لمنع استبدال المس" +
+    "جلين مسبقاً.";
             // 
             // lblSubtitle1
             // 
@@ -236,7 +233,7 @@ namespace DF_Manager
             this.lblSubtitle1.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(13)))), ((int)(((byte)(148)))), ((int)(((byte)(136)))));
             this.lblSubtitle1.Location = new System.Drawing.Point(15, 55);
             this.lblSubtitle1.Name = "lblSubtitle1";
-            this.lblSubtitle1.Size = new System.Drawing.Size(308, 20);
+            this.lblSubtitle1.Size = new System.Drawing.Size(474, 20);
             this.lblSubtitle1.TabIndex = 2;
             this.lblSubtitle1.Text = "فحص، ترحيل، ونسخ احتياطي";
             // 
@@ -248,7 +245,7 @@ namespace DF_Manager
             this.lblTitle1.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
             this.lblTitle1.Location = new System.Drawing.Point(15, 25);
             this.lblTitle1.Name = "lblTitle1";
-            this.lblTitle1.Size = new System.Drawing.Size(308, 26);
+            this.lblTitle1.Size = new System.Drawing.Size(474, 26);
             this.lblTitle1.TabIndex = 1;
             this.lblTitle1.Text = "إدارة قوالب البصمات";
             // 
@@ -258,7 +255,7 @@ namespace DF_Manager
             this.pnlStripe1.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlStripe1.Location = new System.Drawing.Point(0, 0);
             this.pnlStripe1.Name = "pnlStripe1";
-            this.pnlStripe1.Size = new System.Drawing.Size(338, 6);
+            this.pnlStripe1.Size = new System.Drawing.Size(504, 6);
             this.pnlStripe1.TabIndex = 0;
             // 
             // pnlCardUsers
@@ -271,10 +268,10 @@ namespace DF_Manager
             this.pnlCardUsers.Controls.Add(this.lblTitle2);
             this.pnlCardUsers.Controls.Add(this.pnlStripe2);
             this.pnlCardUsers.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pnlCardUsers.Location = new System.Drawing.Point(377, 30);
+            this.pnlCardUsers.Location = new System.Drawing.Point(558, 30);
             this.pnlCardUsers.Margin = new System.Windows.Forms.Padding(10);
             this.pnlCardUsers.Name = "pnlCardUsers";
-            this.pnlCardUsers.Size = new System.Drawing.Size(333, 410);
+            this.pnlCardUsers.Size = new System.Drawing.Size(506, 556);
             this.pnlCardUsers.TabIndex = 1;
             // 
             // btnRestore
@@ -286,9 +283,9 @@ namespace DF_Manager
             this.btnRestore.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnRestore.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
             this.btnRestore.ForeColor = System.Drawing.Color.White;
-            this.btnRestore.Location = new System.Drawing.Point(0, 364);
+            this.btnRestore.Location = new System.Drawing.Point(0, 510);
             this.btnRestore.Name = "btnRestore";
-            this.btnRestore.Size = new System.Drawing.Size(331, 44);
+            this.btnRestore.Size = new System.Drawing.Size(504, 44);
             this.btnRestore.TabIndex = 4;
             this.btnRestore.Text = "دخول إدارة المستخدمين";
             this.btnRestore.UseVisualStyleBackColor = false;
@@ -303,7 +300,7 @@ namespace DF_Manager
             this.lblDesc2.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
             this.lblDesc2.Location = new System.Drawing.Point(15, 95);
             this.lblDesc2.Name = "lblDesc2";
-            this.lblDesc2.Size = new System.Drawing.Size(301, 250);
+            this.lblDesc2.Size = new System.Drawing.Size(474, 396);
             this.lblDesc2.TabIndex = 3;
             this.lblDesc2.Text = "• تسجيل وتحديث حسابات الموظفين والصلاحيات.\r\n\r\n• تسجيل بصمة الإصبع عن بُعد عبر حسا" +
     "س الجهاز.\r\n\r\n• فك قفل جهاز البصمة وإلغاء صلاحية المشرفين.";
@@ -316,7 +313,7 @@ namespace DF_Manager
             this.lblSubtitle2.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(37)))), ((int)(((byte)(99)))), ((int)(((byte)(235)))));
             this.lblSubtitle2.Location = new System.Drawing.Point(15, 55);
             this.lblSubtitle2.Name = "lblSubtitle2";
-            this.lblSubtitle2.Size = new System.Drawing.Size(301, 20);
+            this.lblSubtitle2.Size = new System.Drawing.Size(474, 20);
             this.lblSubtitle2.TabIndex = 2;
             this.lblSubtitle2.Text = "الموظفين، الصلاحيات، والبصمات";
             // 
@@ -328,7 +325,7 @@ namespace DF_Manager
             this.lblTitle2.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
             this.lblTitle2.Location = new System.Drawing.Point(15, 25);
             this.lblTitle2.Name = "lblTitle2";
-            this.lblTitle2.Size = new System.Drawing.Size(301, 26);
+            this.lblTitle2.Size = new System.Drawing.Size(474, 26);
             this.lblTitle2.TabIndex = 1;
             this.lblTitle2.Text = "إدارة مستخدمي الجهاز";
             // 
@@ -338,7 +335,7 @@ namespace DF_Manager
             this.pnlStripe2.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlStripe2.Location = new System.Drawing.Point(0, 0);
             this.pnlStripe2.Name = "pnlStripe2";
-            this.pnlStripe2.Size = new System.Drawing.Size(331, 6);
+            this.pnlStripe2.Size = new System.Drawing.Size(504, 6);
             this.pnlStripe2.TabIndex = 0;
             // 
             // pnlCardAttendance
@@ -351,10 +348,10 @@ namespace DF_Manager
             this.pnlCardAttendance.Controls.Add(this.lblTitle3);
             this.pnlCardAttendance.Controls.Add(this.pnlStripe3);
             this.pnlCardAttendance.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.pnlCardAttendance.Location = new System.Drawing.Point(23, 30);
+            this.pnlCardAttendance.Location = new System.Drawing.Point(30, 30);
             this.pnlCardAttendance.Margin = new System.Windows.Forms.Padding(10);
             this.pnlCardAttendance.Name = "pnlCardAttendance";
-            this.pnlCardAttendance.Size = new System.Drawing.Size(334, 410);
+            this.pnlCardAttendance.Size = new System.Drawing.Size(508, 556);
             this.pnlCardAttendance.TabIndex = 2;
             // 
             // btnAttendance
@@ -366,9 +363,9 @@ namespace DF_Manager
             this.btnAttendance.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnAttendance.Font = new System.Drawing.Font("Tahoma", 10F, System.Drawing.FontStyle.Bold);
             this.btnAttendance.ForeColor = System.Drawing.Color.White;
-            this.btnAttendance.Location = new System.Drawing.Point(0, 364);
+            this.btnAttendance.Location = new System.Drawing.Point(0, 510);
             this.btnAttendance.Name = "btnAttendance";
-            this.btnAttendance.Size = new System.Drawing.Size(332, 44);
+            this.btnAttendance.Size = new System.Drawing.Size(506, 44);
             this.btnAttendance.TabIndex = 4;
             this.btnAttendance.Text = "دخول سجلات الحضور";
             this.btnAttendance.UseVisualStyleBackColor = false;
@@ -383,7 +380,7 @@ namespace DF_Manager
             this.lblDesc3.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(85)))), ((int)(((byte)(105)))));
             this.lblDesc3.Location = new System.Drawing.Point(15, 95);
             this.lblDesc3.Name = "lblDesc3";
-            this.lblDesc3.Size = new System.Drawing.Size(302, 250);
+            this.lblDesc3.Size = new System.Drawing.Size(476, 396);
             this.lblDesc3.TabIndex = 3;
             this.lblDesc3.Text = "• سحب حركات البصمة واستبعاد الحركات المكررة.\r\n\r\n• مطابقة دورات الدوام (حضور / انص" +
     "راف) بنظام FIFO.\r\n\r\n• احتساب ساعات العمل الإجمالية وتصدير التقارير إلى Excel.";
@@ -396,7 +393,7 @@ namespace DF_Manager
             this.lblSubtitle3.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(124)))), ((int)(((byte)(58)))), ((int)(((byte)(237)))));
             this.lblSubtitle3.Location = new System.Drawing.Point(15, 55);
             this.lblSubtitle3.Name = "lblSubtitle3";
-            this.lblSubtitle3.Size = new System.Drawing.Size(302, 20);
+            this.lblSubtitle3.Size = new System.Drawing.Size(476, 20);
             this.lblSubtitle3.TabIndex = 2;
             this.lblSubtitle3.Text = "معالجة الحركات ونظام FIFO الذكي";
             // 
@@ -408,7 +405,7 @@ namespace DF_Manager
             this.lblTitle3.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(15)))), ((int)(((byte)(23)))), ((int)(((byte)(42)))));
             this.lblTitle3.Location = new System.Drawing.Point(15, 25);
             this.lblTitle3.Name = "lblTitle3";
-            this.lblTitle3.Size = new System.Drawing.Size(302, 26);
+            this.lblTitle3.Size = new System.Drawing.Size(476, 26);
             this.lblTitle3.TabIndex = 1;
             this.lblTitle3.Text = "سجلات الحضور والانصراف";
             // 
@@ -418,7 +415,7 @@ namespace DF_Manager
             this.pnlStripe3.Dock = System.Windows.Forms.DockStyle.Top;
             this.pnlStripe3.Location = new System.Drawing.Point(0, 0);
             this.pnlStripe3.Name = "pnlStripe3";
-            this.pnlStripe3.Size = new System.Drawing.Size(332, 6);
+            this.pnlStripe3.Size = new System.Drawing.Size(506, 6);
             this.pnlStripe3.TabIndex = 0;
             // 
             // pnlFooter
@@ -427,10 +424,10 @@ namespace DF_Manager
             this.pnlFooter.Controls.Add(this.lblLicenseStatus);
             this.pnlFooter.Controls.Add(this.lblFooter);
             this.pnlFooter.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.pnlFooter.Location = new System.Drawing.Point(0, 550);
+            this.pnlFooter.Location = new System.Drawing.Point(0, 696);
             this.pnlFooter.Name = "pnlFooter";
             this.pnlFooter.Padding = new System.Windows.Forms.Padding(16, 0, 16, 0);
-            this.pnlFooter.Size = new System.Drawing.Size(1100, 30);
+            this.pnlFooter.Size = new System.Drawing.Size(1620, 30);
             this.pnlFooter.TabIndex = 2;
             // 
             // lblLicenseStatus
@@ -451,19 +448,19 @@ namespace DF_Manager
             this.lblFooter.Dock = System.Windows.Forms.DockStyle.Fill;
             this.lblFooter.Font = new System.Drawing.Font("Tahoma", 9F, System.Drawing.FontStyle.Bold);
             this.lblFooter.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(232)))), ((int)(((byte)(240)))));
-            this.lblFooter.Location = new System.Drawing.Point(366, 0);
+            this.lblFooter.Location = new System.Drawing.Point(16, 0);
             this.lblFooter.Name = "lblFooter";
-            this.lblFooter.Size = new System.Drawing.Size(718, 30);
+            this.lblFooter.Size = new System.Drawing.Size(1588, 30);
             this.lblFooter.TabIndex = 0;
             this.lblFooter.Text = "إعداد وتطوير المهندس أسامة السماوي";
             this.lblFooter.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // frmMain
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 14F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(17F, 36F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
-            this.ClientSize = new System.Drawing.Size(1100, 580);
+            this.ClientSize = new System.Drawing.Size(1620, 726);
             this.Controls.Add(this.mainGrid);
             this.Controls.Add(this.pnlFooter);
             this.Controls.Add(this.pnlHeader);

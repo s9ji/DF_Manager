@@ -47,7 +47,7 @@ namespace DF_Manager
 
             DateTime today = DateTime.Now.Date;
             dtpFilterFrom.Value = today.AddYears(-2);
-            dtpFilterTo.Value = today.AddDays(-300);
+            dtpFilterTo.Value = today;
 
             if (cmbSearchColumn.Items.Count > 0)
                 cmbSearchColumn.SelectedIndex = 0;
@@ -59,9 +59,7 @@ namespace DF_Manager
             btnUploadToDevice.Image = DF_Manager.Helpers.IconHelper.GetUploadIcon();
             btnExportToExcel.Image = DF_Manager.Helpers.IconHelper.GetExportExcelIcon();
             btnImportExcel.Image = DF_Manager.Helpers.IconHelper.GetImportExcelIcon();
-            btnExportDat.Text = "تصدير قوالب البصمة (DAT)";
             btnExportDat.Image = DF_Manager.Helpers.IconHelper.GetExportDatIcon();
-            toolTip.SetToolTip(btnExportDat, "حفظ وتصدير قوالب بصمات الأصابع الحيوية لنقلها ومزامنتها بين الأجهزة (لا يحتوي على سجلات الحركات اليومية)");
             btnClearAttendanceLogs.Image = DF_Manager.Helpers.IconHelper.GetClearIcon();
             btnDeleteSelected.Image = DF_Manager.Helpers.IconHelper.GetDeleteIcon();
 
@@ -315,7 +313,6 @@ namespace DF_Manager
                 var scanResult = _consolidationService.ScanDeviceEmployees(zk, options, status =>
                 {
                     SetStatus(status);
-                    Application.DoEvents();
                 });
 
                 if (!scanResult.IsSuccess)
@@ -330,6 +327,14 @@ namespace DF_Manager
                 string msg = options.ShowAllUsers
                     ? $"تم جلب كافة مستخدمي الجهاز بنجاح ({_currentEmployeesList.Count} مستخدم)."
                     : $"تم جلب المستخدمين بنجاح ({_currentEmployeesList.Count} مستخدم | النشطون المستبعدون: {scanResult.ActiveExcludedCount}).";
+
+                // تحذير غير حاسم: تعذر قراءة أسماء الموظفين من قاعدة البيانات
+                if (!string.IsNullOrWhiteSpace(scanResult.DatabaseWarning))
+                {
+                    msg += "\n\n⚠️ تنبيه: تعذّر جلب أسماء الموظفين من قاعدة بيانات نظام الموارد البشرية،\n" +
+                           "وتم عرض الأسماء المسجلة على الجهاز فقط.\n" +
+                           "تفاصيل الخطأ: " + scanResult.DatabaseWarning;
+                }
 
                 ShowSuccess(msg);
             }
@@ -362,19 +367,86 @@ namespace DF_Manager
 
             if (!ConnectDevice()) return;
 
+            // ---------------------------------------------------------------
+            // 1) فحص الأرقام الوظيفية الموجودة مسبقاً على الجهاز قبل النقل
+            // ---------------------------------------------------------------
+            List<DeviceEmployeeModel> conflicted;
+            List<DeviceEmployeeModel> toUpload;
+
+            SetBusy(true, "🔍 جاري فحص الأرقام الوظيفية الموجودة مسبقاً على الجهاز...");
+            try
+            {
+                var existing = _consolidationService.GetDeviceExistingUsers(zk);
+                conflicted = selected.Where(x => existing.Contains(x.EnrollNumber ?? string.Empty)).ToList();
+                toUpload = selected.Where(x => !existing.Contains(x.EnrollNumber ?? string.Empty)).ToList();
+            }
+            catch (Exception ex)
+            {
+                ShowError("تعذّر فحص بيانات المستخدمين الحالية على الجهاز:\n" + ex.Message);
+                return;
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+
+            HashSet<string> replaceTemplatesFor = null;
+
+            if (conflicted.Count > 0)
+            {
+                string details = string.Join("\n", conflicted.Take(10).Select(x =>
+                    $"• [{x.EnrollNumber}] {(string.IsNullOrWhiteSpace(x.NameOnDevice) ? x.EmployeeName : x.NameOnDevice)}"));
+
+                if (conflicted.Count > 10)
+                    details += $"\n... و{conflicted.Count - 10} آخرين.";
+
+                string question =
+                    $"⚠️ يوجد ({conflicted.Count}) موظف من المحددين مسجّل مسبقاً على الجهاز:\n\n{details}\n\n" +
+                    "اختر طريقة المعالجة:\n\n" +
+                    "• (نعم) تحديث بياناتهم واستبدال بصماتهم القديمة بالبصمات الجديدة.\n" +
+                    "• (لا) تجاهلهم والاكتفاء بإرسال غير المسجلين فقط.\n" +
+                    "• (إلغاء) التراجع عن العملية بالكامل.";
+
+                DialogResult choice = MessageBox.Show(this, question, "تعارض في الأرقام الوظيفية",
+                    MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1,
+                    MessageBoxOptions.RightAlign | MessageBoxOptions.RtlReading);
+
+                if (choice == DialogResult.Cancel) return;
+
+                if (choice == DialogResult.Yes)
+                {
+                    // تحديث الموجودين: حذف بصماتهم القديمة أولاً لمنع اختلاط القوالب
+                    replaceTemplatesFor = new HashSet<string>(
+                        conflicted.Select(x => (x.EnrollNumber ?? string.Empty).Trim()),
+                        StringComparer.OrdinalIgnoreCase);
+                }
+                else
+                {
+                    // تجاهل الموجودين على الجهاز والاكتفاء بغير المسجلين
+                    replaceTemplatesFor = null;
+                    toUpload = selected.Where(x => !conflicted.Contains(x)).ToList();
+
+                    if (toUpload.Count == 0)
+                    {
+                        ShowWarning("كل الموظفين المحددين مسجّلون مسبقاً على الجهاز، ولم يتم اختيار أي إجراء للتحديث.\nلم يتم إرسال أي بيانات.");
+                        return;
+                    }
+                }
+            }
+
+            // تعطيل الأزرار أثناء العملية لمنع الضغط المزدوج
+            SetActionButtonsEnabled(false);
             SetBusy(true, "🚀 جاري إرسال البيانات وقوالب البصمات إلى جهاز البصمة بسرعة فائقة...");
 
             try
             {
-                var uploadResult = _consolidationService.UploadEmployeesToDevice(zk, selected, (current, total, enroll) =>
+                // الـ SDK هو COM/STA يجب تشغيله على UI Thread مباشرة
+                // تحديث الواجهة محدود بـ 120ms داخل الـ Service تلقائياً
+                var uploadResult = _consolidationService.UploadEmployeesToDevice(zk, toUpload, (current, total, enroll) =>
                 {
-                    if (current == 1 || current == total || current % 5 == 0)
-                    {
-                        ShowProgress(current, total);
-                        SetStatus($"🚀 جاري إرسال المستخدم {enroll}... [{current}/{total}]");
-                        Application.DoEvents();
-                    }
-                });
+                    ShowProgress(current, total);
+                    SetStatus($"🚀 جاري إرسال المستخدم {enroll}... [{current}/{total}]");
+                }, replaceTemplatesFor);
 
                 if (!uploadResult.IsSuccess)
                 {
@@ -382,12 +454,26 @@ namespace DF_Manager
                     return;
                 }
 
-                ShowSuccess($"اكتملت العملية بنجاح.\n\n• تم إرسال وحفظ بيانات ({uploadResult.SuccessUsersCount}) موظف.\n• تم رفع وحفظ ({uploadResult.TotalTemplatesUploaded}) قالب بصمة في الجهاز.");
+                string summary = $"اكتملت العملية بنجاح.\n\n• تم إرسال وحفظ بيانات ({uploadResult.SuccessUsersCount}) موظف.\n• تم رفع وحفظ ({uploadResult.TotalTemplatesUploaded}) قالب بصمة في الجهاز.";
+
+                if (conflicted.Count > 0 && replaceTemplatesFor != null)
+                    summary += $"\n\n🔄 تم استبدال البصمات القديمة لـ ({conflicted.Count}) موظف كان مسجلاً مسبقاً.";
+
+                if (uploadResult.FailedUsers.Count > 0)
+                {
+                    summary += $"\n\n⚠️ تعذّر حفظ ({uploadResult.FailedUsers.Count}) موظف:";
+                    summary += "\n" + string.Join("\n", uploadResult.FailedUsers.Take(10));
+                    if (uploadResult.FailedUsers.Count > 10)
+                        summary += $"\n... و{uploadResult.FailedUsers.Count - 10} آخرين.";
+                }
+
+                ShowSuccess(summary);
             }
             finally
             {
                 SetBusy(false);
                 HideProgress();
+                SetActionButtonsEnabled(true);
                 UpdateRecordCount();
             }
         }
@@ -411,31 +497,41 @@ namespace DF_Manager
 
             if (!ConnectDevice()) return;
 
+            // تعطيل الأزرار أثناء العملية لمنع الضغط المزدوج
+            SetActionButtonsEnabled(false);
             SetBusy(true, "🗑️ جاري حذف المستخدمين المحددين من جهاز البصمة بسرعة...");
 
             try
             {
-                List<string> deletedIds;
+                // الـ SDK هو COM/STA يجب تشغيله على UI Thread مباشرة
+                // تحديث الواجهة محدود بـ 120ms داخل الـ Service تلقائياً
+                List<string> deletedIds, failedIds;
                 int deletedCount = _consolidationService.DeleteEmployeesFromDevice(zk, selected, (current, total, enroll) =>
                 {
-                    if (current == 1 || current == total || current % 5 == 0)
-                    {
-                        ShowProgress(current, total);
-                        SetStatus($"🗑️ جاري حذف المستخدم {enroll}... ({current}/{total})");
-                        Application.DoEvents();
-                    }
-                }, out deletedIds);
+                    ShowProgress(current, total);
+                    SetStatus($"🗑️ جاري حذف المستخدم {enroll}... ({current}/{total})");
+                }, out deletedIds, out failedIds);
 
                 var deletedSet = new HashSet<string>(deletedIds, StringComparer.OrdinalIgnoreCase);
                 _currentEmployeesList.RemoveAll(x => deletedSet.Contains(x.EnrollNumber));
                 ApplyFilter();
 
-                ShowSuccess($"تم حذف بيانات ({deletedCount}) موظف بنجاح من الجهاز.");
+                if (failedIds.Count > 0)
+                {
+                    string failedList = string.Join("\n", failedIds.Take(10));
+                    if (failedIds.Count > 10) failedList += $"\n... و{failedIds.Count - 10} آخرين.";
+                    ShowWarning($"تم حذف ({deletedCount}) موظف من أصل ({selected.Count}).\n\n⚠️ تعذّر حذف ({failedIds.Count}) مستخدم:\n{failedList}");
+                }
+                else
+                {
+                    ShowSuccess($"تم حذف بيانات ({deletedCount}) موظف بنجاح من الجهاز.");
+                }
             }
             finally
             {
                 SetBusy(false);
                 HideProgress();
+                SetActionButtonsEnabled(true);
             }
         }
 
@@ -556,51 +652,65 @@ namespace DF_Manager
             }
         }
 
-        /// <summary>
-        /// 6. تصدير وحفظ بيانات وحركات بصمات الدخول والخروج في ملف (.dat)
-        /// </summary>
         private void btnExportDat_Click(object sender, EventArgs e)
         {
             dgvMain.EndEdit();
 
-            var selected = _currentEmployeesList.Where(x => x.IsSelected).ToList();
-            if (selected.Count == 0)
+            var employees = _currentEmployeesList.Where(employee => employee.IsSelected).ToList();
+            if (employees.Count == 0)
             {
-                if (_currentEmployeesList.Count > 0)
+                if (_currentEmployeesList.Count == 0)
                 {
-                    if (Confirm($"لم يتم تحديد موظفين عبر مربع الاختيار.\nهل تريد تصدير بيانات وحركات كافة الموظفين المعروضين وعددهم ({_currentEmployeesList.Count}) إلى ملف DAT؟", "تصدير كافة الموظفين"))
-                    {
-                        selected = _currentEmployeesList.ToList();
-                    }
-                    else
-                    {
-                        return;
-                    }
-                }
-                else
-                {
-                    ShowWarning("لا توجد بيانات موظفين أو حركات بصمات معروضة لتصديرها.\nيرجى فحص وجلب المستخدمين أولاً.");
+                    ShowWarning("يرجى جلب بيانات الموظفين من الجهاز أولاً.");
                     return;
                 }
+
+                if (!Confirm($"لم يتم تحديد موظفين. هل تريد تصدير حركات الدخول لكافة الموظفين الذين تم جلبهم وعددهم ({_currentEmployeesList.Count})؟",
+                    "تصدير حركات الدخول"))
+                    return;
+
+                employees = _currentEmployeesList;
             }
 
-            using (SaveFileDialog sfd = new SaveFileDialog())
+            using (var dialog = new SaveFileDialog())
             {
-                sfd.Filter = "ملف بيانات وحركات البصمة (*.dat)|*.dat";
-                sfd.Title = "تصدير وحفظ بيانات وحركات بصمات الدخول والخروج في ملف DAT";
-                sfd.FileName = $"Attendance_Templates_{DateTime.Now:yyyyMMdd_HHmm}.dat";
+                dialog.Filter = "ملف حركات الدخول (*.dat)|*.dat";
+                dialog.Title = "تصدير حركات الدخول";
+                dialog.FileName = $"Attendance_CheckIn_{DateTime.Now:yyyyMMdd_HHmm}.dat";
 
-                if (sfd.ShowDialog() == DialogResult.OK)
+                if (dialog.ShowDialog() != DialogResult.OK || !ConnectDevice())
+                    return;
+
+                var employeeNumbers = new HashSet<string>(
+                    employees.Select(employee => employee.EnrollNumber), StringComparer.OrdinalIgnoreCase);
+                var attendanceService = new AttendanceService();
+                SetBusy(true, "جاري قراءة حركات الدخول من الجهاز...");
+
+                try
                 {
-                    try
+                    if (!attendanceService.FetchAndProcessAttendanceLogs(zk, 0, out var logs, out _, out var error,
+                        checkInOnly: true))
                     {
-                        _consolidationService.ExportTemplatesToDat(selected, sfd.FileName);
-                        ShowSuccess($"تم حفظ وتصدير بيانات وحركات بصمات ({selected.Count}) موظف إلى ملف DAT بنجاح.");
+                        ShowError("تعذرت قراءة حركات الدخول:\n" + error);
+                        return;
                     }
-                    catch (Exception ex)
+
+                    var selectedLogs = logs.Where(log => employeeNumbers.Contains(log.EnrollNumber)).ToList();
+                    if (selectedLogs.Count == 0)
                     {
-                        ShowError("خطأ أثناء حفظ ملف DAT:\n" + ex.Message);
+                        ShowWarning("لا توجد حركات دخول للموظفين المطلوب تصدير حركاتهم.");
+                        return;
                     }
+
+                    if (attendanceService.ExportAttendanceLogsToFile(selectedLogs, dialog.FileName, out error))
+                        ShowSuccess($"تم تصدير {selectedLogs.Count} حركة دخول إلى ملف DAT.");
+                    else
+                        ShowError("تعذر حفظ ملف حركات الدخول:\n" + error);
+                }
+                finally
+                {
+                    SetBusy(false);
+                    UpdateRecordCount();
                 }
             }
         }
@@ -666,20 +776,25 @@ namespace DF_Manager
         /// </summary>
         private void btnSelectAll_Click(object sender, EventArgs e)
         {
+            // نحدد فقط السجلات المعروضة حالياً (بعد تطبيق البحث والتصفية)
+            var currentDisplayed = dgvMain.DataSource as List<DeviceEmployeeModel>;
+            if (currentDisplayed == null || currentDisplayed.Count == 0)
+            {
+                ShowWarning("لا توجد سجلات معروضة لتحديدها.");
+                return;
+            }
+
             _selectAllToggle = !_selectAllToggle;
             btnSelectAll.Text = _selectAllToggle ? "إلغاء التحديد" : "تحديد الكل";
 
-            var currentDisplayed = dgvMain.DataSource as List<DeviceEmployeeModel>;
-            if (currentDisplayed != null)
+            foreach (var emp in currentDisplayed)
             {
-                foreach (var emp in currentDisplayed)
-                {
-                    emp.IsSelected = _selectAllToggle;
-                }
-
-                dgvMain.Refresh();
-                UpdateRecordCount();
+                emp.IsSelected = _selectAllToggle;
             }
+
+            // إعادة الربط لإظهار التغيير في مربعات الاختيار
+            dgvMain.EndEdit();
+            ApplyFilter();
         }
 
         #endregion
@@ -836,6 +951,25 @@ namespace DF_Manager
                 foreach (DataGridViewColumn c in dgvMain.Columns) c.HeaderCell.SortGlyphDirection = SortOrder.None;
                 col.HeaderCell.SortGlyphDirection = _isAscending ? SortOrder.Ascending : SortOrder.Descending;
             }
+        }
+
+        #endregion
+
+        #region تعطيل وتفعيل الأزرار الرئيسية أثناء العمليات الثقيلة
+
+        /// <summary>
+        /// تعطيل أو تفعيل أزرار الإجراءات الرئيسية لمنع الضغط المزدوج أثناء التنفيذ
+        /// </summary>
+        private void SetActionButtonsEnabled(bool enabled)
+        {
+            btnUploadToDevice.Enabled = enabled;
+            btnDeleteSelected.Enabled = enabled;
+            btnFetchData.Enabled = enabled;
+            btnSelectAll.Enabled = enabled;
+            btnExportToExcel.Enabled = enabled;
+            btnImportExcel.Enabled = enabled;
+            btnExportDat.Enabled = enabled;
+            btnClearAttendanceLogs.Enabled = enabled;
         }
 
         #endregion
