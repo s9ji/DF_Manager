@@ -1,3 +1,4 @@
+       
 # DF_Manager
 
 DF_Manager is a Windows desktop application I developed to help HR teams manage ZKTeco fingerprint terminals and turn attendance records into daily reports.
@@ -11,3 +12,4 @@ DF_Manager is a Windows desktop application I developed to help HR teams manage 
 I built the application with C# and Windows Forms. It connects to the terminals through the ZKTeco SDK and can look up employee names from an existing SQL Server database.
 
 Developer · Osamah Alsamawi
+
